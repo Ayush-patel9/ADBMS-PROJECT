@@ -5923,3 +5923,10 @@
 2026-11-02 18:57:27.879 IST [79036] DEBUG:  autovacuum: processing database "postgres"
 2026-11-02 18:57:57.878 IST [79074] DEBUG:  autovacuum: processing database "template1"
 2026-11-02 18:58:27.980 IST [79118] DEBUG:  autovacuum: processing database "postgres"
+2026-11-02 18:58:57.875 IST [79673] DEBUG:  autovacuum: processing database "template1"
+2026-11-02 18:59:27.981 IST [79742] DEBUG:  autovacuum: processing database "postgres"
+2026-11-02 18:59:57.880 IST [79774] DEBUG:  autovacuum: processing database "template1"
+2026-11-02 19:00:27.980 IST [79807] DEBUG:  autovacuum: processing database "postgres"
+2026-11-02 19:00:57.879 IST [79833] DEBUG:  autovacuum: processing database "template1"
+2026-11-02 19:01:23.718 IST [78269] LOG:  received immediate shutdown request
+2026-11-02 19:01:23.719 IST [78269] LOG:  database system is shut down
