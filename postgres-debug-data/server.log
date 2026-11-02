@@ -1,0 +1,5925 @@
+2026-11-02 18:51:27.861 IST [78269] DEBUG:  registering background worker "logical replication launcher"
+2026-11-02 18:51:27.863 IST [78269] LOG:  starting PostgreSQL 16.15 on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit
+2026-11-02 18:51:27.864 IST [78269] LOG:  listening on IPv6 address "::1", port 5433
+2026-11-02 18:51:27.864 IST [78269] LOG:  listening on IPv4 address "127.0.0.1", port 5433
+2026-11-02 18:51:27.864 IST [78269] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5433"
+2026-11-02 18:51:27.866 IST [78272] LOG:  database system was shut down at 2026-11-02 18:51:15 IST
+2026-11-02 18:51:27.866 IST [78272] DEBUG:  checkpoint record is at 0/151DAC0
+2026-11-02 18:51:27.866 IST [78272] DEBUG:  redo record is at 0/151DAC0; shutdown true
+2026-11-02 18:51:27.866 IST [78272] DEBUG:  next transaction ID: 730; next OID: 14047
+2026-11-02 18:51:27.866 IST [78272] DEBUG:  next MultiXactId: 1; next MultiXactOffset: 0
+2026-11-02 18:51:27.866 IST [78272] DEBUG:  oldest unfrozen transaction ID: 722, in database 1
+2026-11-02 18:51:27.866 IST [78272] DEBUG:  oldest MultiXactId: 1, in database 1
+2026-11-02 18:51:27.866 IST [78272] DEBUG:  commit timestamp Xid oldest/newest: 0/0
+2026-11-02 18:51:27.866 IST [78272] DEBUG:  transaction ID wrap limit is 2147484369, limited by database with OID 1
+2026-11-02 18:51:27.866 IST [78272] DEBUG:  MultiXactId wrap limit is 2147483648, limited by database with OID 1
+2026-11-02 18:51:27.866 IST [78272] DEBUG:  starting up replication slots
+2026-11-02 18:51:27.866 IST [78272] DEBUG:  xmin required by slots: data 0, catalog 0
+2026-11-02 18:51:27.866 IST [78272] DEBUG:  MultiXactId wrap limit is 2147483648, limited by database with OID 1
+2026-11-02 18:51:27.866 IST [78272] DEBUG:  MultiXact member stop limit is now 4294914944 based on MultiXact 1
+2026-11-02 18:51:27.868 IST [78269] DEBUG:  starting background worker process "logical replication launcher"
+2026-11-02 18:51:27.868 IST [78274] DEBUG:  autovacuum launcher started
+2026-11-02 18:51:27.868 IST [78269] LOG:  database system is ready to accept connections
+2026-11-02 18:51:27.869 IST [78275] DEBUG:  logical replication launcher started
+2026-11-02 18:51:31.357 IST [78280] LOG:  PARSER STATISTICS
+2026-11-02 18:51:31.357 IST [78280] DETAIL:  ! system usage stats:
+	!	0.000016 s user, 0.000023 s system, 0.000037 s elapsed
+	!	[0.007253 s user, 0.003169 s system total]
+	!	9472 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/30 [1/649] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [2/1] messages rcvd/sent
+	!	0/0 [0/13] voluntary/involuntary context switches
+2026-11-02 18:51:31.357 IST [78280] STATEMENT:  SELECT version();
+2026-11-02 18:51:31.357 IST [78280] LOG:  PARSE ANALYSIS STATISTICS
+2026-11-02 18:51:31.357 IST [78280] DETAIL:  ! system usage stats:
+	!	0.000071 s user, 0.000192 s system, 0.000264 s elapsed
+	!	[0.007338 s user, 0.003373 s system total]
+	!	10064 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/33 [1/686] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [2/1] messages rcvd/sent
+	!	0/0 [0/13] voluntary/involuntary context switches
+2026-11-02 18:51:31.357 IST [78280] STATEMENT:  SELECT version();
+2026-11-02 18:51:31.357 IST [78280] LOG:  parse tree:
+2026-11-02 18:51:31.357 IST [78280] DETAIL:     {QUERY 
+	   :commandType 1 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt <> 
+	   :resultRelation 0 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable <> 
+	   :rteperminfos <> 
+	   :jointree 
+	      {FROMEXPR 
+	      :fromlist <> 
+	      :quals <>
+	      }
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList (
+	      {TARGETENTRY 
+	      :expr 
+	         {FUNCEXPR 
+	         :funcid 89 
+	         :funcresulttype 25 
+	         :funcretset false 
+	         :funcvariadic false 
+	         :funcformat 0 
+	         :funccollid 100 
+	         :inputcollid 0 
+	         :args <> 
+	         :location 7
+	         }
+	      :resno 1 
+	      :resname version 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	   )
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 16
+	   }
+	
+2026-11-02 18:51:31.357 IST [78280] STATEMENT:  SELECT version();
+2026-11-02 18:51:31.357 IST [78280] LOG:  REWRITER STATISTICS
+2026-11-02 18:51:31.357 IST [78280] DETAIL:  ! system usage stats:
+	!	0.000002 s user, 0.000002 s system, 0.000003 s elapsed
+	!	[0.007367 s user, 0.003406 s system total]
+	!	10192 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/2 [1/694] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [2/1] messages rcvd/sent
+	!	0/0 [0/13] voluntary/involuntary context switches
+2026-11-02 18:51:31.357 IST [78280] STATEMENT:  SELECT version();
+2026-11-02 18:51:31.357 IST [78280] LOG:  rewritten parse tree:
+2026-11-02 18:51:31.357 IST [78280] DETAIL:  (
+	   {QUERY 
+	   :commandType 1 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt <> 
+	   :resultRelation 0 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable <> 
+	   :rteperminfos <> 
+	   :jointree 
+	      {FROMEXPR 
+	      :fromlist <> 
+	      :quals <>
+	      }
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList (
+	      {TARGETENTRY 
+	      :expr 
+	         {FUNCEXPR 
+	         :funcid 89 
+	         :funcresulttype 25 
+	         :funcretset false 
+	         :funcvariadic false 
+	         :funcformat 0 
+	         :funccollid 100 
+	         :inputcollid 0 
+	         :args <> 
+	         :location 7
+	         }
+	      :resno 1 
+	      :resname version 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	   )
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 16
+	   }
+	)
+	
+2026-11-02 18:51:31.357 IST [78280] STATEMENT:  SELECT version();
+2026-11-02 18:51:31.357 IST [78280] LOG:  PLANNER STATISTICS
+2026-11-02 18:51:31.357 IST [78280] DETAIL:  ! system usage stats:
+	!	0.000020 s user, 0.000020 s system, 0.000040 s elapsed
+	!	[0.007407 s user, 0.003431 s system total]
+	!	10704 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/32 [1/726] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [2/1] messages rcvd/sent
+	!	0/0 [0/13] voluntary/involuntary context switches
+2026-11-02 18:51:31.357 IST [78280] STATEMENT:  SELECT version();
+2026-11-02 18:51:31.357 IST [78280] LOG:  plan:
+2026-11-02 18:51:31.357 IST [78280] DETAIL:     {PLANNEDSTMT 
+	   :commandType 1 
+	   :queryId 0 
+	   :hasReturning false 
+	   :hasModifyingCTE false 
+	   :canSetTag true 
+	   :transientPlan false 
+	   :dependsOnRole false 
+	   :parallelModeNeeded false 
+	   :jitFlags 0 
+	   :planTree 
+	      {RESULT 
+	      :plan.startup_cost 0 
+	      :plan.total_cost 0.0125 
+	      :plan.plan_rows 1 
+	      :plan.plan_width 32 
+	      :plan.parallel_aware false 
+	      :plan.parallel_safe false 
+	      :plan.async_capable false 
+	      :plan.plan_node_id 0 
+	      :plan.targetlist (
+	         {TARGETENTRY 
+	         :expr 
+	            {FUNCEXPR 
+	            :funcid 89 
+	            :funcresulttype 25 
+	            :funcretset false 
+	            :funcvariadic false 
+	            :funcformat 0 
+	            :funccollid 100 
+	            :inputcollid 0 
+	            :args <> 
+	            :location 7
+	            }
+	         :resno 1 
+	         :resname version 
+	         :ressortgroupref 0 
+	         :resorigtbl 0 
+	         :resorigcol 0 
+	         :resjunk false
+	         }
+	      )
+	      :plan.qual <> 
+	      :plan.lefttree <> 
+	      :plan.righttree <> 
+	      :plan.initPlan <> 
+	      :plan.extParam (b)
+	      :plan.allParam (b)
+	      :resconstantqual <>
+	      }
+	   :rtable (
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname *RESULT* 
+	         :colnames <>
+	         }
+	      :rtekind 8 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl false 
+	      :securityQuals <>
+	      }
+	   )
+	   :permInfos <> 
+	   :resultRelations <> 
+	   :appendRelations <> 
+	   :subplans <> 
+	   :rewindPlanIDs (b)
+	   :rowMarks <> 
+	   :relationOids <> 
+	   :invalItems <> 
+	   :paramExecTypes <> 
+	   :utilityStmt <> 
+	   :stmt_location 0 
+	   :stmt_len 16
+	   }
+	
+2026-11-02 18:51:31.357 IST [78280] STATEMENT:  SELECT version();
+2026-11-02 18:51:31.357 IST [78280] LOG:  EXECUTOR STATISTICS
+2026-11-02 18:51:31.357 IST [78280] DETAIL:  ! system usage stats:
+	!	0.000006 s user, 0.000006 s system, 0.000007 s elapsed
+	!	[0.007454 s user, 0.003463 s system total]
+	!	10960 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/3 [1/742] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [2/1] messages rcvd/sent
+	!	0/0 [0/13] voluntary/involuntary context switches
+2026-11-02 18:51:31.357 IST [78280] STATEMENT:  SELECT version();
+2026-11-02 18:51:31.361 IST [78280] LOG:  PARSER STATISTICS
+2026-11-02 18:51:31.361 IST [78280] DETAIL:  ! system usage stats:
+	!	0.000008 s user, 0.000002 s system, 0.000008 s elapsed
+	!	[0.007541 s user, 0.003477 s system total]
+	!	11008 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/0 [1/745] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [3/2] messages rcvd/sent
+	!	0/0 [0/14] voluntary/involuntary context switches
+2026-11-02 18:51:31.361 IST [78280] STATEMENT:  SELECT pg_backend_pid();
+2026-11-02 18:51:31.361 IST [78280] LOG:  PARSE ANALYSIS STATISTICS
+2026-11-02 18:51:31.361 IST [78280] DETAIL:  ! system usage stats:
+	!	0.000047 s user, 0.000009 s system, 0.000056 s elapsed
+	!	[0.007600 s user, 0.003498 s system total]
+	!	11040 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/2 [1/747] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [3/2] messages rcvd/sent
+	!	0/0 [0/14] voluntary/involuntary context switches
+2026-11-02 18:51:31.361 IST [78280] STATEMENT:  SELECT pg_backend_pid();
+2026-11-02 18:51:31.361 IST [78280] LOG:  parse tree:
+2026-11-02 18:51:31.361 IST [78280] DETAIL:     {QUERY 
+	   :commandType 1 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt <> 
+	   :resultRelation 0 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable <> 
+	   :rteperminfos <> 
+	   :jointree 
+	      {FROMEXPR 
+	      :fromlist <> 
+	      :quals <>
+	      }
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList (
+	      {TARGETENTRY 
+	      :expr 
+	         {FUNCEXPR 
+	         :funcid 2026 
+	         :funcresulttype 23 
+	         :funcretset false 
+	         :funcvariadic false 
+	         :funcformat 0 
+	         :funccollid 0 
+	         :inputcollid 0 
+	         :args <> 
+	         :location 7
+	         }
+	      :resno 1 
+	      :resname pg_backend_pid 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	   )
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 23
+	   }
+	
+2026-11-02 18:51:31.361 IST [78280] STATEMENT:  SELECT pg_backend_pid();
+2026-11-02 18:51:31.361 IST [78280] LOG:  REWRITER STATISTICS
+2026-11-02 18:51:31.361 IST [78280] DETAIL:  ! system usage stats:
+	!	0.000001 s user, 0.000001 s system, 0.000002 s elapsed
+	!	[0.007630 s user, 0.003515 s system total]
+	!	11040 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/0 [1/747] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [3/2] messages rcvd/sent
+	!	0/0 [0/14] voluntary/involuntary context switches
+2026-11-02 18:51:31.361 IST [78280] STATEMENT:  SELECT pg_backend_pid();
+2026-11-02 18:51:31.362 IST [78280] LOG:  rewritten parse tree:
+2026-11-02 18:51:31.362 IST [78280] DETAIL:  (
+	   {QUERY 
+	   :commandType 1 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt <> 
+	   :resultRelation 0 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable <> 
+	   :rteperminfos <> 
+	   :jointree 
+	      {FROMEXPR 
+	      :fromlist <> 
+	      :quals <>
+	      }
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList (
+	      {TARGETENTRY 
+	      :expr 
+	         {FUNCEXPR 
+	         :funcid 2026 
+	         :funcresulttype 23 
+	         :funcretset false 
+	         :funcvariadic false 
+	         :funcformat 0 
+	         :funccollid 0 
+	         :inputcollid 0 
+	         :args <> 
+	         :location 7
+	         }
+	      :resno 1 
+	      :resname pg_backend_pid 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	   )
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 23
+	   }
+	)
+	
+2026-11-02 18:51:31.362 IST [78280] STATEMENT:  SELECT pg_backend_pid();
+2026-11-02 18:51:31.362 IST [78280] LOG:  PLANNER STATISTICS
+2026-11-02 18:51:31.362 IST [78280] DETAIL:  ! system usage stats:
+	!	0.000014 s user, 0.000002 s system, 0.000015 s elapsed
+	!	[0.007666 s user, 0.003523 s system total]
+	!	11056 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/1 [1/748] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [3/2] messages rcvd/sent
+	!	0/0 [0/14] voluntary/involuntary context switches
+2026-11-02 18:51:31.362 IST [78280] STATEMENT:  SELECT pg_backend_pid();
+2026-11-02 18:51:31.362 IST [78280] LOG:  plan:
+2026-11-02 18:51:31.362 IST [78280] DETAIL:     {PLANNEDSTMT 
+	   :commandType 1 
+	   :queryId 0 
+	   :hasReturning false 
+	   :hasModifyingCTE false 
+	   :canSetTag true 
+	   :transientPlan false 
+	   :dependsOnRole false 
+	   :parallelModeNeeded false 
+	   :jitFlags 0 
+	   :planTree 
+	      {RESULT 
+	      :plan.startup_cost 0 
+	      :plan.total_cost 0.0125 
+	      :plan.plan_rows 1 
+	      :plan.plan_width 4 
+	      :plan.parallel_aware false 
+	      :plan.parallel_safe false 
+	      :plan.async_capable false 
+	      :plan.plan_node_id 0 
+	      :plan.targetlist (
+	         {TARGETENTRY 
+	         :expr 
+	            {FUNCEXPR 
+	            :funcid 2026 
+	            :funcresulttype 23 
+	            :funcretset false 
+	            :funcvariadic false 
+	            :funcformat 0 
+	            :funccollid 0 
+	            :inputcollid 0 
+	            :args <> 
+	            :location 7
+	            }
+	         :resno 1 
+	         :resname pg_backend_pid 
+	         :ressortgroupref 0 
+	         :resorigtbl 0 
+	         :resorigcol 0 
+	         :resjunk false
+	         }
+	      )
+	      :plan.qual <> 
+	      :plan.lefttree <> 
+	      :plan.righttree <> 
+	      :plan.initPlan <> 
+	      :plan.extParam (b)
+	      :plan.allParam (b)
+	      :resconstantqual <>
+	      }
+	   :rtable (
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname *RESULT* 
+	         :colnames <>
+	         }
+	      :rtekind 8 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl false 
+	      :securityQuals <>
+	      }
+	   )
+	   :permInfos <> 
+	   :resultRelations <> 
+	   :appendRelations <> 
+	   :subplans <> 
+	   :rewindPlanIDs (b)
+	   :rowMarks <> 
+	   :relationOids <> 
+	   :invalItems <> 
+	   :paramExecTypes <> 
+	   :utilityStmt <> 
+	   :stmt_location 0 
+	   :stmt_len 23
+	   }
+	
+2026-11-02 18:51:31.362 IST [78280] STATEMENT:  SELECT pg_backend_pid();
+2026-11-02 18:51:31.362 IST [78280] LOG:  EXECUTOR STATISTICS
+2026-11-02 18:51:31.362 IST [78280] DETAIL:  ! system usage stats:
+	!	0.000006 s user, 0.000011 s system, 0.000017 s elapsed
+	!	[0.007704 s user, 0.003554 s system total]
+	!	11104 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/2 [2/750] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [3/2] messages rcvd/sent
+	!	0/0 [0/14] voluntary/involuntary context switches
+2026-11-02 18:51:31.362 IST [78280] STATEMENT:  SELECT pg_backend_pid();
+2026-11-02 18:52:27.875 IST [78380] DEBUG:  autovacuum: processing database "postgres"
+2026-11-02 18:52:57.889 IST [78440] DEBUG:  autovacuum: processing database "template1"
+2026-11-02 18:53:27.877 IST [78485] DEBUG:  autovacuum: processing database "postgres"
+2026-11-02 18:53:57.878 IST [78525] DEBUG:  autovacuum: processing database "template1"
+2026-11-02 18:54:27.877 IST [78556] DEBUG:  autovacuum: processing database "postgres"
+2026-11-02 18:54:57.879 IST [78590] DEBUG:  autovacuum: processing database "template1"
+2026-11-02 18:55:27.879 IST [78621] DEBUG:  autovacuum: processing database "postgres"
+2026-11-02 18:55:57.881 IST [78654] DEBUG:  autovacuum: processing database "template1"
+2026-11-02 18:56:13.414 IST [78807] LOG:  PARSER STATISTICS
+2026-11-02 18:56:13.414 IST [78807] DETAIL:  ! system usage stats:
+	!	0.000016 s user, 0.000021 s system, 0.000036 s elapsed
+	!	[0.000608 s user, 0.001116 s system total]
+	!	8512 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/30 [0/615] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [2/1] messages rcvd/sent
+	!	0/0 [10/11] voluntary/involuntary context switches
+2026-11-02 18:56:13.414 IST [78807] STATEMENT:  SELECT version();
+2026-11-02 18:56:13.414 IST [78807] LOG:  PARSE ANALYSIS STATISTICS
+2026-11-02 18:56:13.414 IST [78807] DETAIL:  ! system usage stats:
+	!	0.000064 s user, 0.000069 s system, 0.000133 s elapsed
+	!	[0.000685 s user, 0.001209 s system total]
+	!	9136 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/35 [0/654] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [2/1] messages rcvd/sent
+	!	0/0 [10/11] voluntary/involuntary context switches
+2026-11-02 18:56:13.414 IST [78807] STATEMENT:  SELECT version();
+2026-11-02 18:56:13.414 IST [78807] LOG:  parse tree:
+2026-11-02 18:56:13.414 IST [78807] DETAIL:     {QUERY 
+	   :commandType 1 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt <> 
+	   :resultRelation 0 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable <> 
+	   :rteperminfos <> 
+	   :jointree 
+	      {FROMEXPR 
+	      :fromlist <> 
+	      :quals <>
+	      }
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList (
+	      {TARGETENTRY 
+	      :expr 
+	         {FUNCEXPR 
+	         :funcid 89 
+	         :funcresulttype 25 
+	         :funcretset false 
+	         :funcvariadic false 
+	         :funcformat 0 
+	         :funccollid 100 
+	         :inputcollid 0 
+	         :args <> 
+	         :location 7
+	         }
+	      :resno 1 
+	      :resname version 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	   )
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 16
+	   }
+	
+2026-11-02 18:56:13.414 IST [78807] STATEMENT:  SELECT version();
+2026-11-02 18:56:13.414 IST [78807] LOG:  REWRITER STATISTICS
+2026-11-02 18:56:13.414 IST [78807] DETAIL:  ! system usage stats:
+	!	0.000001 s user, 0.000001 s system, 0.000003 s elapsed
+	!	[0.000717 s user, 0.001236 s system total]
+	!	9264 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/2 [0/662] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [2/1] messages rcvd/sent
+	!	0/0 [10/11] voluntary/involuntary context switches
+2026-11-02 18:56:13.414 IST [78807] STATEMENT:  SELECT version();
+2026-11-02 18:56:13.414 IST [78807] LOG:  rewritten parse tree:
+2026-11-02 18:56:13.414 IST [78807] DETAIL:  (
+	   {QUERY 
+	   :commandType 1 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt <> 
+	   :resultRelation 0 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable <> 
+	   :rteperminfos <> 
+	   :jointree 
+	      {FROMEXPR 
+	      :fromlist <> 
+	      :quals <>
+	      }
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList (
+	      {TARGETENTRY 
+	      :expr 
+	         {FUNCEXPR 
+	         :funcid 89 
+	         :funcresulttype 25 
+	         :funcretset false 
+	         :funcvariadic false 
+	         :funcformat 0 
+	         :funccollid 100 
+	         :inputcollid 0 
+	         :args <> 
+	         :location 7
+	         }
+	      :resno 1 
+	      :resname version 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	   )
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 16
+	   }
+	)
+	
+2026-11-02 18:56:13.414 IST [78807] STATEMENT:  SELECT version();
+2026-11-02 18:56:13.414 IST [78807] LOG:  PLANNER STATISTICS
+2026-11-02 18:56:13.414 IST [78807] DETAIL:  ! system usage stats:
+	!	0.000019 s user, 0.000022 s system, 0.000041 s elapsed
+	!	[0.000759 s user, 0.001263 s system total]
+	!	9776 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/32 [0/694] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [2/1] messages rcvd/sent
+	!	0/0 [10/11] voluntary/involuntary context switches
+2026-11-02 18:56:13.414 IST [78807] STATEMENT:  SELECT version();
+2026-11-02 18:56:13.414 IST [78807] LOG:  plan:
+2026-11-02 18:56:13.414 IST [78807] DETAIL:     {PLANNEDSTMT 
+	   :commandType 1 
+	   :queryId 0 
+	   :hasReturning false 
+	   :hasModifyingCTE false 
+	   :canSetTag true 
+	   :transientPlan false 
+	   :dependsOnRole false 
+	   :parallelModeNeeded false 
+	   :jitFlags 0 
+	   :planTree 
+	      {RESULT 
+	      :plan.startup_cost 0 
+	      :plan.total_cost 0.0125 
+	      :plan.plan_rows 1 
+	      :plan.plan_width 32 
+	      :plan.parallel_aware false 
+	      :plan.parallel_safe false 
+	      :plan.async_capable false 
+	      :plan.plan_node_id 0 
+	      :plan.targetlist (
+	         {TARGETENTRY 
+	         :expr 
+	            {FUNCEXPR 
+	            :funcid 89 
+	            :funcresulttype 25 
+	            :funcretset false 
+	            :funcvariadic false 
+	            :funcformat 0 
+	            :funccollid 100 
+	            :inputcollid 0 
+	            :args <> 
+	            :location 7
+	            }
+	         :resno 1 
+	         :resname version 
+	         :ressortgroupref 0 
+	         :resorigtbl 0 
+	         :resorigcol 0 
+	         :resjunk false
+	         }
+	      )
+	      :plan.qual <> 
+	      :plan.lefttree <> 
+	      :plan.righttree <> 
+	      :plan.initPlan <> 
+	      :plan.extParam (b)
+	      :plan.allParam (b)
+	      :resconstantqual <>
+	      }
+	   :rtable (
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname *RESULT* 
+	         :colnames <>
+	         }
+	      :rtekind 8 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl false 
+	      :securityQuals <>
+	      }
+	   )
+	   :permInfos <> 
+	   :resultRelations <> 
+	   :appendRelations <> 
+	   :subplans <> 
+	   :rewindPlanIDs (b)
+	   :rowMarks <> 
+	   :relationOids <> 
+	   :invalItems <> 
+	   :paramExecTypes <> 
+	   :utilityStmt <> 
+	   :stmt_location 0 
+	   :stmt_len 16
+	   }
+	
+2026-11-02 18:56:13.414 IST [78807] STATEMENT:  SELECT version();
+2026-11-02 18:56:13.414 IST [78807] LOG:  EXECUTOR STATISTICS
+2026-11-02 18:56:13.414 IST [78807] DETAIL:  ! system usage stats:
+	!	0.000005 s user, 0.000003 s system, 0.000008 s elapsed
+	!	[0.000805 s user, 0.001283 s system total]
+	!	10032 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/3 [0/710] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [2/1] messages rcvd/sent
+	!	0/0 [10/11] voluntary/involuntary context switches
+2026-11-02 18:56:13.414 IST [78807] STATEMENT:  SELECT version();
+2026-11-02 18:56:27.867 IST [78270] LOG:  checkpoint starting: time
+2026-11-02 18:56:27.867 IST [78270] DEBUG:  performing replication slot checkpoint
+2026-11-02 18:56:27.870 IST [78270] DEBUG:  checkpoint sync: number=1 file=pg_multixact/offsets/0000 time=0.034 ms
+2026-11-02 18:56:27.870 IST [78270] DEBUG:  checkpoint sync: number=2 file=pg_xact/0000 time=0.036 ms
+2026-11-02 18:56:27.871 IST [78270] LOG:  checkpoint complete: wrote 3 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.004 s; sync files=2, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/151DBA8, redo lsn=0/151DB70
+2026-11-02 18:56:27.876 IST [78829] DEBUG:  autovacuum: processing database "postgres"
+2026-11-02 18:56:35.624 IST [78946] LOG:  PARSER STATISTICS
+2026-11-02 18:56:35.624 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000038 s user, 0.000055 s system, 0.000091 s elapsed
+	!	[0.000856 s user, 0.001499 s system total]
+	!	8592 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/33 [0/596] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [2/1] messages rcvd/sent
+	!	0/0 [0/24] voluntary/involuntary context switches
+2026-11-02 18:56:35.624 IST [78946] STATEMENT:  CREATE TABLE movies (id int, title text, year int);
+2026-11-02 18:56:35.624 IST [78946] LOG:  PARSE ANALYSIS STATISTICS
+2026-11-02 18:56:35.624 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000002 s user, 0.000003 s system, 0.000004 s elapsed
+	!	[0.000885 s user, 0.001557 s system total]
+	!	8672 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/1 [0/601] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [2/1] messages rcvd/sent
+	!	0/0 [0/24] voluntary/involuntary context switches
+2026-11-02 18:56:35.624 IST [78946] STATEMENT:  CREATE TABLE movies (id int, title text, year int);
+2026-11-02 18:56:35.624 IST [78946] LOG:  parse tree:
+2026-11-02 18:56:35.624 IST [78946] DETAIL:     {QUERY 
+	   :commandType 6 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt 
+	      {CREATESTMT 
+	      :relation 
+	         {RANGEVAR 
+	         :catalogname <> 
+	         :schemaname <> 
+	         :relname movies 
+	         :inh true 
+	         :relpersistence p 
+	         :alias <> 
+	         :location 13
+	         }
+	      :tableElts (
+	         {COLUMNDEF 
+	         :colname id 
+	         :typeName 
+	            {TYPENAME 
+	            :names ("pg_catalog" "int4")
+	            :typeOid 0 
+	            :setof false 
+	            :pct_type false 
+	            :typmods <> 
+	            :typemod -1 
+	            :arrayBounds <> 
+	            :location 24
+	            }
+	         :compression <> 
+	         :inhcount 0 
+	         :is_local true 
+	         :is_not_null false 
+	         :is_from_type false 
+	         :storage <> 
+	         :storage_name <> 
+	         :raw_default <> 
+	         :cooked_default <> 
+	         :identity <> 
+	         :identitySequence <> 
+	         :generated <> 
+	         :collClause <> 
+	         :collOid 0 
+	         :constraints <> 
+	         :fdwoptions <> 
+	         :location 21
+	         }
+	         {COLUMNDEF 
+	         :colname title 
+	         :typeName 
+	            {TYPENAME 
+	            :names ("text")
+	            :typeOid 0 
+	            :setof false 
+	            :pct_type false 
+	            :typmods <> 
+	            :typemod -1 
+	            :arrayBounds <> 
+	            :location 35
+	            }
+	         :compression <> 
+	         :inhcount 0 
+	         :is_local true 
+	         :is_not_null false 
+	         :is_from_type false 
+	         :storage <> 
+	         :storage_name <> 
+	         :raw_default <> 
+	         :cooked_default <> 
+	         :identity <> 
+	         :identitySequence <> 
+	         :generated <> 
+	         :collClause <> 
+	         :collOid 0 
+	         :constraints <> 
+	         :fdwoptions <> 
+	         :location 29
+	         }
+	         {COLUMNDEF 
+	         :colname year 
+	         :typeName 
+	            {TYPENAME 
+	            :names ("pg_catalog" "int4")
+	            :typeOid 0 
+	            :setof false 
+	            :pct_type false 
+	            :typmods <> 
+	            :typemod -1 
+	            :arrayBounds <> 
+	            :location 46
+	            }
+	         :compression <> 
+	         :inhcount 0 
+	         :is_local true 
+	         :is_not_null false 
+	         :is_from_type false 
+	         :storage <> 
+	         :storage_name <> 
+	         :raw_default <> 
+	         :cooked_default <> 
+	         :identity <> 
+	         :identitySequence <> 
+	         :generated <> 
+	         :collClause <> 
+	         :collOid 0 
+	         :constraints <> 
+	         :fdwoptions <> 
+	         :location 41
+	         }
+	      )
+	      :inhRelations <> 
+	      :partbound <> 
+	      :partspec <> 
+	      :ofTypename <> 
+	      :constraints <> 
+	      :options <> 
+	      :oncommit 0 
+	      :tablespacename <> 
+	      :accessMethod <> 
+	      :if_not_exists false
+	      }
+	   :resultRelation 0 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable <> 
+	   :rteperminfos <> 
+	   :jointree <> 
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList <> 
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 50
+	   }
+	
+2026-11-02 18:56:35.624 IST [78946] STATEMENT:  CREATE TABLE movies (id int, title text, year int);
+2026-11-02 18:56:35.624 IST [78946] LOG:  REWRITER STATISTICS
+2026-11-02 18:56:35.624 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000000 s user, 0.000001 s system, 0.000001 s elapsed
+	!	[0.000993 s user, 0.001624 s system total]
+	!	8816 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/0 [0/610] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [2/1] messages rcvd/sent
+	!	0/0 [0/24] voluntary/involuntary context switches
+2026-11-02 18:56:35.624 IST [78946] STATEMENT:  CREATE TABLE movies (id int, title text, year int);
+2026-11-02 18:56:35.624 IST [78946] LOG:  rewritten parse tree:
+2026-11-02 18:56:35.624 IST [78946] DETAIL:  (
+	   {QUERY 
+	   :commandType 6 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt 
+	      {CREATESTMT 
+	      :relation 
+	         {RANGEVAR 
+	         :catalogname <> 
+	         :schemaname <> 
+	         :relname movies 
+	         :inh true 
+	         :relpersistence p 
+	         :alias <> 
+	         :location 13
+	         }
+	      :tableElts (
+	         {COLUMNDEF 
+	         :colname id 
+	         :typeName 
+	            {TYPENAME 
+	            :names ("pg_catalog" "int4")
+	            :typeOid 0 
+	            :setof false 
+	            :pct_type false 
+	            :typmods <> 
+	            :typemod -1 
+	            :arrayBounds <> 
+	            :location 24
+	            }
+	         :compression <> 
+	         :inhcount 0 
+	         :is_local true 
+	         :is_not_null false 
+	         :is_from_type false 
+	         :storage <> 
+	         :storage_name <> 
+	         :raw_default <> 
+	         :cooked_default <> 
+	         :identity <> 
+	         :identitySequence <> 
+	         :generated <> 
+	         :collClause <> 
+	         :collOid 0 
+	         :constraints <> 
+	         :fdwoptions <> 
+	         :location 21
+	         }
+	         {COLUMNDEF 
+	         :colname title 
+	         :typeName 
+	            {TYPENAME 
+	            :names ("text")
+	            :typeOid 0 
+	            :setof false 
+	            :pct_type false 
+	            :typmods <> 
+	            :typemod -1 
+	            :arrayBounds <> 
+	            :location 35
+	            }
+	         :compression <> 
+	         :inhcount 0 
+	         :is_local true 
+	         :is_not_null false 
+	         :is_from_type false 
+	         :storage <> 
+	         :storage_name <> 
+	         :raw_default <> 
+	         :cooked_default <> 
+	         :identity <> 
+	         :identitySequence <> 
+	         :generated <> 
+	         :collClause <> 
+	         :collOid 0 
+	         :constraints <> 
+	         :fdwoptions <> 
+	         :location 29
+	         }
+	         {COLUMNDEF 
+	         :colname year 
+	         :typeName 
+	            {TYPENAME 
+	            :names ("pg_catalog" "int4")
+	            :typeOid 0 
+	            :setof false 
+	            :pct_type false 
+	            :typmods <> 
+	            :typemod -1 
+	            :arrayBounds <> 
+	            :location 46
+	            }
+	         :compression <> 
+	         :inhcount 0 
+	         :is_local true 
+	         :is_not_null false 
+	         :is_from_type false 
+	         :storage <> 
+	         :storage_name <> 
+	         :raw_default <> 
+	         :cooked_default <> 
+	         :identity <> 
+	         :identitySequence <> 
+	         :generated <> 
+	         :collClause <> 
+	         :collOid 0 
+	         :constraints <> 
+	         :fdwoptions <> 
+	         :location 41
+	         }
+	      )
+	      :inhRelations <> 
+	      :partbound <> 
+	      :partspec <> 
+	      :ofTypename <> 
+	      :constraints <> 
+	      :options <> 
+	      :oncommit 0 
+	      :tablespacename <> 
+	      :accessMethod <> 
+	      :if_not_exists false
+	      }
+	   :resultRelation 0 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable <> 
+	   :rteperminfos <> 
+	   :jointree <> 
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList <> 
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 50
+	   }
+	)
+	
+2026-11-02 18:56:35.624 IST [78946] STATEMENT:  CREATE TABLE movies (id int, title text, year int);
+2026-11-02 18:56:35.632 IST [78946] DEBUG:  building index "pg_toast_16384_index" on table "pg_toast_16384" serially
+2026-11-02 18:56:35.632 IST [78946] DEBUG:  index "pg_toast_16384_index" can safely use deduplication
+2026-11-02 18:56:35.632 IST [78946] LOG:  PARSER STATISTICS
+2026-11-02 18:56:35.632 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000015 s user, 0.000001 s system, 0.000014 s elapsed
+	!	[0.002772 s user, 0.003935 s system total]
+	!	11680 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/0 [1/852] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [3/2] messages rcvd/sent
+	!	0/0 [47/28] voluntary/involuntary context switches
+2026-11-02 18:56:35.632 IST [78946] STATEMENT:  CREATE TABLE actors (id int, name text);
+2026-11-02 18:56:35.632 IST [78946] LOG:  PARSE ANALYSIS STATISTICS
+2026-11-02 18:56:35.632 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000001 s user, 0.000000 s system, 0.000001 s elapsed
+	!	[0.002782 s user, 0.003943 s system total]
+	!	11680 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/0 [1/852] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [3/2] messages rcvd/sent
+	!	0/0 [47/28] voluntary/involuntary context switches
+2026-11-02 18:56:35.632 IST [78946] STATEMENT:  CREATE TABLE actors (id int, name text);
+2026-11-02 18:56:35.632 IST [78946] LOG:  parse tree:
+2026-11-02 18:56:35.632 IST [78946] DETAIL:     {QUERY 
+	   :commandType 6 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt 
+	      {CREATESTMT 
+	      :relation 
+	         {RANGEVAR 
+	         :catalogname <> 
+	         :schemaname <> 
+	         :relname actors 
+	         :inh true 
+	         :relpersistence p 
+	         :alias <> 
+	         :location 13
+	         }
+	      :tableElts (
+	         {COLUMNDEF 
+	         :colname id 
+	         :typeName 
+	            {TYPENAME 
+	            :names ("pg_catalog" "int4")
+	            :typeOid 0 
+	            :setof false 
+	            :pct_type false 
+	            :typmods <> 
+	            :typemod -1 
+	            :arrayBounds <> 
+	            :location 24
+	            }
+	         :compression <> 
+	         :inhcount 0 
+	         :is_local true 
+	         :is_not_null false 
+	         :is_from_type false 
+	         :storage <> 
+	         :storage_name <> 
+	         :raw_default <> 
+	         :cooked_default <> 
+	         :identity <> 
+	         :identitySequence <> 
+	         :generated <> 
+	         :collClause <> 
+	         :collOid 0 
+	         :constraints <> 
+	         :fdwoptions <> 
+	         :location 21
+	         }
+	         {COLUMNDEF 
+	         :colname name 
+	         :typeName 
+	            {TYPENAME 
+	            :names ("text")
+	            :typeOid 0 
+	            :setof false 
+	            :pct_type false 
+	            :typmods <> 
+	            :typemod -1 
+	            :arrayBounds <> 
+	            :location 34
+	            }
+	         :compression <> 
+	         :inhcount 0 
+	         :is_local true 
+	         :is_not_null false 
+	         :is_from_type false 
+	         :storage <> 
+	         :storage_name <> 
+	         :raw_default <> 
+	         :cooked_default <> 
+	         :identity <> 
+	         :identitySequence <> 
+	         :generated <> 
+	         :collClause <> 
+	         :collOid 0 
+	         :constraints <> 
+	         :fdwoptions <> 
+	         :location 29
+	         }
+	      )
+	      :inhRelations <> 
+	      :partbound <> 
+	      :partspec <> 
+	      :ofTypename <> 
+	      :constraints <> 
+	      :options <> 
+	      :oncommit 0 
+	      :tablespacename <> 
+	      :accessMethod <> 
+	      :if_not_exists false
+	      }
+	   :resultRelation 0 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable <> 
+	   :rteperminfos <> 
+	   :jointree <> 
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList <> 
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 39
+	   }
+	
+2026-11-02 18:56:35.632 IST [78946] STATEMENT:  CREATE TABLE actors (id int, name text);
+2026-11-02 18:56:35.632 IST [78946] LOG:  REWRITER STATISTICS
+2026-11-02 18:56:35.632 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000000 s user, 0.000000 s system, 0.000001 s elapsed
+	!	[0.002827 s user, 0.003954 s system total]
+	!	11680 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/0 [1/852] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [3/2] messages rcvd/sent
+	!	0/0 [47/28] voluntary/involuntary context switches
+2026-11-02 18:56:35.632 IST [78946] STATEMENT:  CREATE TABLE actors (id int, name text);
+2026-11-02 18:56:35.632 IST [78946] LOG:  rewritten parse tree:
+2026-11-02 18:56:35.632 IST [78946] DETAIL:  (
+	   {QUERY 
+	   :commandType 6 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt 
+	      {CREATESTMT 
+	      :relation 
+	         {RANGEVAR 
+	         :catalogname <> 
+	         :schemaname <> 
+	         :relname actors 
+	         :inh true 
+	         :relpersistence p 
+	         :alias <> 
+	         :location 13
+	         }
+	      :tableElts (
+	         {COLUMNDEF 
+	         :colname id 
+	         :typeName 
+	            {TYPENAME 
+	            :names ("pg_catalog" "int4")
+	            :typeOid 0 
+	            :setof false 
+	            :pct_type false 
+	            :typmods <> 
+	            :typemod -1 
+	            :arrayBounds <> 
+	            :location 24
+	            }
+	         :compression <> 
+	         :inhcount 0 
+	         :is_local true 
+	         :is_not_null false 
+	         :is_from_type false 
+	         :storage <> 
+	         :storage_name <> 
+	         :raw_default <> 
+	         :cooked_default <> 
+	         :identity <> 
+	         :identitySequence <> 
+	         :generated <> 
+	         :collClause <> 
+	         :collOid 0 
+	         :constraints <> 
+	         :fdwoptions <> 
+	         :location 21
+	         }
+	         {COLUMNDEF 
+	         :colname name 
+	         :typeName 
+	            {TYPENAME 
+	            :names ("text")
+	            :typeOid 0 
+	            :setof false 
+	            :pct_type false 
+	            :typmods <> 
+	            :typemod -1 
+	            :arrayBounds <> 
+	            :location 34
+	            }
+	         :compression <> 
+	         :inhcount 0 
+	         :is_local true 
+	         :is_not_null false 
+	         :is_from_type false 
+	         :storage <> 
+	         :storage_name <> 
+	         :raw_default <> 
+	         :cooked_default <> 
+	         :identity <> 
+	         :identitySequence <> 
+	         :generated <> 
+	         :collClause <> 
+	         :collOid 0 
+	         :constraints <> 
+	         :fdwoptions <> 
+	         :location 29
+	         }
+	      )
+	      :inhRelations <> 
+	      :partbound <> 
+	      :partspec <> 
+	      :ofTypename <> 
+	      :constraints <> 
+	      :options <> 
+	      :oncommit 0 
+	      :tablespacename <> 
+	      :accessMethod <> 
+	      :if_not_exists false
+	      }
+	   :resultRelation 0 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable <> 
+	   :rteperminfos <> 
+	   :jointree <> 
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList <> 
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 39
+	   }
+	)
+	
+2026-11-02 18:56:35.632 IST [78946] STATEMENT:  CREATE TABLE actors (id int, name text);
+2026-11-02 18:56:35.633 IST [78946] DEBUG:  building index "pg_toast_16389_index" on table "pg_toast_16389" serially
+2026-11-02 18:56:35.633 IST [78946] DEBUG:  index "pg_toast_16389_index" can safely use deduplication
+2026-11-02 18:56:35.633 IST [78946] LOG:  PARSER STATISTICS
+2026-11-02 18:56:35.633 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000006 s user, 0.000001 s system, 0.000006 s elapsed
+	!	[0.003529 s user, 0.004218 s system total]
+	!	11792 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/0 [1/864] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [4/3] messages rcvd/sent
+	!	0/0 [49/29] voluntary/involuntary context switches
+2026-11-02 18:56:35.633 IST [78946] STATEMENT:  CREATE TABLE roles (movie_id int, actor_id int);
+2026-11-02 18:56:35.633 IST [78946] LOG:  PARSE ANALYSIS STATISTICS
+2026-11-02 18:56:35.633 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000001 s user, 0.000000 s system, 0.000001 s elapsed
+	!	[0.003539 s user, 0.004224 s system total]
+	!	11792 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/0 [1/864] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [4/3] messages rcvd/sent
+	!	0/0 [49/29] voluntary/involuntary context switches
+2026-11-02 18:56:35.633 IST [78946] STATEMENT:  CREATE TABLE roles (movie_id int, actor_id int);
+2026-11-02 18:56:35.633 IST [78946] LOG:  parse tree:
+2026-11-02 18:56:35.633 IST [78946] DETAIL:     {QUERY 
+	   :commandType 6 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt 
+	      {CREATESTMT 
+	      :relation 
+	         {RANGEVAR 
+	         :catalogname <> 
+	         :schemaname <> 
+	         :relname roles 
+	         :inh true 
+	         :relpersistence p 
+	         :alias <> 
+	         :location 13
+	         }
+	      :tableElts (
+	         {COLUMNDEF 
+	         :colname movie_id 
+	         :typeName 
+	            {TYPENAME 
+	            :names ("pg_catalog" "int4")
+	            :typeOid 0 
+	            :setof false 
+	            :pct_type false 
+	            :typmods <> 
+	            :typemod -1 
+	            :arrayBounds <> 
+	            :location 29
+	            }
+	         :compression <> 
+	         :inhcount 0 
+	         :is_local true 
+	         :is_not_null false 
+	         :is_from_type false 
+	         :storage <> 
+	         :storage_name <> 
+	         :raw_default <> 
+	         :cooked_default <> 
+	         :identity <> 
+	         :identitySequence <> 
+	         :generated <> 
+	         :collClause <> 
+	         :collOid 0 
+	         :constraints <> 
+	         :fdwoptions <> 
+	         :location 20
+	         }
+	         {COLUMNDEF 
+	         :colname actor_id 
+	         :typeName 
+	            {TYPENAME 
+	            :names ("pg_catalog" "int4")
+	            :typeOid 0 
+	            :setof false 
+	            :pct_type false 
+	            :typmods <> 
+	            :typemod -1 
+	            :arrayBounds <> 
+	            :location 43
+	            }
+	         :compression <> 
+	         :inhcount 0 
+	         :is_local true 
+	         :is_not_null false 
+	         :is_from_type false 
+	         :storage <> 
+	         :storage_name <> 
+	         :raw_default <> 
+	         :cooked_default <> 
+	         :identity <> 
+	         :identitySequence <> 
+	         :generated <> 
+	         :collClause <> 
+	         :collOid 0 
+	         :constraints <> 
+	         :fdwoptions <> 
+	         :location 34
+	         }
+	      )
+	      :inhRelations <> 
+	      :partbound <> 
+	      :partspec <> 
+	      :ofTypename <> 
+	      :constraints <> 
+	      :options <> 
+	      :oncommit 0 
+	      :tablespacename <> 
+	      :accessMethod <> 
+	      :if_not_exists false
+	      }
+	   :resultRelation 0 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable <> 
+	   :rteperminfos <> 
+	   :jointree <> 
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList <> 
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 47
+	   }
+	
+2026-11-02 18:56:35.633 IST [78946] STATEMENT:  CREATE TABLE roles (movie_id int, actor_id int);
+2026-11-02 18:56:35.633 IST [78946] LOG:  REWRITER STATISTICS
+2026-11-02 18:56:35.633 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000000 s user, 0.000000 s system, 0.000001 s elapsed
+	!	[0.003582 s user, 0.004235 s system total]
+	!	11792 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/0 [1/864] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [4/3] messages rcvd/sent
+	!	0/0 [49/29] voluntary/involuntary context switches
+2026-11-02 18:56:35.633 IST [78946] STATEMENT:  CREATE TABLE roles (movie_id int, actor_id int);
+2026-11-02 18:56:35.633 IST [78946] LOG:  rewritten parse tree:
+2026-11-02 18:56:35.633 IST [78946] DETAIL:  (
+	   {QUERY 
+	   :commandType 6 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt 
+	      {CREATESTMT 
+	      :relation 
+	         {RANGEVAR 
+	         :catalogname <> 
+	         :schemaname <> 
+	         :relname roles 
+	         :inh true 
+	         :relpersistence p 
+	         :alias <> 
+	         :location 13
+	         }
+	      :tableElts (
+	         {COLUMNDEF 
+	         :colname movie_id 
+	         :typeName 
+	            {TYPENAME 
+	            :names ("pg_catalog" "int4")
+	            :typeOid 0 
+	            :setof false 
+	            :pct_type false 
+	            :typmods <> 
+	            :typemod -1 
+	            :arrayBounds <> 
+	            :location 29
+	            }
+	         :compression <> 
+	         :inhcount 0 
+	         :is_local true 
+	         :is_not_null false 
+	         :is_from_type false 
+	         :storage <> 
+	         :storage_name <> 
+	         :raw_default <> 
+	         :cooked_default <> 
+	         :identity <> 
+	         :identitySequence <> 
+	         :generated <> 
+	         :collClause <> 
+	         :collOid 0 
+	         :constraints <> 
+	         :fdwoptions <> 
+	         :location 20
+	         }
+	         {COLUMNDEF 
+	         :colname actor_id 
+	         :typeName 
+	            {TYPENAME 
+	            :names ("pg_catalog" "int4")
+	            :typeOid 0 
+	            :setof false 
+	            :pct_type false 
+	            :typmods <> 
+	            :typemod -1 
+	            :arrayBounds <> 
+	            :location 43
+	            }
+	         :compression <> 
+	         :inhcount 0 
+	         :is_local true 
+	         :is_not_null false 
+	         :is_from_type false 
+	         :storage <> 
+	         :storage_name <> 
+	         :raw_default <> 
+	         :cooked_default <> 
+	         :identity <> 
+	         :identitySequence <> 
+	         :generated <> 
+	         :collClause <> 
+	         :collOid 0 
+	         :constraints <> 
+	         :fdwoptions <> 
+	         :location 34
+	         }
+	      )
+	      :inhRelations <> 
+	      :partbound <> 
+	      :partspec <> 
+	      :ofTypename <> 
+	      :constraints <> 
+	      :options <> 
+	      :oncommit 0 
+	      :tablespacename <> 
+	      :accessMethod <> 
+	      :if_not_exists false
+	      }
+	   :resultRelation 0 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable <> 
+	   :rteperminfos <> 
+	   :jointree <> 
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList <> 
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 47
+	   }
+	)
+	
+2026-11-02 18:56:35.633 IST [78946] STATEMENT:  CREATE TABLE roles (movie_id int, actor_id int);
+2026-11-02 18:56:35.634 IST [78946] LOG:  PARSER STATISTICS
+2026-11-02 18:56:35.634 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000011 s user, 0.000007 s system, 0.000018 s elapsed
+	!	[0.003891 s user, 0.004327 s system total]
+	!	11984 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/9 [1/878] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [5/4] messages rcvd/sent
+	!	0/0 [50/30] voluntary/involuntary context switches
+2026-11-02 18:56:35.634 IST [78946] STATEMENT:  INSERT INTO movies VALUES (1,'Inception',2010),(2,'Interstellar',2014);
+2026-11-02 18:56:35.634 IST [78946] LOG:  PARSE ANALYSIS STATISTICS
+2026-11-02 18:56:35.634 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000041 s user, 0.000007 s system, 0.000048 s elapsed
+	!	[0.003940 s user, 0.004338 s system total]
+	!	12112 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/8 [1/886] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [5/4] messages rcvd/sent
+	!	0/0 [50/30] voluntary/involuntary context switches
+2026-11-02 18:56:35.634 IST [78946] STATEMENT:  INSERT INTO movies VALUES (1,'Inception',2010),(2,'Interstellar',2014);
+2026-11-02 18:56:35.634 IST [78946] LOG:  parse tree:
+2026-11-02 18:56:35.634 IST [78946] DETAIL:     {QUERY 
+	   :commandType 3 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt <> 
+	   :resultRelation 1 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable (
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname movies 
+	         :colnames ("id" "title" "year")
+	         }
+	      :rtekind 0 
+	      :relid 16384 
+	      :relkind r 
+	      :rellockmode 3 
+	      :tablesample <> 
+	      :perminfoindex 1 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl false 
+	      :securityQuals <>
+	      }
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname *VALUES* 
+	         :colnames ("column1" "column2" "column3")
+	         }
+	      :rtekind 5 
+	      :values_lists ((
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 27 
+	         :constvalue 4 [ 1 0 0 0 0 0 0 0 ]
+	         }
+	         {CONST 
+	         :consttype 25 
+	         :consttypmod -1 
+	         :constcollid 100 
+	         :constlen -1 
+	         :constbyval false 
+	         :constisnull false 
+	         :location 29 
+	         :constvalue 13 [ 52 0 0 0 73 110 99 101 112 116 105 111 110 ]
+	         }
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 41 
+	         :constvalue 4 [ -38 7 0 0 0 0 0 0 ]
+	         }
+	      )
+	      (
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 48 
+	         :constvalue 4 [ 2 0 0 0 0 0 0 0 ]
+	         }
+	         {CONST 
+	         :consttype 25 
+	         :consttypmod -1 
+	         :constcollid 100 
+	         :constlen -1 
+	         :constbyval false 
+	         :constisnull false 
+	         :location 50 
+	         :constvalue 16 [ 64 0 0 0 73 110 116 101 114 115 116 101 108 108 97 1
+	         14 ]
+	         }
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 65 
+	         :constvalue 4 [ -34 7 0 0 0 0 0 0 ]
+	         }
+	      ))
+	      :coltypes (o 23 25 23)
+	      :coltypmods (i -1 -1 -1)
+	      :colcollations (o 0 0 0)
+	      :lateral false 
+	      :inh false 
+	      :inFromCl true 
+	      :securityQuals <>
+	      }
+	   )
+	   :rteperminfos (
+	      {RTEPERMISSIONINFO 
+	      :relid 16384 
+	      :inh false 
+	      :requiredPerms 1 
+	      :checkAsUser 0 
+	      :selectedCols (b)
+	      :insertedCols (b 8 9 10)
+	      :updatedCols (b)
+	      }
+	   )
+	   :jointree 
+	      {FROMEXPR 
+	      :fromlist (
+	         {RANGETBLREF 
+	         :rtindex 2
+	         }
+	      )
+	      :quals <>
+	      }
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList (
+	      {TARGETENTRY 
+	      :expr 
+	         {VAR 
+	         :varno 2 
+	         :varattno 1 
+	         :vartype 23 
+	         :vartypmod -1 
+	         :varcollid 0 
+	         :varnullingrels (b)
+	         :varlevelsup 0 
+	         :varnosyn 2 
+	         :varattnosyn 1 
+	         :location -1
+	         }
+	      :resno 1 
+	      :resname id 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	      {TARGETENTRY 
+	      :expr 
+	         {VAR 
+	         :varno 2 
+	         :varattno 2 
+	         :vartype 25 
+	         :vartypmod -1 
+	         :varcollid 0 
+	         :varnullingrels (b)
+	         :varlevelsup 0 
+	         :varnosyn 2 
+	         :varattnosyn 2 
+	         :location -1
+	         }
+	      :resno 2 
+	      :resname title 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	      {TARGETENTRY 
+	      :expr 
+	         {VAR 
+	         :varno 2 
+	         :varattno 3 
+	         :vartype 23 
+	         :vartypmod -1 
+	         :varcollid 0 
+	         :varnullingrels (b)
+	         :varlevelsup 0 
+	         :varnosyn 2 
+	         :varattnosyn 3 
+	         :location -1
+	         }
+	      :resno 3 
+	      :resname year 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	   )
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 70
+	   }
+	
+2026-11-02 18:56:35.634 IST [78946] STATEMENT:  INSERT INTO movies VALUES (1,'Inception',2010),(2,'Interstellar',2014);
+2026-11-02 18:56:35.634 IST [78946] LOG:  REWRITER STATISTICS
+2026-11-02 18:56:35.634 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000011 s user, 0.000004 s system, 0.000014 s elapsed
+	!	[0.004019 s user, 0.004353 s system total]
+	!	12224 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/4 [1/893] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [5/4] messages rcvd/sent
+	!	0/0 [50/30] voluntary/involuntary context switches
+2026-11-02 18:56:35.634 IST [78946] STATEMENT:  INSERT INTO movies VALUES (1,'Inception',2010),(2,'Interstellar',2014);
+2026-11-02 18:56:35.634 IST [78946] LOG:  rewritten parse tree:
+2026-11-02 18:56:35.634 IST [78946] DETAIL:  (
+	   {QUERY 
+	   :commandType 3 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt <> 
+	   :resultRelation 1 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable (
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname movies 
+	         :colnames ("id" "title" "year")
+	         }
+	      :rtekind 0 
+	      :relid 16384 
+	      :relkind r 
+	      :rellockmode 3 
+	      :tablesample <> 
+	      :perminfoindex 1 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl false 
+	      :securityQuals <>
+	      }
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname *VALUES* 
+	         :colnames ("column1" "column2" "column3")
+	         }
+	      :rtekind 5 
+	      :values_lists ((
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 27 
+	         :constvalue 4 [ 1 0 0 0 0 0 0 0 ]
+	         }
+	         {CONST 
+	         :consttype 25 
+	         :consttypmod -1 
+	         :constcollid 100 
+	         :constlen -1 
+	         :constbyval false 
+	         :constisnull false 
+	         :location 29 
+	         :constvalue 13 [ 52 0 0 0 73 110 99 101 112 116 105 111 110 ]
+	         }
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 41 
+	         :constvalue 4 [ -38 7 0 0 0 0 0 0 ]
+	         }
+	      )
+	      (
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 48 
+	         :constvalue 4 [ 2 0 0 0 0 0 0 0 ]
+	         }
+	         {CONST 
+	         :consttype 25 
+	         :consttypmod -1 
+	         :constcollid 100 
+	         :constlen -1 
+	         :constbyval false 
+	         :constisnull false 
+	         :location 50 
+	         :constvalue 16 [ 64 0 0 0 73 110 116 101 114 115 116 101 108 108 97 1
+	         14 ]
+	         }
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 65 
+	         :constvalue 4 [ -34 7 0 0 0 0 0 0 ]
+	         }
+	      ))
+	      :coltypes (o 23 25 23)
+	      :coltypmods (i -1 -1 -1)
+	      :colcollations (o 0 0 0)
+	      :lateral false 
+	      :inh false 
+	      :inFromCl true 
+	      :securityQuals <>
+	      }
+	   )
+	   :rteperminfos (
+	      {RTEPERMISSIONINFO 
+	      :relid 16384 
+	      :inh false 
+	      :requiredPerms 1 
+	      :checkAsUser 0 
+	      :selectedCols (b)
+	      :insertedCols (b 8 9 10)
+	      :updatedCols (b)
+	      }
+	   )
+	   :jointree 
+	      {FROMEXPR 
+	      :fromlist (
+	         {RANGETBLREF 
+	         :rtindex 2
+	         }
+	      )
+	      :quals <>
+	      }
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList (
+	      {TARGETENTRY 
+	      :expr 
+	         {VAR 
+	         :varno 2 
+	         :varattno 1 
+	         :vartype 23 
+	         :vartypmod -1 
+	         :varcollid 0 
+	         :varnullingrels (b)
+	         :varlevelsup 0 
+	         :varnosyn 2 
+	         :varattnosyn 1 
+	         :location -1
+	         }
+	      :resno 1 
+	      :resname id 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	      {TARGETENTRY 
+	      :expr 
+	         {VAR 
+	         :varno 2 
+	         :varattno 2 
+	         :vartype 25 
+	         :vartypmod -1 
+	         :varcollid 0 
+	         :varnullingrels (b)
+	         :varlevelsup 0 
+	         :varnosyn 2 
+	         :varattnosyn 2 
+	         :location -1
+	         }
+	      :resno 2 
+	      :resname title 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	      {TARGETENTRY 
+	      :expr 
+	         {VAR 
+	         :varno 2 
+	         :varattno 3 
+	         :vartype 23 
+	         :vartypmod -1 
+	         :varcollid 0 
+	         :varnullingrels (b)
+	         :varlevelsup 0 
+	         :varnosyn 2 
+	         :varattnosyn 3 
+	         :location -1
+	         }
+	      :resno 3 
+	      :resname year 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	   )
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 70
+	   }
+	)
+	
+2026-11-02 18:56:35.634 IST [78946] STATEMENT:  INSERT INTO movies VALUES (1,'Inception',2010),(2,'Interstellar',2014);
+2026-11-02 18:56:35.634 IST [78946] LOG:  PLANNER STATISTICS
+2026-11-02 18:56:35.634 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000028 s user, 0.000022 s system, 0.000050 s elapsed
+	!	[0.004102 s user, 0.004382 s system total]
+	!	12672 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/28 [1/921] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [5/4] messages rcvd/sent
+	!	0/0 [50/30] voluntary/involuntary context switches
+2026-11-02 18:56:35.634 IST [78946] STATEMENT:  INSERT INTO movies VALUES (1,'Inception',2010),(2,'Interstellar',2014);
+2026-11-02 18:56:35.634 IST [78946] LOG:  plan:
+2026-11-02 18:56:35.634 IST [78946] DETAIL:     {PLANNEDSTMT 
+	   :commandType 3 
+	   :queryId 0 
+	   :hasReturning false 
+	   :hasModifyingCTE false 
+	   :canSetTag true 
+	   :transientPlan false 
+	   :dependsOnRole false 
+	   :parallelModeNeeded false 
+	   :jitFlags 0 
+	   :planTree 
+	      {MODIFYTABLE 
+	      :plan.startup_cost 0 
+	      :plan.total_cost 0.025 
+	      :plan.plan_rows 0 
+	      :plan.plan_width 0 
+	      :plan.parallel_aware false 
+	      :plan.parallel_safe false 
+	      :plan.async_capable false 
+	      :plan.plan_node_id 0 
+	      :plan.targetlist <> 
+	      :plan.qual <> 
+	      :plan.lefttree 
+	         {VALUESSCAN 
+	         :scan.plan.startup_cost 0 
+	         :scan.plan.total_cost 0.025 
+	         :scan.plan.plan_rows 2 
+	         :scan.plan.plan_width 40 
+	         :scan.plan.parallel_aware false 
+	         :scan.plan.parallel_safe false 
+	         :scan.plan.async_capable false 
+	         :scan.plan.plan_node_id 1 
+	         :scan.plan.targetlist (
+	            {TARGETENTRY 
+	            :expr 
+	               {VAR 
+	               :varno 2 
+	               :varattno 1 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 2 
+	               :varattnosyn 1 
+	               :location -1
+	               }
+	            :resno 1 
+	            :resname id 
+	            :ressortgroupref 0 
+	            :resorigtbl 0 
+	            :resorigcol 0 
+	            :resjunk false
+	            }
+	            {TARGETENTRY 
+	            :expr 
+	               {VAR 
+	               :varno 2 
+	               :varattno 2 
+	               :vartype 25 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 2 
+	               :varattnosyn 2 
+	               :location -1
+	               }
+	            :resno 2 
+	            :resname title 
+	            :ressortgroupref 0 
+	            :resorigtbl 0 
+	            :resorigcol 0 
+	            :resjunk false
+	            }
+	            {TARGETENTRY 
+	            :expr 
+	               {VAR 
+	               :varno 2 
+	               :varattno 3 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 2 
+	               :varattnosyn 3 
+	               :location -1
+	               }
+	            :resno 3 
+	            :resname year 
+	            :ressortgroupref 0 
+	            :resorigtbl 0 
+	            :resorigcol 0 
+	            :resjunk false
+	            }
+	         )
+	         :scan.plan.qual <> 
+	         :scan.plan.lefttree <> 
+	         :scan.plan.righttree <> 
+	         :scan.plan.initPlan <> 
+	         :scan.plan.extParam (b 0)
+	         :scan.plan.allParam (b 0)
+	         :scan.scanrelid 2 
+	         :values_lists ((
+	            {CONST 
+	            :consttype 23 
+	            :consttypmod -1 
+	            :constcollid 0 
+	            :constlen 4 
+	            :constbyval true 
+	            :constisnull false 
+	            :location 27 
+	            :constvalue 4 [ 1 0 0 0 0 0 0 0 ]
+	            }
+	            {CONST 
+	            :consttype 25 
+	            :consttypmod -1 
+	            :constcollid 100 
+	            :constlen -1 
+	            :constbyval false 
+	            :constisnull false 
+	            :location 29 
+	            :constvalue 13 [ 52 0 0 0 73 110 99 101 112 116 105 111 110 ]
+	            }
+	            {CONST 
+	            :consttype 23 
+	            :consttypmod -1 
+	            :constcollid 0 
+	            :constlen 4 
+	            :constbyval true 
+	            :constisnull false 
+	            :location 41 
+	            :constvalue 4 [ -38 7 0 0 0 0 0 0 ]
+	            }
+	         )
+	         (
+	            {CONST 
+	            :consttype 23 
+	            :consttypmod -1 
+	            :constcollid 0 
+	            :constlen 4 
+	            :constbyval true 
+	            :constisnull false 
+	            :location 48 
+	            :constvalue 4 [ 2 0 0 0 0 0 0 0 ]
+	            }
+	            {CONST 
+	            :consttype 25 
+	            :consttypmod -1 
+	            :constcollid 100 
+	            :constlen -1 
+	            :constbyval false 
+	            :constisnull false 
+	            :location 50 
+	            :constvalue 16 [ 64 0 0 0 73 110 116 101 114 115 116 101 108 108 9
+	            7 114 ]
+	            }
+	            {CONST 
+	            :consttype 23 
+	            :consttypmod -1 
+	            :constcollid 0 
+	            :constlen 4 
+	            :constbyval true 
+	            :constisnull false 
+	            :location 65 
+	            :constvalue 4 [ -34 7 0 0 0 0 0 0 ]
+	            }
+	         ))
+	         }
+	      :plan.righttree <> 
+	      :plan.initPlan <> 
+	      :plan.extParam (b)
+	      :plan.allParam (b)
+	      :operation 3 
+	      :canSetTag true 
+	      :nominalRelation 1 
+	      :rootRelation 0 
+	      :partColsUpdated false 
+	      :resultRelations (i 1)
+	      :updateColnosLists <> 
+	      :withCheckOptionLists <> 
+	      :returningLists <> 
+	      :fdwPrivLists (<>)
+	      :fdwDirectModifyPlans (b)
+	      :rowMarks <> 
+	      :epqParam 0 
+	      :onConflictAction 0 
+	      :arbiterIndexes <> 
+	      :onConflictSet <> 
+	      :onConflictCols <> 
+	      :onConflictWhere <> 
+	      :exclRelRTI 0 
+	      :exclRelTlist <> 
+	      :mergeActionLists <>
+	      }
+	   :rtable (
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname movies 
+	         :colnames ("id" "title" "year")
+	         }
+	      :rtekind 0 
+	      :relid 16384 
+	      :relkind r 
+	      :rellockmode 3 
+	      :tablesample <> 
+	      :perminfoindex 1 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl false 
+	      :securityQuals <>
+	      }
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname *VALUES* 
+	         :colnames ("column1" "column2" "column3")
+	         }
+	      :rtekind 5 
+	      :values_lists <> 
+	      :coltypes <> 
+	      :coltypmods <> 
+	      :colcollations <> 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl true 
+	      :securityQuals <>
+	      }
+	   )
+	   :permInfos (
+	      {RTEPERMISSIONINFO 
+	      :relid 16384 
+	      :inh false 
+	      :requiredPerms 1 
+	      :checkAsUser 0 
+	      :selectedCols (b)
+	      :insertedCols (b 8 9 10)
+	      :updatedCols (b)
+	      }
+	   )
+	   :resultRelations (i 1)
+	   :appendRelations <> 
+	   :subplans <> 
+	   :rewindPlanIDs (b)
+	   :rowMarks <> 
+	   :relationOids (o 16384)
+	   :invalItems <> 
+	   :paramExecTypes (o 0)
+	   :utilityStmt <> 
+	   :stmt_location 0 
+	   :stmt_len 70
+	   }
+	
+2026-11-02 18:56:35.634 IST [78946] STATEMENT:  INSERT INTO movies VALUES (1,'Inception',2010),(2,'Interstellar',2014);
+2026-11-02 18:56:35.634 IST [78946] LOG:  EXECUTOR STATISTICS
+2026-11-02 18:56:35.634 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000040 s user, 0.000067 s system, 0.000107 s elapsed
+	!	[0.004220 s user, 0.004474 s system total]
+	!	13008 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/19 [1/944] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [5/4] messages rcvd/sent
+	!	0/0 [50/30] voluntary/involuntary context switches
+2026-11-02 18:56:35.634 IST [78946] STATEMENT:  INSERT INTO movies VALUES (1,'Inception',2010),(2,'Interstellar',2014);
+2026-11-02 18:56:35.634 IST [78946] LOG:  PARSER STATISTICS
+2026-11-02 18:56:35.634 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000005 s user, 0.000001 s system, 0.000006 s elapsed
+	!	[0.004280 s user, 0.004495 s system total]
+	!	13008 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/0 [1/944] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [6/5] messages rcvd/sent
+	!	0/0 [51/31] voluntary/involuntary context switches
+2026-11-02 18:56:35.634 IST [78946] STATEMENT:  INSERT INTO actors VALUES (1,'DiCaprio'),(2,'McConaughey');
+2026-11-02 18:56:35.634 IST [78946] LOG:  PARSE ANALYSIS STATISTICS
+2026-11-02 18:56:35.634 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000038 s user, 0.000000 s system, 0.000038 s elapsed
+	!	[0.004326 s user, 0.004498 s system total]
+	!	13008 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/0 [1/944] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [6/5] messages rcvd/sent
+	!	0/0 [51/31] voluntary/involuntary context switches
+2026-11-02 18:56:35.634 IST [78946] STATEMENT:  INSERT INTO actors VALUES (1,'DiCaprio'),(2,'McConaughey');
+2026-11-02 18:56:35.634 IST [78946] LOG:  parse tree:
+2026-11-02 18:56:35.634 IST [78946] DETAIL:     {QUERY 
+	   :commandType 3 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt <> 
+	   :resultRelation 1 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable (
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname actors 
+	         :colnames ("id" "name")
+	         }
+	      :rtekind 0 
+	      :relid 16389 
+	      :relkind r 
+	      :rellockmode 3 
+	      :tablesample <> 
+	      :perminfoindex 1 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl false 
+	      :securityQuals <>
+	      }
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname *VALUES* 
+	         :colnames ("column1" "column2")
+	         }
+	      :rtekind 5 
+	      :values_lists ((
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 27 
+	         :constvalue 4 [ 1 0 0 0 0 0 0 0 ]
+	         }
+	         {CONST 
+	         :consttype 25 
+	         :consttypmod -1 
+	         :constcollid 100 
+	         :constlen -1 
+	         :constbyval false 
+	         :constisnull false 
+	         :location 29 
+	         :constvalue 12 [ 48 0 0 0 68 105 67 97 112 114 105 111 ]
+	         }
+	      )
+	      (
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 42 
+	         :constvalue 4 [ 2 0 0 0 0 0 0 0 ]
+	         }
+	         {CONST 
+	         :consttype 25 
+	         :consttypmod -1 
+	         :constcollid 100 
+	         :constlen -1 
+	         :constbyval false 
+	         :constisnull false 
+	         :location 44 
+	         :constvalue 15 [ 60 0 0 0 77 99 67 111 110 97 117 103 104 101 121 ]
+	         }
+	      ))
+	      :coltypes (o 23 25)
+	      :coltypmods (i -1 -1)
+	      :colcollations (o 0 0)
+	      :lateral false 
+	      :inh false 
+	      :inFromCl true 
+	      :securityQuals <>
+	      }
+	   )
+	   :rteperminfos (
+	      {RTEPERMISSIONINFO 
+	      :relid 16389 
+	      :inh false 
+	      :requiredPerms 1 
+	      :checkAsUser 0 
+	      :selectedCols (b)
+	      :insertedCols (b 8 9)
+	      :updatedCols (b)
+	      }
+	   )
+	   :jointree 
+	      {FROMEXPR 
+	      :fromlist (
+	         {RANGETBLREF 
+	         :rtindex 2
+	         }
+	      )
+	      :quals <>
+	      }
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList (
+	      {TARGETENTRY 
+	      :expr 
+	         {VAR 
+	         :varno 2 
+	         :varattno 1 
+	         :vartype 23 
+	         :vartypmod -1 
+	         :varcollid 0 
+	         :varnullingrels (b)
+	         :varlevelsup 0 
+	         :varnosyn 2 
+	         :varattnosyn 1 
+	         :location -1
+	         }
+	      :resno 1 
+	      :resname id 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	      {TARGETENTRY 
+	      :expr 
+	         {VAR 
+	         :varno 2 
+	         :varattno 2 
+	         :vartype 25 
+	         :vartypmod -1 
+	         :varcollid 0 
+	         :varnullingrels (b)
+	         :varlevelsup 0 
+	         :varnosyn 2 
+	         :varattnosyn 2 
+	         :location -1
+	         }
+	      :resno 2 
+	      :resname name 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	   )
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 58
+	   }
+	
+2026-11-02 18:56:35.634 IST [78946] STATEMENT:  INSERT INTO actors VALUES (1,'DiCaprio'),(2,'McConaughey');
+2026-11-02 18:56:35.634 IST [78946] LOG:  REWRITER STATISTICS
+2026-11-02 18:56:35.634 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000010 s user, 0.000001 s system, 0.000010 s elapsed
+	!	[0.004388 s user, 0.004504 s system total]
+	!	13008 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/0 [1/944] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [6/5] messages rcvd/sent
+	!	0/0 [51/31] voluntary/involuntary context switches
+2026-11-02 18:56:35.634 IST [78946] STATEMENT:  INSERT INTO actors VALUES (1,'DiCaprio'),(2,'McConaughey');
+2026-11-02 18:56:35.634 IST [78946] LOG:  rewritten parse tree:
+2026-11-02 18:56:35.634 IST [78946] DETAIL:  (
+	   {QUERY 
+	   :commandType 3 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt <> 
+	   :resultRelation 1 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable (
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname actors 
+	         :colnames ("id" "name")
+	         }
+	      :rtekind 0 
+	      :relid 16389 
+	      :relkind r 
+	      :rellockmode 3 
+	      :tablesample <> 
+	      :perminfoindex 1 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl false 
+	      :securityQuals <>
+	      }
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname *VALUES* 
+	         :colnames ("column1" "column2")
+	         }
+	      :rtekind 5 
+	      :values_lists ((
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 27 
+	         :constvalue 4 [ 1 0 0 0 0 0 0 0 ]
+	         }
+	         {CONST 
+	         :consttype 25 
+	         :consttypmod -1 
+	         :constcollid 100 
+	         :constlen -1 
+	         :constbyval false 
+	         :constisnull false 
+	         :location 29 
+	         :constvalue 12 [ 48 0 0 0 68 105 67 97 112 114 105 111 ]
+	         }
+	      )
+	      (
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 42 
+	         :constvalue 4 [ 2 0 0 0 0 0 0 0 ]
+	         }
+	         {CONST 
+	         :consttype 25 
+	         :consttypmod -1 
+	         :constcollid 100 
+	         :constlen -1 
+	         :constbyval false 
+	         :constisnull false 
+	         :location 44 
+	         :constvalue 15 [ 60 0 0 0 77 99 67 111 110 97 117 103 104 101 121 ]
+	         }
+	      ))
+	      :coltypes (o 23 25)
+	      :coltypmods (i -1 -1)
+	      :colcollations (o 0 0)
+	      :lateral false 
+	      :inh false 
+	      :inFromCl true 
+	      :securityQuals <>
+	      }
+	   )
+	   :rteperminfos (
+	      {RTEPERMISSIONINFO 
+	      :relid 16389 
+	      :inh false 
+	      :requiredPerms 1 
+	      :checkAsUser 0 
+	      :selectedCols (b)
+	      :insertedCols (b 8 9)
+	      :updatedCols (b)
+	      }
+	   )
+	   :jointree 
+	      {FROMEXPR 
+	      :fromlist (
+	         {RANGETBLREF 
+	         :rtindex 2
+	         }
+	      )
+	      :quals <>
+	      }
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList (
+	      {TARGETENTRY 
+	      :expr 
+	         {VAR 
+	         :varno 2 
+	         :varattno 1 
+	         :vartype 23 
+	         :vartypmod -1 
+	         :varcollid 0 
+	         :varnullingrels (b)
+	         :varlevelsup 0 
+	         :varnosyn 2 
+	         :varattnosyn 1 
+	         :location -1
+	         }
+	      :resno 1 
+	      :resname id 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	      {TARGETENTRY 
+	      :expr 
+	         {VAR 
+	         :varno 2 
+	         :varattno 2 
+	         :vartype 25 
+	         :vartypmod -1 
+	         :varcollid 0 
+	         :varnullingrels (b)
+	         :varlevelsup 0 
+	         :varnosyn 2 
+	         :varattnosyn 2 
+	         :location -1
+	         }
+	      :resno 2 
+	      :resname name 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	   )
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 58
+	   }
+	)
+	
+2026-11-02 18:56:35.634 IST [78946] STATEMENT:  INSERT INTO actors VALUES (1,'DiCaprio'),(2,'McConaughey');
+2026-11-02 18:56:35.635 IST [78946] LOG:  PLANNER STATISTICS
+2026-11-02 18:56:35.635 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000013 s user, 0.000000 s system, 0.000014 s elapsed
+	!	[0.004444 s user, 0.004509 s system total]
+	!	13008 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/0 [1/944] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [6/5] messages rcvd/sent
+	!	0/0 [51/31] voluntary/involuntary context switches
+2026-11-02 18:56:35.635 IST [78946] STATEMENT:  INSERT INTO actors VALUES (1,'DiCaprio'),(2,'McConaughey');
+2026-11-02 18:56:35.635 IST [78946] LOG:  plan:
+2026-11-02 18:56:35.635 IST [78946] DETAIL:     {PLANNEDSTMT 
+	   :commandType 3 
+	   :queryId 0 
+	   :hasReturning false 
+	   :hasModifyingCTE false 
+	   :canSetTag true 
+	   :transientPlan false 
+	   :dependsOnRole false 
+	   :parallelModeNeeded false 
+	   :jitFlags 0 
+	   :planTree 
+	      {MODIFYTABLE 
+	      :plan.startup_cost 0 
+	      :plan.total_cost 0.025 
+	      :plan.plan_rows 0 
+	      :plan.plan_width 0 
+	      :plan.parallel_aware false 
+	      :plan.parallel_safe false 
+	      :plan.async_capable false 
+	      :plan.plan_node_id 0 
+	      :plan.targetlist <> 
+	      :plan.qual <> 
+	      :plan.lefttree 
+	         {VALUESSCAN 
+	         :scan.plan.startup_cost 0 
+	         :scan.plan.total_cost 0.025 
+	         :scan.plan.plan_rows 2 
+	         :scan.plan.plan_width 36 
+	         :scan.plan.parallel_aware false 
+	         :scan.plan.parallel_safe false 
+	         :scan.plan.async_capable false 
+	         :scan.plan.plan_node_id 1 
+	         :scan.plan.targetlist (
+	            {TARGETENTRY 
+	            :expr 
+	               {VAR 
+	               :varno 2 
+	               :varattno 1 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 2 
+	               :varattnosyn 1 
+	               :location -1
+	               }
+	            :resno 1 
+	            :resname id 
+	            :ressortgroupref 0 
+	            :resorigtbl 0 
+	            :resorigcol 0 
+	            :resjunk false
+	            }
+	            {TARGETENTRY 
+	            :expr 
+	               {VAR 
+	               :varno 2 
+	               :varattno 2 
+	               :vartype 25 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 2 
+	               :varattnosyn 2 
+	               :location -1
+	               }
+	            :resno 2 
+	            :resname name 
+	            :ressortgroupref 0 
+	            :resorigtbl 0 
+	            :resorigcol 0 
+	            :resjunk false
+	            }
+	         )
+	         :scan.plan.qual <> 
+	         :scan.plan.lefttree <> 
+	         :scan.plan.righttree <> 
+	         :scan.plan.initPlan <> 
+	         :scan.plan.extParam (b 0)
+	         :scan.plan.allParam (b 0)
+	         :scan.scanrelid 2 
+	         :values_lists ((
+	            {CONST 
+	            :consttype 23 
+	            :consttypmod -1 
+	            :constcollid 0 
+	            :constlen 4 
+	            :constbyval true 
+	            :constisnull false 
+	            :location 27 
+	            :constvalue 4 [ 1 0 0 0 0 0 0 0 ]
+	            }
+	            {CONST 
+	            :consttype 25 
+	            :consttypmod -1 
+	            :constcollid 100 
+	            :constlen -1 
+	            :constbyval false 
+	            :constisnull false 
+	            :location 29 
+	            :constvalue 12 [ 48 0 0 0 68 105 67 97 112 114 105 111 ]
+	            }
+	         )
+	         (
+	            {CONST 
+	            :consttype 23 
+	            :consttypmod -1 
+	            :constcollid 0 
+	            :constlen 4 
+	            :constbyval true 
+	            :constisnull false 
+	            :location 42 
+	            :constvalue 4 [ 2 0 0 0 0 0 0 0 ]
+	            }
+	            {CONST 
+	            :consttype 25 
+	            :consttypmod -1 
+	            :constcollid 100 
+	            :constlen -1 
+	            :constbyval false 
+	            :constisnull false 
+	            :location 44 
+	            :constvalue 15 [ 60 0 0 0 77 99 67 111 110 97 117 103 104 101 121 
+	            ]
+	            }
+	         ))
+	         }
+	      :plan.righttree <> 
+	      :plan.initPlan <> 
+	      :plan.extParam (b)
+	      :plan.allParam (b)
+	      :operation 3 
+	      :canSetTag true 
+	      :nominalRelation 1 
+	      :rootRelation 0 
+	      :partColsUpdated false 
+	      :resultRelations (i 1)
+	      :updateColnosLists <> 
+	      :withCheckOptionLists <> 
+	      :returningLists <> 
+	      :fdwPrivLists (<>)
+	      :fdwDirectModifyPlans (b)
+	      :rowMarks <> 
+	      :epqParam 0 
+	      :onConflictAction 0 
+	      :arbiterIndexes <> 
+	      :onConflictSet <> 
+	      :onConflictCols <> 
+	      :onConflictWhere <> 
+	      :exclRelRTI 0 
+	      :exclRelTlist <> 
+	      :mergeActionLists <>
+	      }
+	   :rtable (
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname actors 
+	         :colnames ("id" "name")
+	         }
+	      :rtekind 0 
+	      :relid 16389 
+	      :relkind r 
+	      :rellockmode 3 
+	      :tablesample <> 
+	      :perminfoindex 1 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl false 
+	      :securityQuals <>
+	      }
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname *VALUES* 
+	         :colnames ("column1" "column2")
+	         }
+	      :rtekind 5 
+	      :values_lists <> 
+	      :coltypes <> 
+	      :coltypmods <> 
+	      :colcollations <> 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl true 
+	      :securityQuals <>
+	      }
+	   )
+	   :permInfos (
+	      {RTEPERMISSIONINFO 
+	      :relid 16389 
+	      :inh false 
+	      :requiredPerms 1 
+	      :checkAsUser 0 
+	      :selectedCols (b)
+	      :insertedCols (b 8 9)
+	      :updatedCols (b)
+	      }
+	   )
+	   :resultRelations (i 1)
+	   :appendRelations <> 
+	   :subplans <> 
+	   :rewindPlanIDs (b)
+	   :rowMarks <> 
+	   :relationOids (o 16389)
+	   :invalItems <> 
+	   :paramExecTypes (o 0)
+	   :utilityStmt <> 
+	   :stmt_location 0 
+	   :stmt_len 58
+	   }
+	
+2026-11-02 18:56:35.635 IST [78946] STATEMENT:  INSERT INTO actors VALUES (1,'DiCaprio'),(2,'McConaughey');
+2026-11-02 18:56:35.635 IST [78946] LOG:  EXECUTOR STATISTICS
+2026-11-02 18:56:35.635 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000023 s user, 0.000038 s system, 0.000060 s elapsed
+	!	[0.004522 s user, 0.004557 s system total]
+	!	13056 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/4 [1/949] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [6/5] messages rcvd/sent
+	!	0/0 [51/31] voluntary/involuntary context switches
+2026-11-02 18:56:35.635 IST [78946] STATEMENT:  INSERT INTO actors VALUES (1,'DiCaprio'),(2,'McConaughey');
+2026-11-02 18:56:35.635 IST [78946] LOG:  PARSER STATISTICS
+2026-11-02 18:56:35.635 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000004 s user, 0.000000 s system, 0.000005 s elapsed
+	!	[0.004580 s user, 0.004576 s system total]
+	!	13056 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/0 [1/949] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [7/6] messages rcvd/sent
+	!	0/0 [52/32] voluntary/involuntary context switches
+2026-11-02 18:56:35.635 IST [78946] STATEMENT:  INSERT INTO roles VALUES (1,1),(2,2);
+2026-11-02 18:56:35.635 IST [78946] LOG:  PARSE ANALYSIS STATISTICS
+2026-11-02 18:56:35.635 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000031 s user, 0.000001 s system, 0.000031 s elapsed
+	!	[0.004618 s user, 0.004579 s system total]
+	!	13056 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/0 [1/949] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [7/6] messages rcvd/sent
+	!	0/0 [52/32] voluntary/involuntary context switches
+2026-11-02 18:56:35.635 IST [78946] STATEMENT:  INSERT INTO roles VALUES (1,1),(2,2);
+2026-11-02 18:56:35.635 IST [78946] LOG:  parse tree:
+2026-11-02 18:56:35.635 IST [78946] DETAIL:     {QUERY 
+	   :commandType 3 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt <> 
+	   :resultRelation 1 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable (
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname roles 
+	         :colnames ("movie_id" "actor_id")
+	         }
+	      :rtekind 0 
+	      :relid 16394 
+	      :relkind r 
+	      :rellockmode 3 
+	      :tablesample <> 
+	      :perminfoindex 1 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl false 
+	      :securityQuals <>
+	      }
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname *VALUES* 
+	         :colnames ("column1" "column2")
+	         }
+	      :rtekind 5 
+	      :values_lists ((
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 26 
+	         :constvalue 4 [ 1 0 0 0 0 0 0 0 ]
+	         }
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 28 
+	         :constvalue 4 [ 1 0 0 0 0 0 0 0 ]
+	         }
+	      )
+	      (
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 32 
+	         :constvalue 4 [ 2 0 0 0 0 0 0 0 ]
+	         }
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 34 
+	         :constvalue 4 [ 2 0 0 0 0 0 0 0 ]
+	         }
+	      ))
+	      :coltypes (o 23 23)
+	      :coltypmods (i -1 -1)
+	      :colcollations (o 0 0)
+	      :lateral false 
+	      :inh false 
+	      :inFromCl true 
+	      :securityQuals <>
+	      }
+	   )
+	   :rteperminfos (
+	      {RTEPERMISSIONINFO 
+	      :relid 16394 
+	      :inh false 
+	      :requiredPerms 1 
+	      :checkAsUser 0 
+	      :selectedCols (b)
+	      :insertedCols (b 8 9)
+	      :updatedCols (b)
+	      }
+	   )
+	   :jointree 
+	      {FROMEXPR 
+	      :fromlist (
+	         {RANGETBLREF 
+	         :rtindex 2
+	         }
+	      )
+	      :quals <>
+	      }
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList (
+	      {TARGETENTRY 
+	      :expr 
+	         {VAR 
+	         :varno 2 
+	         :varattno 1 
+	         :vartype 23 
+	         :vartypmod -1 
+	         :varcollid 0 
+	         :varnullingrels (b)
+	         :varlevelsup 0 
+	         :varnosyn 2 
+	         :varattnosyn 1 
+	         :location -1
+	         }
+	      :resno 1 
+	      :resname movie_id 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	      {TARGETENTRY 
+	      :expr 
+	         {VAR 
+	         :varno 2 
+	         :varattno 2 
+	         :vartype 23 
+	         :vartypmod -1 
+	         :varcollid 0 
+	         :varnullingrels (b)
+	         :varlevelsup 0 
+	         :varnosyn 2 
+	         :varattnosyn 2 
+	         :location -1
+	         }
+	      :resno 2 
+	      :resname actor_id 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	   )
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 36
+	   }
+	
+2026-11-02 18:56:35.635 IST [78946] STATEMENT:  INSERT INTO roles VALUES (1,1),(2,2);
+2026-11-02 18:56:35.635 IST [78946] LOG:  REWRITER STATISTICS
+2026-11-02 18:56:35.635 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000009 s user, 0.000000 s system, 0.000008 s elapsed
+	!	[0.004680 s user, 0.004583 s system total]
+	!	13056 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/0 [1/949] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [7/6] messages rcvd/sent
+	!	0/0 [52/32] voluntary/involuntary context switches
+2026-11-02 18:56:35.635 IST [78946] STATEMENT:  INSERT INTO roles VALUES (1,1),(2,2);
+2026-11-02 18:56:35.635 IST [78946] LOG:  rewritten parse tree:
+2026-11-02 18:56:35.635 IST [78946] DETAIL:  (
+	   {QUERY 
+	   :commandType 3 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt <> 
+	   :resultRelation 1 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable (
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname roles 
+	         :colnames ("movie_id" "actor_id")
+	         }
+	      :rtekind 0 
+	      :relid 16394 
+	      :relkind r 
+	      :rellockmode 3 
+	      :tablesample <> 
+	      :perminfoindex 1 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl false 
+	      :securityQuals <>
+	      }
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname *VALUES* 
+	         :colnames ("column1" "column2")
+	         }
+	      :rtekind 5 
+	      :values_lists ((
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 26 
+	         :constvalue 4 [ 1 0 0 0 0 0 0 0 ]
+	         }
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 28 
+	         :constvalue 4 [ 1 0 0 0 0 0 0 0 ]
+	         }
+	      )
+	      (
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 32 
+	         :constvalue 4 [ 2 0 0 0 0 0 0 0 ]
+	         }
+	         {CONST 
+	         :consttype 23 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 4 
+	         :constbyval true 
+	         :constisnull false 
+	         :location 34 
+	         :constvalue 4 [ 2 0 0 0 0 0 0 0 ]
+	         }
+	      ))
+	      :coltypes (o 23 23)
+	      :coltypmods (i -1 -1)
+	      :colcollations (o 0 0)
+	      :lateral false 
+	      :inh false 
+	      :inFromCl true 
+	      :securityQuals <>
+	      }
+	   )
+	   :rteperminfos (
+	      {RTEPERMISSIONINFO 
+	      :relid 16394 
+	      :inh false 
+	      :requiredPerms 1 
+	      :checkAsUser 0 
+	      :selectedCols (b)
+	      :insertedCols (b 8 9)
+	      :updatedCols (b)
+	      }
+	   )
+	   :jointree 
+	      {FROMEXPR 
+	      :fromlist (
+	         {RANGETBLREF 
+	         :rtindex 2
+	         }
+	      )
+	      :quals <>
+	      }
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList (
+	      {TARGETENTRY 
+	      :expr 
+	         {VAR 
+	         :varno 2 
+	         :varattno 1 
+	         :vartype 23 
+	         :vartypmod -1 
+	         :varcollid 0 
+	         :varnullingrels (b)
+	         :varlevelsup 0 
+	         :varnosyn 2 
+	         :varattnosyn 1 
+	         :location -1
+	         }
+	      :resno 1 
+	      :resname movie_id 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	      {TARGETENTRY 
+	      :expr 
+	         {VAR 
+	         :varno 2 
+	         :varattno 2 
+	         :vartype 23 
+	         :vartypmod -1 
+	         :varcollid 0 
+	         :varnullingrels (b)
+	         :varlevelsup 0 
+	         :varnosyn 2 
+	         :varattnosyn 2 
+	         :location -1
+	         }
+	      :resno 2 
+	      :resname actor_id 
+	      :ressortgroupref 0 
+	      :resorigtbl 0 
+	      :resorigcol 0 
+	      :resjunk false
+	      }
+	   )
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 36
+	   }
+	)
+	
+2026-11-02 18:56:35.635 IST [78946] STATEMENT:  INSERT INTO roles VALUES (1,1),(2,2);
+2026-11-02 18:56:35.635 IST [78946] LOG:  PLANNER STATISTICS
+2026-11-02 18:56:35.635 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000011 s user, 0.000000 s system, 0.000011 s elapsed
+	!	[0.004732 s user, 0.004588 s system total]
+	!	13056 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/0 [1/949] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [7/6] messages rcvd/sent
+	!	0/0 [52/32] voluntary/involuntary context switches
+2026-11-02 18:56:35.635 IST [78946] STATEMENT:  INSERT INTO roles VALUES (1,1),(2,2);
+2026-11-02 18:56:35.635 IST [78946] LOG:  plan:
+2026-11-02 18:56:35.635 IST [78946] DETAIL:     {PLANNEDSTMT 
+	   :commandType 3 
+	   :queryId 0 
+	   :hasReturning false 
+	   :hasModifyingCTE false 
+	   :canSetTag true 
+	   :transientPlan false 
+	   :dependsOnRole false 
+	   :parallelModeNeeded false 
+	   :jitFlags 0 
+	   :planTree 
+	      {MODIFYTABLE 
+	      :plan.startup_cost 0 
+	      :plan.total_cost 0.025 
+	      :plan.plan_rows 0 
+	      :plan.plan_width 0 
+	      :plan.parallel_aware false 
+	      :plan.parallel_safe false 
+	      :plan.async_capable false 
+	      :plan.plan_node_id 0 
+	      :plan.targetlist <> 
+	      :plan.qual <> 
+	      :plan.lefttree 
+	         {VALUESSCAN 
+	         :scan.plan.startup_cost 0 
+	         :scan.plan.total_cost 0.025 
+	         :scan.plan.plan_rows 2 
+	         :scan.plan.plan_width 8 
+	         :scan.plan.parallel_aware false 
+	         :scan.plan.parallel_safe false 
+	         :scan.plan.async_capable false 
+	         :scan.plan.plan_node_id 1 
+	         :scan.plan.targetlist (
+	            {TARGETENTRY 
+	            :expr 
+	               {VAR 
+	               :varno 2 
+	               :varattno 1 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 2 
+	               :varattnosyn 1 
+	               :location -1
+	               }
+	            :resno 1 
+	            :resname movie_id 
+	            :ressortgroupref 0 
+	            :resorigtbl 0 
+	            :resorigcol 0 
+	            :resjunk false
+	            }
+	            {TARGETENTRY 
+	            :expr 
+	               {VAR 
+	               :varno 2 
+	               :varattno 2 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 2 
+	               :varattnosyn 2 
+	               :location -1
+	               }
+	            :resno 2 
+	            :resname actor_id 
+	            :ressortgroupref 0 
+	            :resorigtbl 0 
+	            :resorigcol 0 
+	            :resjunk false
+	            }
+	         )
+	         :scan.plan.qual <> 
+	         :scan.plan.lefttree <> 
+	         :scan.plan.righttree <> 
+	         :scan.plan.initPlan <> 
+	         :scan.plan.extParam (b 0)
+	         :scan.plan.allParam (b 0)
+	         :scan.scanrelid 2 
+	         :values_lists ((
+	            {CONST 
+	            :consttype 23 
+	            :consttypmod -1 
+	            :constcollid 0 
+	            :constlen 4 
+	            :constbyval true 
+	            :constisnull false 
+	            :location 26 
+	            :constvalue 4 [ 1 0 0 0 0 0 0 0 ]
+	            }
+	            {CONST 
+	            :consttype 23 
+	            :consttypmod -1 
+	            :constcollid 0 
+	            :constlen 4 
+	            :constbyval true 
+	            :constisnull false 
+	            :location 28 
+	            :constvalue 4 [ 1 0 0 0 0 0 0 0 ]
+	            }
+	         )
+	         (
+	            {CONST 
+	            :consttype 23 
+	            :consttypmod -1 
+	            :constcollid 0 
+	            :constlen 4 
+	            :constbyval true 
+	            :constisnull false 
+	            :location 32 
+	            :constvalue 4 [ 2 0 0 0 0 0 0 0 ]
+	            }
+	            {CONST 
+	            :consttype 23 
+	            :consttypmod -1 
+	            :constcollid 0 
+	            :constlen 4 
+	            :constbyval true 
+	            :constisnull false 
+	            :location 34 
+	            :constvalue 4 [ 2 0 0 0 0 0 0 0 ]
+	            }
+	         ))
+	         }
+	      :plan.righttree <> 
+	      :plan.initPlan <> 
+	      :plan.extParam (b)
+	      :plan.allParam (b)
+	      :operation 3 
+	      :canSetTag true 
+	      :nominalRelation 1 
+	      :rootRelation 0 
+	      :partColsUpdated false 
+	      :resultRelations (i 1)
+	      :updateColnosLists <> 
+	      :withCheckOptionLists <> 
+	      :returningLists <> 
+	      :fdwPrivLists (<>)
+	      :fdwDirectModifyPlans (b)
+	      :rowMarks <> 
+	      :epqParam 0 
+	      :onConflictAction 0 
+	      :arbiterIndexes <> 
+	      :onConflictSet <> 
+	      :onConflictCols <> 
+	      :onConflictWhere <> 
+	      :exclRelRTI 0 
+	      :exclRelTlist <> 
+	      :mergeActionLists <>
+	      }
+	   :rtable (
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname roles 
+	         :colnames ("movie_id" "actor_id")
+	         }
+	      :rtekind 0 
+	      :relid 16394 
+	      :relkind r 
+	      :rellockmode 3 
+	      :tablesample <> 
+	      :perminfoindex 1 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl false 
+	      :securityQuals <>
+	      }
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname *VALUES* 
+	         :colnames ("column1" "column2")
+	         }
+	      :rtekind 5 
+	      :values_lists <> 
+	      :coltypes <> 
+	      :coltypmods <> 
+	      :colcollations <> 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl true 
+	      :securityQuals <>
+	      }
+	   )
+	   :permInfos (
+	      {RTEPERMISSIONINFO 
+	      :relid 16394 
+	      :inh false 
+	      :requiredPerms 1 
+	      :checkAsUser 0 
+	      :selectedCols (b)
+	      :insertedCols (b 8 9)
+	      :updatedCols (b)
+	      }
+	   )
+	   :resultRelations (i 1)
+	   :appendRelations <> 
+	   :subplans <> 
+	   :rewindPlanIDs (b)
+	   :rowMarks <> 
+	   :relationOids (o 16394)
+	   :invalItems <> 
+	   :paramExecTypes (o 0)
+	   :utilityStmt <> 
+	   :stmt_location 0 
+	   :stmt_len 36
+	   }
+	
+2026-11-02 18:56:35.635 IST [78946] STATEMENT:  INSERT INTO roles VALUES (1,1),(2,2);
+2026-11-02 18:56:35.635 IST [78946] LOG:  EXECUTOR STATISTICS
+2026-11-02 18:56:35.635 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000018 s user, 0.000029 s system, 0.000047 s elapsed
+	!	[0.004811 s user, 0.004622 s system total]
+	!	13104 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/3 [1/952] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [7/6] messages rcvd/sent
+	!	0/0 [52/32] voluntary/involuntary context switches
+2026-11-02 18:56:35.635 IST [78946] STATEMENT:  INSERT INTO roles VALUES (1,1),(2,2);
+2026-11-02 18:56:35.635 IST [78946] LOG:  PARSER STATISTICS
+2026-11-02 18:56:35.635 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000021 s user, 0.000007 s system, 0.000028 s elapsed
+	!	[0.004884 s user, 0.004647 s system total]
+	!	13232 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/8 [1/960] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [8/7] messages rcvd/sent
+	!	0/0 [53/33] voluntary/involuntary context switches
+2026-11-02 18:56:35.635 IST [78946] STATEMENT:  EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
+	SELECT m.title, a.name
+	FROM movies m
+	JOIN roles r ON m.id = r.movie_id
+	JOIN actors a ON r.actor_id = a.id
+	WHERE m.year > 2009;
+2026-11-02 18:56:35.636 IST [78946] LOG:  PARSE ANALYSIS STATISTICS
+2026-11-02 18:56:35.636 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000100 s user, 0.000169 s system, 0.001076 s elapsed
+	!	[0.004993 s user, 0.004820 s system total]
+	!	13408 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/11 [1/971] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [8/7] messages rcvd/sent
+	!	8/0 [61/33] voluntary/involuntary context switches
+2026-11-02 18:56:35.636 IST [78946] STATEMENT:  EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
+	SELECT m.title, a.name
+	FROM movies m
+	JOIN roles r ON m.id = r.movie_id
+	JOIN actors a ON r.actor_id = a.id
+	WHERE m.year > 2009;
+2026-11-02 18:56:35.636 IST [78946] LOG:  parse tree:
+2026-11-02 18:56:35.636 IST [78946] DETAIL:     {QUERY 
+	   :commandType 6 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt 
+	      {EXPLAINSTMT 
+	      :query 
+	         {QUERY 
+	         :commandType 1 
+	         :querySource 0 
+	         :canSetTag true 
+	         :utilityStmt <> 
+	         :resultRelation 0 
+	         :hasAggs false 
+	         :hasWindowFuncs false 
+	         :hasTargetSRFs false 
+	         :hasSubLinks false 
+	         :hasDistinctOn false 
+	         :hasRecursive false 
+	         :hasModifyingCTE false 
+	         :hasForUpdate false 
+	         :hasRowSecurity false 
+	         :isReturn false 
+	         :cteList <> 
+	         :rtable (
+	            {RANGETBLENTRY 
+	            :alias 
+	               {ALIAS 
+	               :aliasname m 
+	               :colnames <>
+	               }
+	            :eref 
+	               {ALIAS 
+	               :aliasname m 
+	               :colnames ("id" "title" "year")
+	               }
+	            :rtekind 0 
+	            :relid 16384 
+	            :relkind r 
+	            :rellockmode 1 
+	            :tablesample <> 
+	            :perminfoindex 1 
+	            :lateral false 
+	            :inh true 
+	            :inFromCl true 
+	            :securityQuals <>
+	            }
+	            {RANGETBLENTRY 
+	            :alias 
+	               {ALIAS 
+	               :aliasname r 
+	               :colnames <>
+	               }
+	            :eref 
+	               {ALIAS 
+	               :aliasname r 
+	               :colnames ("movie_id" "actor_id")
+	               }
+	            :rtekind 0 
+	            :relid 16394 
+	            :relkind r 
+	            :rellockmode 1 
+	            :tablesample <> 
+	            :perminfoindex 2 
+	            :lateral false 
+	            :inh true 
+	            :inFromCl true 
+	            :securityQuals <>
+	            }
+	            {RANGETBLENTRY 
+	            :alias <> 
+	            :eref 
+	               {ALIAS 
+	               :aliasname unnamed_join 
+	               :colnames ("id" "title" "year" "movie_id" "actor_id")
+	               }
+	            :rtekind 2 
+	            :jointype 0 
+	            :joinmergedcols 0 
+	            :joinaliasvars (
+	               {VAR 
+	               :varno 1 
+	               :varattno 1 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 1 
+	               :varattnosyn 1 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 1 
+	               :varattno 2 
+	               :vartype 25 
+	               :vartypmod -1 
+	               :varcollid 100 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 1 
+	               :varattnosyn 2 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 1 
+	               :varattno 3 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 1 
+	               :varattnosyn 3 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 2 
+	               :varattno 1 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 2 
+	               :varattnosyn 1 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 2 
+	               :varattno 2 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 2 
+	               :varattnosyn 2 
+	               :location -1
+	               }
+	            )
+	            :joinleftcols (i 1 2 3)
+	            :joinrightcols (i 1 2)
+	            :join_using_alias <> 
+	            :lateral false 
+	            :inh false 
+	            :inFromCl true 
+	            :securityQuals <>
+	            }
+	            {RANGETBLENTRY 
+	            :alias 
+	               {ALIAS 
+	               :aliasname a 
+	               :colnames <>
+	               }
+	            :eref 
+	               {ALIAS 
+	               :aliasname a 
+	               :colnames ("id" "name")
+	               }
+	            :rtekind 0 
+	            :relid 16389 
+	            :relkind r 
+	            :rellockmode 1 
+	            :tablesample <> 
+	            :perminfoindex 3 
+	            :lateral false 
+	            :inh true 
+	            :inFromCl true 
+	            :securityQuals <>
+	            }
+	            {RANGETBLENTRY 
+	            :alias <> 
+	            :eref 
+	               {ALIAS 
+	               :aliasname unnamed_join 
+	               :colnames ("id" "title" "year" "movie_id" "actor_id" "id" "name
+	               ")
+	               }
+	            :rtekind 2 
+	            :jointype 0 
+	            :joinmergedcols 0 
+	            :joinaliasvars (
+	               {VAR 
+	               :varno 1 
+	               :varattno 1 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 1 
+	               :varattnosyn 1 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 1 
+	               :varattno 2 
+	               :vartype 25 
+	               :vartypmod -1 
+	               :varcollid 100 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 1 
+	               :varattnosyn 2 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 1 
+	               :varattno 3 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 1 
+	               :varattnosyn 3 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 2 
+	               :varattno 1 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 2 
+	               :varattnosyn 1 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 2 
+	               :varattno 2 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 2 
+	               :varattnosyn 2 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 4 
+	               :varattno 1 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 4 
+	               :varattnosyn 1 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 4 
+	               :varattno 2 
+	               :vartype 25 
+	               :vartypmod -1 
+	               :varcollid 100 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 4 
+	               :varattnosyn 2 
+	               :location -1
+	               }
+	            )
+	            :joinleftcols (i 1 2 3 4 5)
+	            :joinrightcols (i 1 2)
+	            :join_using_alias <> 
+	            :lateral false 
+	            :inh false 
+	            :inFromCl true 
+	            :securityQuals <>
+	            }
+	         )
+	         :rteperminfos (
+	            {RTEPERMISSIONINFO 
+	            :relid 16384 
+	            :inh true 
+	            :requiredPerms 2 
+	            :checkAsUser 0 
+	            :selectedCols (b 8 9 10)
+	            :insertedCols (b)
+	            :updatedCols (b)
+	            }
+	            {RTEPERMISSIONINFO 
+	            :relid 16394 
+	            :inh true 
+	            :requiredPerms 2 
+	            :checkAsUser 0 
+	            :selectedCols (b 8 9)
+	            :insertedCols (b)
+	            :updatedCols (b)
+	            }
+	            {RTEPERMISSIONINFO 
+	            :relid 16389 
+	            :inh true 
+	            :requiredPerms 2 
+	            :checkAsUser 0 
+	            :selectedCols (b 8 9)
+	            :insertedCols (b)
+	            :updatedCols (b)
+	            }
+	         )
+	         :jointree 
+	            {FROMEXPR 
+	            :fromlist (
+	               {JOINEXPR 
+	               :jointype 0 
+	               :isNatural false 
+	               :larg 
+	                  {JOINEXPR 
+	                  :jointype 0 
+	                  :isNatural false 
+	                  :larg 
+	                     {RANGETBLREF 
+	                     :rtindex 1
+	                     }
+	                  :rarg 
+	                     {RANGETBLREF 
+	                     :rtindex 2
+	                     }
+	                  :usingClause <> 
+	                  :join_using_alias <> 
+	                  :quals 
+	                     {OPEXPR 
+	                     :opno 96 
+	                     :opfuncid 65 
+	                     :opresulttype 16 
+	                     :opretset false 
+	                     :opcollid 0 
+	                     :inputcollid 0 
+	                     :args (
+	                        {VAR 
+	                        :varno 1 
+	                        :varattno 1 
+	                        :vartype 23 
+	                        :vartypmod -1 
+	                        :varcollid 0 
+	                        :varnullingrels (b)
+	                        :varlevelsup 0 
+	                        :varnosyn 1 
+	                        :varattnosyn 1 
+	                        :location 93
+	                        }
+	                        {VAR 
+	                        :varno 2 
+	                        :varattno 1 
+	                        :vartype 23 
+	                        :vartypmod -1 
+	                        :varcollid 0 
+	                        :varnullingrels (b)
+	                        :varlevelsup 0 
+	                        :varnosyn 2 
+	                        :varattnosyn 1 
+	                        :location 100
+	                        }
+	                     )
+	                     :location 98
+	                     }
+	                  :alias <> 
+	                  :rtindex 3
+	                  }
+	               :rarg 
+	                  {RANGETBLREF 
+	                  :rtindex 4
+	                  }
+	               :usingClause <> 
+	               :join_using_alias <> 
+	               :quals 
+	                  {OPEXPR 
+	                  :opno 96 
+	                  :opfuncid 65 
+	                  :opresulttype 16 
+	                  :opretset false 
+	                  :opcollid 0 
+	                  :inputcollid 0 
+	                  :args (
+	                     {VAR 
+	                     :varno 2 
+	                     :varattno 2 
+	                     :vartype 23 
+	                     :vartypmod -1 
+	                     :varcollid 0 
+	                     :varnullingrels (b)
+	                     :varlevelsup 0 
+	                     :varnosyn 2 
+	                     :varattnosyn 2 
+	                     :location 128
+	                     }
+	                     {VAR 
+	                     :varno 4 
+	                     :varattno 1 
+	                     :vartype 23 
+	                     :vartypmod -1 
+	                     :varcollid 0 
+	                     :varnullingrels (b)
+	                     :varlevelsup 0 
+	                     :varnosyn 4 
+	                     :varattnosyn 1 
+	                     :location 141
+	                     }
+	                  )
+	                  :location 139
+	                  }
+	               :alias <> 
+	               :rtindex 5
+	               }
+	            )
+	            :quals 
+	               {OPEXPR 
+	               :opno 521 
+	               :opfuncid 147 
+	               :opresulttype 16 
+	               :opretset false 
+	               :opcollid 0 
+	               :inputcollid 0 
+	               :args (
+	                  {VAR 
+	                  :varno 1 
+	                  :varattno 3 
+	                  :vartype 23 
+	                  :vartypmod -1 
+	                  :varcollid 0 
+	                  :varnullingrels (b)
+	                  :varlevelsup 0 
+	                  :varnosyn 1 
+	                  :varattnosyn 3 
+	                  :location 152
+	                  }
+	                  {CONST 
+	                  :consttype 23 
+	                  :consttypmod -1 
+	                  :constcollid 0 
+	                  :constlen 4 
+	                  :constbyval true 
+	                  :constisnull false 
+	                  :location 161 
+	                  :constvalue 4 [ -39 7 0 0 0 0 0 0 ]
+	                  }
+	               )
+	               :location 159
+	               }
+	            }
+	         :mergeActionList <> 
+	         :mergeUseOuterJoin false 
+	         :targetList (
+	            {TARGETENTRY 
+	            :expr 
+	               {VAR 
+	               :varno 1 
+	               :varattno 2 
+	               :vartype 25 
+	               :vartypmod -1 
+	               :varcollid 100 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 1 
+	               :varattnosyn 2 
+	               :location 47
+	               }
+	            :resno 1 
+	            :resname title 
+	            :ressortgroupref 0 
+	            :resorigtbl 16384 
+	            :resorigcol 2 
+	            :resjunk false
+	            }
+	            {TARGETENTRY 
+	            :expr 
+	               {VAR 
+	               :varno 4 
+	               :varattno 2 
+	               :vartype 25 
+	               :vartypmod -1 
+	               :varcollid 100 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 4 
+	               :varattnosyn 2 
+	               :location 56
+	               }
+	            :resno 2 
+	            :resname name 
+	            :ressortgroupref 0 
+	            :resorigtbl 16389 
+	            :resorigcol 2 
+	            :resjunk false
+	            }
+	         )
+	         :override 0 
+	         :onConflict <> 
+	         :returningList <> 
+	         :groupClause <> 
+	         :groupDistinct false 
+	         :groupingSets <> 
+	         :havingQual <> 
+	         :windowClause <> 
+	         :distinctClause <> 
+	         :sortClause <> 
+	         :limitOffset <> 
+	         :limitCount <> 
+	         :limitOption 0 
+	         :rowMarks <> 
+	         :setOperations <> 
+	         :constraintDeps <> 
+	         :withCheckOptions <> 
+	         :stmt_location 0 
+	         :stmt_len 0
+	         }
+	      :options (
+	         {DEFELEM 
+	         :defnamespace <> 
+	         :defname analyze 
+	         :arg <> 
+	         :defaction 0 
+	         :location 9
+	         }
+	         {DEFELEM 
+	         :defnamespace <> 
+	         :defname buffers 
+	         :arg <> 
+	         :defaction 0 
+	         :location 18
+	         }
+	         {DEFELEM 
+	         :defnamespace <> 
+	         :defname format 
+	         :arg "text" 
+	         :defaction 0 
+	         :location 27
+	         }
+	      )
+	      }
+	   :resultRelation 0 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable <> 
+	   :rteperminfos <> 
+	   :jointree <> 
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList <> 
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 165
+	   }
+	
+2026-11-02 18:56:35.636 IST [78946] STATEMENT:  EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
+	SELECT m.title, a.name
+	FROM movies m
+	JOIN roles r ON m.id = r.movie_id
+	JOIN actors a ON r.actor_id = a.id
+	WHERE m.year > 2009;
+2026-11-02 18:56:35.636 IST [78946] LOG:  REWRITER STATISTICS
+2026-11-02 18:56:35.636 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000000 s user, 0.000000 s system, 0.000000 s elapsed
+	!	[0.005159 s user, 0.004860 s system total]
+	!	13568 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/0 [1/981] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [8/7] messages rcvd/sent
+	!	0/0 [61/33] voluntary/involuntary context switches
+2026-11-02 18:56:35.636 IST [78946] STATEMENT:  EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
+	SELECT m.title, a.name
+	FROM movies m
+	JOIN roles r ON m.id = r.movie_id
+	JOIN actors a ON r.actor_id = a.id
+	WHERE m.year > 2009;
+2026-11-02 18:56:35.637 IST [78946] LOG:  rewritten parse tree:
+2026-11-02 18:56:35.637 IST [78946] DETAIL:  (
+	   {QUERY 
+	   :commandType 6 
+	   :querySource 0 
+	   :canSetTag true 
+	   :utilityStmt 
+	      {EXPLAINSTMT 
+	      :query 
+	         {QUERY 
+	         :commandType 1 
+	         :querySource 0 
+	         :canSetTag true 
+	         :utilityStmt <> 
+	         :resultRelation 0 
+	         :hasAggs false 
+	         :hasWindowFuncs false 
+	         :hasTargetSRFs false 
+	         :hasSubLinks false 
+	         :hasDistinctOn false 
+	         :hasRecursive false 
+	         :hasModifyingCTE false 
+	         :hasForUpdate false 
+	         :hasRowSecurity false 
+	         :isReturn false 
+	         :cteList <> 
+	         :rtable (
+	            {RANGETBLENTRY 
+	            :alias 
+	               {ALIAS 
+	               :aliasname m 
+	               :colnames <>
+	               }
+	            :eref 
+	               {ALIAS 
+	               :aliasname m 
+	               :colnames ("id" "title" "year")
+	               }
+	            :rtekind 0 
+	            :relid 16384 
+	            :relkind r 
+	            :rellockmode 1 
+	            :tablesample <> 
+	            :perminfoindex 1 
+	            :lateral false 
+	            :inh true 
+	            :inFromCl true 
+	            :securityQuals <>
+	            }
+	            {RANGETBLENTRY 
+	            :alias 
+	               {ALIAS 
+	               :aliasname r 
+	               :colnames <>
+	               }
+	            :eref 
+	               {ALIAS 
+	               :aliasname r 
+	               :colnames ("movie_id" "actor_id")
+	               }
+	            :rtekind 0 
+	            :relid 16394 
+	            :relkind r 
+	            :rellockmode 1 
+	            :tablesample <> 
+	            :perminfoindex 2 
+	            :lateral false 
+	            :inh true 
+	            :inFromCl true 
+	            :securityQuals <>
+	            }
+	            {RANGETBLENTRY 
+	            :alias <> 
+	            :eref 
+	               {ALIAS 
+	               :aliasname unnamed_join 
+	               :colnames ("id" "title" "year" "movie_id" "actor_id")
+	               }
+	            :rtekind 2 
+	            :jointype 0 
+	            :joinmergedcols 0 
+	            :joinaliasvars (
+	               {VAR 
+	               :varno 1 
+	               :varattno 1 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 1 
+	               :varattnosyn 1 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 1 
+	               :varattno 2 
+	               :vartype 25 
+	               :vartypmod -1 
+	               :varcollid 100 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 1 
+	               :varattnosyn 2 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 1 
+	               :varattno 3 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 1 
+	               :varattnosyn 3 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 2 
+	               :varattno 1 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 2 
+	               :varattnosyn 1 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 2 
+	               :varattno 2 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 2 
+	               :varattnosyn 2 
+	               :location -1
+	               }
+	            )
+	            :joinleftcols (i 1 2 3)
+	            :joinrightcols (i 1 2)
+	            :join_using_alias <> 
+	            :lateral false 
+	            :inh false 
+	            :inFromCl true 
+	            :securityQuals <>
+	            }
+	            {RANGETBLENTRY 
+	            :alias 
+	               {ALIAS 
+	               :aliasname a 
+	               :colnames <>
+	               }
+	            :eref 
+	               {ALIAS 
+	               :aliasname a 
+	               :colnames ("id" "name")
+	               }
+	            :rtekind 0 
+	            :relid 16389 
+	            :relkind r 
+	            :rellockmode 1 
+	            :tablesample <> 
+	            :perminfoindex 3 
+	            :lateral false 
+	            :inh true 
+	            :inFromCl true 
+	            :securityQuals <>
+	            }
+	            {RANGETBLENTRY 
+	            :alias <> 
+	            :eref 
+	               {ALIAS 
+	               :aliasname unnamed_join 
+	               :colnames ("id" "title" "year" "movie_id" "actor_id" "id" "name
+	               ")
+	               }
+	            :rtekind 2 
+	            :jointype 0 
+	            :joinmergedcols 0 
+	            :joinaliasvars (
+	               {VAR 
+	               :varno 1 
+	               :varattno 1 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 1 
+	               :varattnosyn 1 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 1 
+	               :varattno 2 
+	               :vartype 25 
+	               :vartypmod -1 
+	               :varcollid 100 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 1 
+	               :varattnosyn 2 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 1 
+	               :varattno 3 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 1 
+	               :varattnosyn 3 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 2 
+	               :varattno 1 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 2 
+	               :varattnosyn 1 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 2 
+	               :varattno 2 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 2 
+	               :varattnosyn 2 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 4 
+	               :varattno 1 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 4 
+	               :varattnosyn 1 
+	               :location -1
+	               }
+	               {VAR 
+	               :varno 4 
+	               :varattno 2 
+	               :vartype 25 
+	               :vartypmod -1 
+	               :varcollid 100 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 4 
+	               :varattnosyn 2 
+	               :location -1
+	               }
+	            )
+	            :joinleftcols (i 1 2 3 4 5)
+	            :joinrightcols (i 1 2)
+	            :join_using_alias <> 
+	            :lateral false 
+	            :inh false 
+	            :inFromCl true 
+	            :securityQuals <>
+	            }
+	         )
+	         :rteperminfos (
+	            {RTEPERMISSIONINFO 
+	            :relid 16384 
+	            :inh true 
+	            :requiredPerms 2 
+	            :checkAsUser 0 
+	            :selectedCols (b 8 9 10)
+	            :insertedCols (b)
+	            :updatedCols (b)
+	            }
+	            {RTEPERMISSIONINFO 
+	            :relid 16394 
+	            :inh true 
+	            :requiredPerms 2 
+	            :checkAsUser 0 
+	            :selectedCols (b 8 9)
+	            :insertedCols (b)
+	            :updatedCols (b)
+	            }
+	            {RTEPERMISSIONINFO 
+	            :relid 16389 
+	            :inh true 
+	            :requiredPerms 2 
+	            :checkAsUser 0 
+	            :selectedCols (b 8 9)
+	            :insertedCols (b)
+	            :updatedCols (b)
+	            }
+	         )
+	         :jointree 
+	            {FROMEXPR 
+	            :fromlist (
+	               {JOINEXPR 
+	               :jointype 0 
+	               :isNatural false 
+	               :larg 
+	                  {JOINEXPR 
+	                  :jointype 0 
+	                  :isNatural false 
+	                  :larg 
+	                     {RANGETBLREF 
+	                     :rtindex 1
+	                     }
+	                  :rarg 
+	                     {RANGETBLREF 
+	                     :rtindex 2
+	                     }
+	                  :usingClause <> 
+	                  :join_using_alias <> 
+	                  :quals 
+	                     {OPEXPR 
+	                     :opno 96 
+	                     :opfuncid 65 
+	                     :opresulttype 16 
+	                     :opretset false 
+	                     :opcollid 0 
+	                     :inputcollid 0 
+	                     :args (
+	                        {VAR 
+	                        :varno 1 
+	                        :varattno 1 
+	                        :vartype 23 
+	                        :vartypmod -1 
+	                        :varcollid 0 
+	                        :varnullingrels (b)
+	                        :varlevelsup 0 
+	                        :varnosyn 1 
+	                        :varattnosyn 1 
+	                        :location 93
+	                        }
+	                        {VAR 
+	                        :varno 2 
+	                        :varattno 1 
+	                        :vartype 23 
+	                        :vartypmod -1 
+	                        :varcollid 0 
+	                        :varnullingrels (b)
+	                        :varlevelsup 0 
+	                        :varnosyn 2 
+	                        :varattnosyn 1 
+	                        :location 100
+	                        }
+	                     )
+	                     :location 98
+	                     }
+	                  :alias <> 
+	                  :rtindex 3
+	                  }
+	               :rarg 
+	                  {RANGETBLREF 
+	                  :rtindex 4
+	                  }
+	               :usingClause <> 
+	               :join_using_alias <> 
+	               :quals 
+	                  {OPEXPR 
+	                  :opno 96 
+	                  :opfuncid 65 
+	                  :opresulttype 16 
+	                  :opretset false 
+	                  :opcollid 0 
+	                  :inputcollid 0 
+	                  :args (
+	                     {VAR 
+	                     :varno 2 
+	                     :varattno 2 
+	                     :vartype 23 
+	                     :vartypmod -1 
+	                     :varcollid 0 
+	                     :varnullingrels (b)
+	                     :varlevelsup 0 
+	                     :varnosyn 2 
+	                     :varattnosyn 2 
+	                     :location 128
+	                     }
+	                     {VAR 
+	                     :varno 4 
+	                     :varattno 1 
+	                     :vartype 23 
+	                     :vartypmod -1 
+	                     :varcollid 0 
+	                     :varnullingrels (b)
+	                     :varlevelsup 0 
+	                     :varnosyn 4 
+	                     :varattnosyn 1 
+	                     :location 141
+	                     }
+	                  )
+	                  :location 139
+	                  }
+	               :alias <> 
+	               :rtindex 5
+	               }
+	            )
+	            :quals 
+	               {OPEXPR 
+	               :opno 521 
+	               :opfuncid 147 
+	               :opresulttype 16 
+	               :opretset false 
+	               :opcollid 0 
+	               :inputcollid 0 
+	               :args (
+	                  {VAR 
+	                  :varno 1 
+	                  :varattno 3 
+	                  :vartype 23 
+	                  :vartypmod -1 
+	                  :varcollid 0 
+	                  :varnullingrels (b)
+	                  :varlevelsup 0 
+	                  :varnosyn 1 
+	                  :varattnosyn 3 
+	                  :location 152
+	                  }
+	                  {CONST 
+	                  :consttype 23 
+	                  :consttypmod -1 
+	                  :constcollid 0 
+	                  :constlen 4 
+	                  :constbyval true 
+	                  :constisnull false 
+	                  :location 161 
+	                  :constvalue 4 [ -39 7 0 0 0 0 0 0 ]
+	                  }
+	               )
+	               :location 159
+	               }
+	            }
+	         :mergeActionList <> 
+	         :mergeUseOuterJoin false 
+	         :targetList (
+	            {TARGETENTRY 
+	            :expr 
+	               {VAR 
+	               :varno 1 
+	               :varattno 2 
+	               :vartype 25 
+	               :vartypmod -1 
+	               :varcollid 100 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 1 
+	               :varattnosyn 2 
+	               :location 47
+	               }
+	            :resno 1 
+	            :resname title 
+	            :ressortgroupref 0 
+	            :resorigtbl 16384 
+	            :resorigcol 2 
+	            :resjunk false
+	            }
+	            {TARGETENTRY 
+	            :expr 
+	               {VAR 
+	               :varno 4 
+	               :varattno 2 
+	               :vartype 25 
+	               :vartypmod -1 
+	               :varcollid 100 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 4 
+	               :varattnosyn 2 
+	               :location 56
+	               }
+	            :resno 2 
+	            :resname name 
+	            :ressortgroupref 0 
+	            :resorigtbl 16389 
+	            :resorigcol 2 
+	            :resjunk false
+	            }
+	         )
+	         :override 0 
+	         :onConflict <> 
+	         :returningList <> 
+	         :groupClause <> 
+	         :groupDistinct false 
+	         :groupingSets <> 
+	         :havingQual <> 
+	         :windowClause <> 
+	         :distinctClause <> 
+	         :sortClause <> 
+	         :limitOffset <> 
+	         :limitCount <> 
+	         :limitOption 0 
+	         :rowMarks <> 
+	         :setOperations <> 
+	         :constraintDeps <> 
+	         :withCheckOptions <> 
+	         :stmt_location 0 
+	         :stmt_len 0
+	         }
+	      :options (
+	         {DEFELEM 
+	         :defnamespace <> 
+	         :defname analyze 
+	         :arg <> 
+	         :defaction 0 
+	         :location 9
+	         }
+	         {DEFELEM 
+	         :defnamespace <> 
+	         :defname buffers 
+	         :arg <> 
+	         :defaction 0 
+	         :location 18
+	         }
+	         {DEFELEM 
+	         :defnamespace <> 
+	         :defname format 
+	         :arg "text" 
+	         :defaction 0 
+	         :location 27
+	         }
+	      )
+	      }
+	   :resultRelation 0 
+	   :hasAggs false 
+	   :hasWindowFuncs false 
+	   :hasTargetSRFs false 
+	   :hasSubLinks false 
+	   :hasDistinctOn false 
+	   :hasRecursive false 
+	   :hasModifyingCTE false 
+	   :hasForUpdate false 
+	   :hasRowSecurity false 
+	   :isReturn false 
+	   :cteList <> 
+	   :rtable <> 
+	   :rteperminfos <> 
+	   :jointree <> 
+	   :mergeActionList <> 
+	   :mergeUseOuterJoin false 
+	   :targetList <> 
+	   :override 0 
+	   :onConflict <> 
+	   :returningList <> 
+	   :groupClause <> 
+	   :groupDistinct false 
+	   :groupingSets <> 
+	   :havingQual <> 
+	   :windowClause <> 
+	   :distinctClause <> 
+	   :sortClause <> 
+	   :limitOffset <> 
+	   :limitCount <> 
+	   :limitOption 0 
+	   :rowMarks <> 
+	   :setOperations <> 
+	   :constraintDeps <> 
+	   :withCheckOptions <> 
+	   :stmt_location 0 
+	   :stmt_len 165
+	   }
+	)
+	
+2026-11-02 18:56:35.637 IST [78946] STATEMENT:  EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
+	SELECT m.title, a.name
+	FROM movies m
+	JOIN roles r ON m.id = r.movie_id
+	JOIN actors a ON r.actor_id = a.id
+	WHERE m.year > 2009;
+2026-11-02 18:56:35.638 IST [78946] LOG:  PLANNER STATISTICS
+2026-11-02 18:56:35.638 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000337 s user, 0.000372 s system, 0.001894 s elapsed
+	!	[0.005601 s user, 0.005259 s system total]
+	!	14080 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/31 [1/1017] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [8/7] messages rcvd/sent
+	!	12/1 [73/34] voluntary/involuntary context switches
+2026-11-02 18:56:35.638 IST [78946] STATEMENT:  EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
+	SELECT m.title, a.name
+	FROM movies m
+	JOIN roles r ON m.id = r.movie_id
+	JOIN actors a ON r.actor_id = a.id
+	WHERE m.year > 2009;
+2026-11-02 18:56:35.639 IST [78946] LOG:  plan:
+2026-11-02 18:56:35.639 IST [78946] DETAIL:     {PLANNEDSTMT 
+	   :commandType 1 
+	   :queryId 0 
+	   :hasReturning false 
+	   :hasModifyingCTE false 
+	   :canSetTag true 
+	   :transientPlan false 
+	   :dependsOnRole false 
+	   :parallelModeNeeded false 
+	   :jitFlags 0 
+	   :planTree 
+	      {MERGEJOIN 
+	      :join.plan.startup_cost 589.0340106585759 
+	      :join.plan.total_cost 1025.914010658576 
+	      :join.plan.plan_rows 28702 
+	      :join.plan.plan_width 64 
+	      :join.plan.parallel_aware false 
+	      :join.plan.parallel_safe true 
+	      :join.plan.async_capable false 
+	      :join.plan.plan_node_id 0 
+	      :join.plan.targetlist (
+	         {TARGETENTRY 
+	         :expr 
+	            {VAR 
+	            :varno -1 
+	            :varattno 1 
+	            :vartype 25 
+	            :vartypmod -1 
+	            :varcollid 100 
+	            :varnullingrels (b)
+	            :varlevelsup 0 
+	            :varnosyn 1 
+	            :varattnosyn 2 
+	            :location 47
+	            }
+	         :resno 1 
+	         :resname title 
+	         :ressortgroupref 0 
+	         :resorigtbl 16384 
+	         :resorigcol 2 
+	         :resjunk false
+	         }
+	         {TARGETENTRY 
+	         :expr 
+	            {VAR 
+	            :varno -2 
+	            :varattno 1 
+	            :vartype 25 
+	            :vartypmod -1 
+	            :varcollid 100 
+	            :varnullingrels (b)
+	            :varlevelsup 0 
+	            :varnosyn 4 
+	            :varattnosyn 2 
+	            :location 56
+	            }
+	         :resno 2 
+	         :resname name 
+	         :ressortgroupref 0 
+	         :resorigtbl 16389 
+	         :resorigcol 2 
+	         :resjunk false
+	         }
+	      )
+	      :join.plan.qual <> 
+	      :join.plan.lefttree 
+	         {SORT 
+	         :plan.startup_cost 88.17239116353805 
+	         :plan.total_cost 91.34739116353805 
+	         :plan.plan_rows 1270 
+	         :plan.plan_width 36 
+	         :plan.parallel_aware false 
+	         :plan.parallel_safe true 
+	         :plan.async_capable false 
+	         :plan.plan_node_id 1 
+	         :plan.targetlist (
+	            {TARGETENTRY 
+	            :expr 
+	               {VAR 
+	               :varno -2 
+	               :varattno 1 
+	               :vartype 25 
+	               :vartypmod -1 
+	               :varcollid 100 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 4 
+	               :varattnosyn 2 
+	               :location -1
+	               }
+	            :resno 1 
+	            :resname <> 
+	            :ressortgroupref 0 
+	            :resorigtbl 0 
+	            :resorigcol 0 
+	            :resjunk false
+	            }
+	            {TARGETENTRY 
+	            :expr 
+	               {VAR 
+	               :varno -2 
+	               :varattno 2 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 4 
+	               :varattnosyn 1 
+	               :location -1
+	               }
+	            :resno 2 
+	            :resname <> 
+	            :ressortgroupref 0 
+	            :resorigtbl 0 
+	            :resorigcol 0 
+	            :resjunk false
+	            }
+	         )
+	         :plan.qual <> 
+	         :plan.lefttree 
+	            {SEQSCAN 
+	            :scan.plan.startup_cost 0 
+	            :scan.plan.total_cost 22.700000000000003 
+	            :scan.plan.plan_rows 1270 
+	            :scan.plan.plan_width 36 
+	            :scan.plan.parallel_aware false 
+	            :scan.plan.parallel_safe true 
+	            :scan.plan.async_capable false 
+	            :scan.plan.plan_node_id 2 
+	            :scan.plan.targetlist (
+	               {TARGETENTRY 
+	               :expr 
+	                  {VAR 
+	                  :varno 4 
+	                  :varattno 2 
+	                  :vartype 25 
+	                  :vartypmod -1 
+	                  :varcollid 100 
+	                  :varnullingrels (b)
+	                  :varlevelsup 0 
+	                  :varnosyn 4 
+	                  :varattnosyn 2 
+	                  :location 56
+	                  }
+	               :resno 1 
+	               :resname <> 
+	               :ressortgroupref 0 
+	               :resorigtbl 0 
+	               :resorigcol 0 
+	               :resjunk false
+	               }
+	               {TARGETENTRY 
+	               :expr 
+	                  {VAR 
+	                  :varno 4 
+	                  :varattno 1 
+	                  :vartype 23 
+	                  :vartypmod -1 
+	                  :varcollid 0 
+	                  :varnullingrels (b)
+	                  :varlevelsup 0 
+	                  :varnosyn 4 
+	                  :varattnosyn 1 
+	                  :location 141
+	                  }
+	               :resno 2 
+	               :resname <> 
+	               :ressortgroupref 0 
+	               :resorigtbl 0 
+	               :resorigcol 0 
+	               :resjunk false
+	               }
+	            )
+	            :scan.plan.qual <> 
+	            :scan.plan.lefttree <> 
+	            :scan.plan.righttree <> 
+	            :scan.plan.initPlan <> 
+	            :scan.plan.extParam (b)
+	            :scan.plan.allParam (b)
+	            :scan.scanrelid 4
+	            }
+	         :plan.righttree <> 
+	         :plan.initPlan <> 
+	         :plan.extParam (b)
+	         :plan.allParam (b)
+	         :numCols 1 
+	         :sortColIdx ( 2)
+	         :sortOperators ( 97)
+	         :collations ( 0)
+	         :nullsFirst ( false)
+	         }
+	      :join.plan.righttree 
+	         {SORT 
+	         :plan.startup_cost 500.8616194950378 
+	         :plan.total_cost 512.1616194950378 
+	         :plan.plan_rows 4520 
+	         :plan.plan_width 36 
+	         :plan.parallel_aware false 
+	         :plan.parallel_safe true 
+	         :plan.async_capable false 
+	         :plan.plan_node_id 3 
+	         :plan.targetlist (
+	            {TARGETENTRY 
+	            :expr 
+	               {VAR 
+	               :varno -2 
+	               :varattno 1 
+	               :vartype 25 
+	               :vartypmod -1 
+	               :varcollid 100 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 1 
+	               :varattnosyn 2 
+	               :location -1
+	               }
+	            :resno 1 
+	            :resname <> 
+	            :ressortgroupref 0 
+	            :resorigtbl 0 
+	            :resorigcol 0 
+	            :resjunk false
+	            }
+	            {TARGETENTRY 
+	            :expr 
+	               {VAR 
+	               :varno -2 
+	               :varattno 2 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 2 
+	               :varattnosyn 2 
+	               :location -1
+	               }
+	            :resno 2 
+	            :resname <> 
+	            :ressortgroupref 0 
+	            :resorigtbl 0 
+	            :resorigcol 0 
+	            :resjunk false
+	            }
+	         )
+	         :plan.qual <> 
+	         :plan.lefttree 
+	            {HASHJOIN 
+	            :join.plan.startup_cost 30 
+	            :join.plan.total_cost 226.45 
+	            :join.plan.plan_rows 4520 
+	            :join.plan.plan_width 36 
+	            :join.plan.parallel_aware false 
+	            :join.plan.parallel_safe true 
+	            :join.plan.async_capable false 
+	            :join.plan.plan_node_id 4 
+	            :join.plan.targetlist (
+	               {TARGETENTRY 
+	               :expr 
+	                  {VAR 
+	                  :varno -1 
+	                  :varattno 1 
+	                  :vartype 25 
+	                  :vartypmod -1 
+	                  :varcollid 100 
+	                  :varnullingrels (b)
+	                  :varlevelsup 0 
+	                  :varnosyn 1 
+	                  :varattnosyn 2 
+	                  :location 47
+	                  }
+	               :resno 1 
+	               :resname <> 
+	               :ressortgroupref 0 
+	               :resorigtbl 0 
+	               :resorigcol 0 
+	               :resjunk false
+	               }
+	               {TARGETENTRY 
+	               :expr 
+	                  {VAR 
+	                  :varno -2 
+	                  :varattno 2 
+	                  :vartype 23 
+	                  :vartypmod -1 
+	                  :varcollid 0 
+	                  :varnullingrels (b)
+	                  :varlevelsup 0 
+	                  :varnosyn 2 
+	                  :varattnosyn 2 
+	                  :location 128
+	                  }
+	               :resno 2 
+	               :resname <> 
+	               :ressortgroupref 0 
+	               :resorigtbl 0 
+	               :resorigcol 0 
+	               :resjunk false
+	               }
+	            )
+	            :join.plan.qual <> 
+	            :join.plan.lefttree 
+	               {SEQSCAN 
+	               :scan.plan.startup_cost 0 
+	               :scan.plan.total_cost 32.6 
+	               :scan.plan.plan_rows 2260 
+	               :scan.plan.plan_width 8 
+	               :scan.plan.parallel_aware false 
+	               :scan.plan.parallel_safe true 
+	               :scan.plan.async_capable false 
+	               :scan.plan.plan_node_id 5 
+	               :scan.plan.targetlist (
+	                  {TARGETENTRY 
+	                  :expr 
+	                     {VAR 
+	                     :varno 2 
+	                     :varattno 1 
+	                     :vartype 23 
+	                     :vartypmod -1 
+	                     :varcollid 0 
+	                     :varnullingrels (b)
+	                     :varlevelsup 0 
+	                     :varnosyn 2 
+	                     :varattnosyn 1 
+	                     :location -1
+	                     }
+	                  :resno 1 
+	                  :resname <> 
+	                  :ressortgroupref 0 
+	                  :resorigtbl 0 
+	                  :resorigcol 0 
+	                  :resjunk false
+	                  }
+	                  {TARGETENTRY 
+	                  :expr 
+	                     {VAR 
+	                     :varno 2 
+	                     :varattno 2 
+	                     :vartype 23 
+	                     :vartypmod -1 
+	                     :varcollid 0 
+	                     :varnullingrels (b)
+	                     :varlevelsup 0 
+	                     :varnosyn 2 
+	                     :varattnosyn 2 
+	                     :location -1
+	                     }
+	                  :resno 2 
+	                  :resname <> 
+	                  :ressortgroupref 0 
+	                  :resorigtbl 0 
+	                  :resorigcol 0 
+	                  :resjunk false
+	                  }
+	               )
+	               :scan.plan.qual <> 
+	               :scan.plan.lefttree <> 
+	               :scan.plan.righttree <> 
+	               :scan.plan.initPlan <> 
+	               :scan.plan.extParam (b)
+	               :scan.plan.allParam (b)
+	               :scan.scanrelid 2
+	               }
+	            :join.plan.righttree 
+	               {HASH 
+	               :plan.startup_cost 25 
+	               :plan.total_cost 25 
+	               :plan.plan_rows 400 
+	               :plan.plan_width 36 
+	               :plan.parallel_aware false 
+	               :plan.parallel_safe true 
+	               :plan.async_capable false 
+	               :plan.plan_node_id 6 
+	               :plan.targetlist (
+	                  {TARGETENTRY 
+	                  :expr 
+	                     {VAR 
+	                     :varno -2 
+	                     :varattno 1 
+	                     :vartype 25 
+	                     :vartypmod -1 
+	                     :varcollid 100 
+	                     :varnullingrels (b)
+	                     :varlevelsup 0 
+	                     :varnosyn 1 
+	                     :varattnosyn 2 
+	                     :location -1
+	                     }
+	                  :resno 1 
+	                  :resname <> 
+	                  :ressortgroupref 0 
+	                  :resorigtbl 0 
+	                  :resorigcol 0 
+	                  :resjunk false
+	                  }
+	                  {TARGETENTRY 
+	                  :expr 
+	                     {VAR 
+	                     :varno -2 
+	                     :varattno 2 
+	                     :vartype 23 
+	                     :vartypmod -1 
+	                     :varcollid 0 
+	                     :varnullingrels (b)
+	                     :varlevelsup 0 
+	                     :varnosyn 1 
+	                     :varattnosyn 1 
+	                     :location -1
+	                     }
+	                  :resno 2 
+	                  :resname <> 
+	                  :ressortgroupref 0 
+	                  :resorigtbl 0 
+	                  :resorigcol 0 
+	                  :resjunk false
+	                  }
+	               )
+	               :plan.qual <> 
+	               :plan.lefttree 
+	                  {SEQSCAN 
+	                  :scan.plan.startup_cost 0 
+	                  :scan.plan.total_cost 25 
+	                  :scan.plan.plan_rows 400 
+	                  :scan.plan.plan_width 36 
+	                  :scan.plan.parallel_aware false 
+	                  :scan.plan.parallel_safe true 
+	                  :scan.plan.async_capable false 
+	                  :scan.plan.plan_node_id 7 
+	                  :scan.plan.targetlist (
+	                     {TARGETENTRY 
+	                     :expr 
+	                        {VAR 
+	                        :varno 1 
+	                        :varattno 2 
+	                        :vartype 25 
+	                        :vartypmod -1 
+	                        :varcollid 100 
+	                        :varnullingrels (b)
+	                        :varlevelsup 0 
+	                        :varnosyn 1 
+	                        :varattnosyn 2 
+	                        :location 47
+	                        }
+	                     :resno 1 
+	                     :resname <> 
+	                     :ressortgroupref 0 
+	                     :resorigtbl 0 
+	                     :resorigcol 0 
+	                     :resjunk false
+	                     }
+	                     {TARGETENTRY 
+	                     :expr 
+	                        {VAR 
+	                        :varno 1 
+	                        :varattno 1 
+	                        :vartype 23 
+	                        :vartypmod -1 
+	                        :varcollid 0 
+	                        :varnullingrels (b)
+	                        :varlevelsup 0 
+	                        :varnosyn 1 
+	                        :varattnosyn 1 
+	                        :location 93
+	                        }
+	                     :resno 2 
+	                     :resname <> 
+	                     :ressortgroupref 0 
+	                     :resorigtbl 0 
+	                     :resorigcol 0 
+	                     :resjunk false
+	                     }
+	                  )
+	                  :scan.plan.qual (
+	                     {OPEXPR 
+	                     :opno 521 
+	                     :opfuncid 147 
+	                     :opresulttype 16 
+	                     :opretset false 
+	                     :opcollid 0 
+	                     :inputcollid 0 
+	                     :args (
+	                        {VAR 
+	                        :varno 1 
+	                        :varattno 3 
+	                        :vartype 23 
+	                        :vartypmod -1 
+	                        :varcollid 0 
+	                        :varnullingrels (b)
+	                        :varlevelsup 0 
+	                        :varnosyn 1 
+	                        :varattnosyn 3 
+	                        :location 152
+	                        }
+	                        {CONST 
+	                        :consttype 23 
+	                        :consttypmod -1 
+	                        :constcollid 0 
+	                        :constlen 4 
+	                        :constbyval true 
+	                        :constisnull false 
+	                        :location 161 
+	                        :constvalue 4 [ -39 7 0 0 0 0 0 0 ]
+	                        }
+	                     )
+	                     :location 159
+	                     }
+	                  )
+	                  :scan.plan.lefttree <> 
+	                  :scan.plan.righttree <> 
+	                  :scan.plan.initPlan <> 
+	                  :scan.plan.extParam (b)
+	                  :scan.plan.allParam (b)
+	                  :scan.scanrelid 1
+	                  }
+	               :plan.righttree <> 
+	               :plan.initPlan <> 
+	               :plan.extParam (b)
+	               :plan.allParam (b)
+	               :hashkeys (
+	                  {VAR 
+	                  :varno -2 
+	                  :varattno 2 
+	                  :vartype 23 
+	                  :vartypmod -1 
+	                  :varcollid 0 
+	                  :varnullingrels (b)
+	                  :varlevelsup 0 
+	                  :varnosyn 1 
+	                  :varattnosyn 1 
+	                  :location 93
+	                  }
+	               )
+	               :skewTable 16394 
+	               :skewColumn 1 
+	               :skewInherit false 
+	               :rows_total 0
+	               }
+	            :join.plan.initPlan <> 
+	            :join.plan.extParam (b)
+	            :join.plan.allParam (b)
+	            :join.jointype 0 
+	            :join.inner_unique false 
+	            :join.joinqual <> 
+	            :hashclauses (
+	               {OPEXPR 
+	               :opno 96 
+	               :opfuncid 65 
+	               :opresulttype 16 
+	               :opretset false 
+	               :opcollid 0 
+	               :inputcollid 0 
+	               :args (
+	                  {VAR 
+	                  :varno -2 
+	                  :varattno 1 
+	                  :vartype 23 
+	                  :vartypmod -1 
+	                  :varcollid 0 
+	                  :varnullingrels (b)
+	                  :varlevelsup 0 
+	                  :varnosyn 2 
+	                  :varattnosyn 1 
+	                  :location 100
+	                  }
+	                  {VAR 
+	                  :varno -1 
+	                  :varattno 2 
+	                  :vartype 23 
+	                  :vartypmod -1 
+	                  :varcollid 0 
+	                  :varnullingrels (b)
+	                  :varlevelsup 0 
+	                  :varnosyn 1 
+	                  :varattnosyn 1 
+	                  :location 93
+	                  }
+	               )
+	               :location -1
+	               }
+	            )
+	            :hashoperators (o 96)
+	            :hashcollations (o 0)
+	            :hashkeys (
+	               {VAR 
+	               :varno -2 
+	               :varattno 1 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 2 
+	               :varattnosyn 1 
+	               :location 100
+	               }
+	            )
+	            }
+	         :plan.righttree <> 
+	         :plan.initPlan <> 
+	         :plan.extParam (b)
+	         :plan.allParam (b)
+	         :numCols 1 
+	         :sortColIdx ( 2)
+	         :sortOperators ( 97)
+	         :collations ( 0)
+	         :nullsFirst ( false)
+	         }
+	      :join.plan.initPlan <> 
+	      :join.plan.extParam (b)
+	      :join.plan.allParam (b)
+	      :join.jointype 0 
+	      :join.inner_unique false 
+	      :join.joinqual <> 
+	      :skip_mark_restore false 
+	      :mergeclauses (
+	         {OPEXPR 
+	         :opno 96 
+	         :opfuncid 65 
+	         :opresulttype 16 
+	         :opretset false 
+	         :opcollid 0 
+	         :inputcollid 0 
+	         :args (
+	            {VAR 
+	            :varno -2 
+	            :varattno 2 
+	            :vartype 23 
+	            :vartypmod -1 
+	            :varcollid 0 
+	            :varnullingrels (b)
+	            :varlevelsup 0 
+	            :varnosyn 4 
+	            :varattnosyn 1 
+	            :location 141
+	            }
+	            {VAR 
+	            :varno -1 
+	            :varattno 2 
+	            :vartype 23 
+	            :vartypmod -1 
+	            :varcollid 0 
+	            :varnullingrels (b)
+	            :varlevelsup 0 
+	            :varnosyn 2 
+	            :varattnosyn 2 
+	            :location 128
+	            }
+	         )
+	         :location -1
+	         }
+	      )
+	      :mergeFamilies ( 1976)
+	      :mergeCollations ( 0)
+	      :mergeStrategies ( 1)
+	      :mergeNullsFirst ( false)
+	      }
+	   :rtable (
+	      {RANGETBLENTRY 
+	      :alias 
+	         {ALIAS 
+	         :aliasname m 
+	         :colnames <>
+	         }
+	      :eref 
+	         {ALIAS 
+	         :aliasname m 
+	         :colnames ("id" "title" "year")
+	         }
+	      :rtekind 0 
+	      :relid 16384 
+	      :relkind r 
+	      :rellockmode 1 
+	      :tablesample <> 
+	      :perminfoindex 1 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl true 
+	      :securityQuals <>
+	      }
+	      {RANGETBLENTRY 
+	      :alias 
+	         {ALIAS 
+	         :aliasname r 
+	         :colnames <>
+	         }
+	      :eref 
+	         {ALIAS 
+	         :aliasname r 
+	         :colnames ("movie_id" "actor_id")
+	         }
+	      :rtekind 0 
+	      :relid 16394 
+	      :relkind r 
+	      :rellockmode 1 
+	      :tablesample <> 
+	      :perminfoindex 2 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl true 
+	      :securityQuals <>
+	      }
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname unnamed_join 
+	         :colnames ("id" "title" "year" "movie_id" "actor_id")
+	         }
+	      :rtekind 2 
+	      :jointype 0 
+	      :joinmergedcols 0 
+	      :joinaliasvars <> 
+	      :joinleftcols <> 
+	      :joinrightcols <> 
+	      :join_using_alias <> 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl true 
+	      :securityQuals <>
+	      }
+	      {RANGETBLENTRY 
+	      :alias 
+	         {ALIAS 
+	         :aliasname a 
+	         :colnames <>
+	         }
+	      :eref 
+	         {ALIAS 
+	         :aliasname a 
+	         :colnames ("id" "name")
+	         }
+	      :rtekind 0 
+	      :relid 16389 
+	      :relkind r 
+	      :rellockmode 1 
+	      :tablesample <> 
+	      :perminfoindex 3 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl true 
+	      :securityQuals <>
+	      }
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname unnamed_join 
+	         :colnames ("id" "title" "year" "movie_id" "actor_id" "id" "name")
+	         }
+	      :rtekind 2 
+	      :jointype 0 
+	      :joinmergedcols 0 
+	      :joinaliasvars <> 
+	      :joinleftcols <> 
+	      :joinrightcols <> 
+	      :join_using_alias <> 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl true 
+	      :securityQuals <>
+	      }
+	   )
+	   :permInfos (
+	      {RTEPERMISSIONINFO 
+	      :relid 16384 
+	      :inh true 
+	      :requiredPerms 2 
+	      :checkAsUser 0 
+	      :selectedCols (b 8 9 10)
+	      :insertedCols (b)
+	      :updatedCols (b)
+	      }
+	      {RTEPERMISSIONINFO 
+	      :relid 16394 
+	      :inh true 
+	      :requiredPerms 2 
+	      :checkAsUser 0 
+	      :selectedCols (b 8 9)
+	      :insertedCols (b)
+	      :updatedCols (b)
+	      }
+	      {RTEPERMISSIONINFO 
+	      :relid 16389 
+	      :inh true 
+	      :requiredPerms 2 
+	      :checkAsUser 0 
+	      :selectedCols (b 8 9)
+	      :insertedCols (b)
+	      :updatedCols (b)
+	      }
+	   )
+	   :resultRelations <> 
+	   :appendRelations <> 
+	   :subplans <> 
+	   :rewindPlanIDs (b)
+	   :rowMarks <> 
+	   :relationOids (o 16384 16394 16389)
+	   :invalItems <> 
+	   :paramExecTypes <> 
+	   :utilityStmt <> 
+	   :stmt_location 0 
+	   :stmt_len 0
+	   }
+	
+2026-11-02 18:56:35.639 IST [78946] STATEMENT:  EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
+	SELECT m.title, a.name
+	FROM movies m
+	JOIN roles r ON m.id = r.movie_id
+	JOIN actors a ON r.actor_id = a.id
+	WHERE m.year > 2009;
+2026-11-02 18:56:35.639 IST [78946] LOG:  EXECUTOR STATISTICS
+2026-11-02 18:56:35.639 IST [78946] DETAIL:  ! system usage stats:
+	!	0.000627 s user, 0.000479 s system, 0.002291 s elapsed
+	!	[0.005891 s user, 0.005366 s system total]
+	!	14704 kB max resident size
+	!	0/0 [0/0] filesystem blocks in/out
+	!	0/72 [1/1058] page faults/reclaims, 0 [0] swaps
+	!	0 [0] signals rcvd, 0/0 [8/7] messages rcvd/sent
+	!	12/1 [73/34] voluntary/involuntary context switches
+2026-11-02 18:56:35.639 IST [78946] STATEMENT:  EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
+	SELECT m.title, a.name
+	FROM movies m
+	JOIN roles r ON m.id = r.movie_id
+	JOIN actors a ON r.actor_id = a.id
+	WHERE m.year > 2009;
+2026-11-02 18:56:57.879 IST [78978] DEBUG:  autovacuum: processing database "template1"
+2026-11-02 18:57:25.135 IST [78807] DEBUG:  unexpected EOF on client connection
+2026-11-02 18:57:25.846 IST [78946] DEBUG:  unexpected EOF on client connection
+2026-11-02 18:57:27.879 IST [79036] DEBUG:  autovacuum: processing database "postgres"
+2026-11-02 18:57:57.878 IST [79074] DEBUG:  autovacuum: processing database "template1"
+2026-11-02 18:58:27.980 IST [79118] DEBUG:  autovacuum: processing database "postgres"
