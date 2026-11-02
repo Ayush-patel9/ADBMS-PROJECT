@@ -1,0 +1,17 @@
+{
+  "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
+  "editor.formatOnSave": false,
+  "files.associations": {
+    "*.h": "c",
+    "*.c": "c",
+    "*.y": "c",
+    "*.l": "c"
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/.git": true,
+    "**/build": true
+  },
+  "C_Cpp.errorSquiggles": "enabled"
+}
+

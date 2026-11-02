@@ -33,7 +33,14 @@ build/
 !**/src/test/**/build/
 
 ### VS Code ###
-.vscode/
+# allow project configs
+!.vscode/launch.json
+!.vscode/c_cpp_properties.json
+!.vscode/settings.json
+
+### PostgreSQL debug runtimes ###
+postgres-debug-data/
+postgres-debug-install/
 
 ### Mac OS ###
 .DS_Store

@@ -1,0 +1,25 @@
+{
+  "name": "PostgreSQL Dev",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-vscode.cpptools",
+        "ms-vscode.cmake-tools",
+        "vadimcn.vscode-lldb",
+        "llvm-vs-code-extensions.vscode-clangd"
+      ],
+      "settings": {
+        "editor.formatOnSave": false,
+        "files.eol": "\n",
+        "C_Cpp.intelliSenseEngine": "disabled",
+        "clangd.path": "/usr/bin/clangd"
+      }
+    }
+  },
+  "postCreateCommand": "cd /workspaces/postgres-src && ./configure --enable-debug --enable-cassert CFLAGS='-O0 -g3 -ggdb -fno-omit-frame-pointer' && make -j$(nproc)",
+  "remoteUser": "root"
+}
+

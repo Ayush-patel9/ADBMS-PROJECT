@@ -1,0 +1,32 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Attach to postgres backend (pick PID)",
+      "type": "lldb",
+      "request": "attach",
+      "pid": "${command:pickProcess}",
+      "stopOnEntry": false,
+      "sourceMap": {
+        "/": "${workspaceFolder}"
+      }
+    },
+    {
+      "name": "Launch postgres single-user mode",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${env:HOME}/Desktop/Adbms/postgres-debug-install/bin/postgres",
+      "args": [
+        "--single",
+        "-D",
+        "${env:HOME}/Desktop/Adbms/postgres-debug-data",
+        "postgres"
+      ],
+      "stopOnEntry": false,
+      "env": {
+        "PGDATA": "${env:HOME}/Desktop/Adbms/postgres-debug-data"
+      }
+    }
+  ]
+}
+
