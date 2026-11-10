@@ -1,0 +1,19 @@
+# Project notebook index
+
+This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on the Join Order Benchmark (JOB). Start with [[01_STATE]], then use the runbook before running experiments.
+
+## Notes
+
+- [[01_STATE]] — current status and next three actions
+- [[02_CONCEPTS]] — optimizer and pruning concepts
+- [[03_DECISIONS]] — project decisions and rationale
+- [[04_EXPERIMENTS]] — command-backed experiments and observations
+- [[05_RUNBOOK]] — environment and reproduction steps
+- [[06_PROBLEMS]] — blockers and known environment issues
+- [[07_REPORT_NOTES]] — report-ready narrative and result placeholders
+- [[08_GLOSSARY]] — terms and shared event definitions
+- [[sessions/2026-11-10_01]] — this work session
+
+## Data locations
+
+Expected generated artifacts follow `agent.md`: `data/stats/`, `data/logs/`, `data/plans/`, `data/results/`, `queries/job/`, and `report/`. These directories are not populated yet. Existing Calcite examples are under `src/main/java/org/example/`; PostgreSQL source is under `postgres-src/`.
