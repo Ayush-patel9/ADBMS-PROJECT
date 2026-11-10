@@ -1,33 +1,32 @@
 [
   {
-    "directory": "/workspaces/postgres-src",
-    "command": "/usr/bin/gcc -I/workspaces/postgres-src/src/include -I/workspaces/postgres-src/src/backend -c /workspaces/postgres-src/src/backend/tcop/postgres.c -o postgres.o",
-    "file": "/workspaces/postgres-src/src/backend/tcop/postgres.c"
+    "directory": "/Users/ayushpatel/Desktop/Adbms/postgres-src",
+    "command": "/usr/bin/gcc -I/Users/ayushpatel/Desktop/Adbms/postgres-src/src/include -I/Users/ayushpatel/Desktop/Adbms/postgres-src/src/backend -c /Users/ayushpatel/Desktop/Adbms/postgres-src/src/backend/tcop/postgres.c -o postgres.o",
+    "file": "/Users/ayushpatel/Desktop/Adbms/postgres-src/src/backend/tcop/postgres.c"
   },
   {
-    "directory": "/workspaces/postgres-src",
-    "command": "/usr/bin/gcc -I/workspaces/postgres-src/src/include -I/workspaces/postgres-src/src/backend -c /workspaces/postgres-src/src/backend/optimizer/plan/planner.c -o planner.o",
-    "file": "/workspaces/postgres-src/src/backend/optimizer/plan/planner.c"
+    "directory": "/Users/ayushpatel/Desktop/Adbms/postgres-src",
+    "command": "/usr/bin/gcc -I/Users/ayushpatel/Desktop/Adbms/postgres-src/src/include -I/Users/ayushpatel/Desktop/Adbms/postgres-src/src/backend -c /Users/ayushpatel/Desktop/Adbms/postgres-src/src/backend/optimizer/plan/planner.c -o planner.o",
+    "file": "/Users/ayushpatel/Desktop/Adbms/postgres-src/src/backend/optimizer/plan/planner.c"
   },
   {
-    "directory": "/workspaces/postgres-src",
-    "command": "/usr/bin/gcc -I/workspaces/postgres-src/src/include -I/workspaces/postgres-src/src/backend -c /workspaces/postgres-src/src/backend/optimizer/util/pathnode.c -o pathnode.o",
-    "file": "/workspaces/postgres-src/src/backend/optimizer/util/pathnode.c"
+    "directory": "/Users/ayushpatel/Desktop/Adbms/postgres-src",
+    "command": "/usr/bin/gcc -I/Users/ayushpatel/Desktop/Adbms/postgres-src/src/include -I/Users/ayushpatel/Desktop/Adbms/postgres-src/src/backend -c /Users/ayushpatel/Desktop/Adbms/postgres-src/src/backend/optimizer/util/pathnode.c -o pathnode.o",
+    "file": "/Users/ayushpatel/Desktop/Adbms/postgres-src/src/backend/optimizer/util/pathnode.c"
   },
   {
-    "directory": "/workspaces/postgres-src",
-    "command": "/usr/bin/gcc -I/workspaces/postgres-src/src/include -I/workspaces/postgres-src/src/backend -c /workspaces/postgres-src/src/backend/optimizer/path/joinpath.c -o joinpath.o",
-    "file": "/workspaces/postgres-src/src/backend/optimizer/path/joinpath.c"
+    "directory": "/Users/ayushpatel/Desktop/Adbms/postgres-src",
+    "command": "/usr/bin/gcc -I/Users/ayushpatel/Desktop/Adbms/postgres-src/src/include -I/Users/ayushpatel/Desktop/Adbms/postgres-src/src/backend -c /Users/ayushpatel/Desktop/Adbms/postgres-src/src/backend/optimizer/path/joinpath.c -o joinpath.o",
+    "file": "/Users/ayushpatel/Desktop/Adbms/postgres-src/src/backend/optimizer/path/joinpath.c"
   },
   {
-    "directory": "/workspaces/postgres-src",
-    "command": "/usr/bin/gcc -I/workspaces/postgres-src/src/include -I/workspaces/postgres-src/src/backend -c /workspaces/postgres-src/src/backend/optimizer/path/costsize.c -o costsize.o",
-    "file": "/workspaces/postgres-src/src/backend/optimizer/path/costsize.c"
+    "directory": "/Users/ayushpatel/Desktop/Adbms/postgres-src",
+    "command": "/usr/bin/gcc -I/Users/ayushpatel/Desktop/Adbms/postgres-src/src/include -I/Users/ayushpatel/Desktop/Adbms/postgres-src/src/backend -c /Users/ayushpatel/Desktop/Adbms/postgres-src/src/backend/optimizer/path/costsize.c -o costsize.o",
+    "file": "/Users/ayushpatel/Desktop/Adbms/postgres-src/src/backend/optimizer/path/costsize.c"
   },
   {
-    "directory": "/workspaces/postgres-src",
-    "command": "/usr/bin/gcc -I/workspaces/postgres-src/src/include -I/workspaces/postgres-src/src/backend -c /workspaces/postgres-src/src/backend/executor/execMain.c -o execMain.o",
-    "file": "/workspaces/postgres-src/src/backend/executor/execMain.c"
+    "directory": "/Users/ayushpatel/Desktop/Adbms/postgres-src",
+    "command": "/usr/bin/gcc -I/Users/ayushpatel/Desktop/Adbms/postgres-src/src/include -I/Users/ayushpatel/Desktop/Adbms/postgres-src/src/backend -c /Users/ayushpatel/Desktop/Adbms/postgres-src/src/backend/executor/execMain.c -o execMain.o",
+    "file": "/Users/ayushpatel/Desktop/Adbms/postgres-src/src/backend/executor/execMain.c"
   }
 ]
-

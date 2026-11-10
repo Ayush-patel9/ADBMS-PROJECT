@@ -4,7 +4,8 @@
       "name": "Mac arm64 (native debug)",
       "includePath": [
         "${workspaceFolder}/**",
-        "${workspaceFolder}/src/include/**",
+        "${workspaceFolder}/postgres-src/src/include/**",
+        "${workspaceFolder}/postgres-src/src/backend/**",
         "/opt/homebrew/include/**",
         "/opt/homebrew/opt/readline/include/**",
         "/opt/homebrew/opt/openssl@3/include/**",
@@ -12,7 +13,7 @@
       ],
       "defines": ["USE_ASSERT_CHECKING"],
       "compilerPath": "/Library/Developer/CommandLineTools/usr/bin/clang",
-      "cStandard": "c17",
+      "cStandard": "gnu17",
       "intelliSenseMode": "macos-clang-arm64",
       "compileCommands": "${workspaceFolder}/compile_commands.json"
     },
@@ -20,18 +21,19 @@
       "name": "Linux (DevContainer)",
       "includePath": [
         "${workspaceFolder}/**",
-        "${workspaceFolder}/src/include",
-        "${workspaceFolder}/src/include/utils",
-        "${workspaceFolder}/src/backend",
-        "${workspaceFolder}/src/backend/utils",
+        "${workspaceFolder}/postgres-src/src/include",
+        "${workspaceFolder}/postgres-src/src/include/utils",
+        "${workspaceFolder}/postgres-src/src/backend",
+        "${workspaceFolder}/postgres-src/src/backend/utils",
         "/usr/include",
         "/usr/local/include"
       ],
       "defines": [],
       "compilerPath": "/usr/bin/gcc",
-      "cStandard": "c11",
+      "cStandard": "gnu11",
       "cppStandard": "c++14",
-      "intelliSenseMode": "linux-gcc-x64"
+      "intelliSenseMode": "linux-gcc-x64",
+      "compileCommands": "${workspaceFolder}/compile_commands.json"
     }
   ],
   "version": 4

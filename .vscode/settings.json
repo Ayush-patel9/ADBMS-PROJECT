@@ -1,5 +1,5 @@
 {
-  "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
+  "C_Cpp.default.compileCommands": "${workspaceFolder}/compile_commands.json",
   "editor.formatOnSave": false,
   "files.associations": {
     "*.h": "c",
@@ -14,4 +14,3 @@
   },
   "C_Cpp.errorSquiggles": "enabled"
 }
-

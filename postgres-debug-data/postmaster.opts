@@ -1,1 +1,1 @@
-/Users/ayushpatel/Desktop/Adbms/postgres-debug-install/bin/postgres "-D" "/Users/ayushpatel/Desktop/Adbms/postgres-debug-data"
+/Users/ayushpatel/Desktop/Adbms/postgres-debug-install/bin/postgres "-D" "/Users/ayushpatel/Desktop/Adbms/postgres-debug-data" "-c" "port=5433" "-c" "log_min_messages=debug1" "-c" "log_planner_stats=on" "-c" "log_executor_stats=on" "-c" "log_parser_stats=on" "-c" "debug_print_plan=on" "-c" "debug_print_parse=on" "-c" "debug_print_rewritten=on" "-c" "client_min_messages=notice" "-c" "logging_collector=off"

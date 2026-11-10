@@ -12,8 +12,13 @@ set -e
 ADBMS="$HOME/Desktop/Adbms"
 PG_SRC="$ADBMS/postgres-src"
 PG_INSTALL="$ADBMS/postgres-debug-install"
-PG_DATA="$ADBMS/postgres-debug-data"
-PG_PORT=5433          # Use 5433 so it doesn't clash with Homebrew PG on 5432
+# Use Homebrew cluster if it contains the JOB benchmark (OID 16388), otherwise fallback
+if [ -d "/opt/homebrew/var/postgresql@16/base/16388" ]; then
+  PG_DATA="/opt/homebrew/var/postgresql@16"
+else
+  PG_DATA="$ADBMS/postgres-debug-data"
+fi
+PG_PORT=5433          # Use 5433
 PG_BIN="$PG_INSTALL/bin"
 
 # ── Dep flags (Apple Silicon Homebrew paths) ──────────────
@@ -96,7 +101,9 @@ stop)
 
 # ── CONNECT ──────────────────────────────────────────────
 connect)
-  "$PG_BIN/psql" -p "$PG_PORT" -d postgres
+  DB_NAME="${2:-job}"
+  echo "==> Connecting to database '$DB_NAME' on port $PG_PORT..."
+  "$PG_BIN/psql" -p "$PG_PORT" -d "$DB_NAME"
   ;;
 
 # ── STATUS ───────────────────────────────────────────────

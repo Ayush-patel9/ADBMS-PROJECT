@@ -1,0 +1,242 @@
+2026-11-02 19:42:31.682 IST [85485] LOG:  starting PostgreSQL 16.15 on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit
+2026-11-02 19:42:31.683 IST [85485] LOG:  listening on IPv6 address "::1", port 5433
+2026-11-02 19:42:31.683 IST [85485] LOG:  listening on IPv4 address "127.0.0.1", port 5433
+2026-11-02 19:42:31.683 IST [85485] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5433"
+2026-11-02 19:42:31.687 IST [85488] LOG:  database system was shut down at 2026-11-02 19:41:49 IST
+2026-11-02 19:42:31.690 IST [85485] LOG:  database system is ready to accept connections
+2026-11-02 19:47:04.487 IST [85485] LOG:  received smart shutdown request
+2026-11-02 19:47:04.498 IST [85485] LOG:  background worker "logical replication launcher" (PID 85491) exited with exit code 1
+2026-11-02 19:47:11.203 IST [85642] FATAL:  terminating connection due to administrator command
+2026-11-02 19:48:48.393 IST [85486] LOG:  checkpoint starting: time
+2026-11-02 19:48:48.400 IST [85486] LOG:  checkpoint complete: wrote 3 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.003 s, sync=0.001 s, total=0.007 s; sync files=2, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=2/7FAD98B0, redo lsn=2/7FAD9878
+2026-11-03 07:02:41.442 IST [93617] FATAL:  the database system is shutting down
+2026-11-03 07:02:48.417 IST [93629] LOG:  starting PostgreSQL 16.15 on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit
+2026-11-03 07:02:48.418 IST [93629] LOG:  listening on IPv6 address "::1", port 5433
+2026-11-03 07:02:48.418 IST [93629] LOG:  listening on IPv4 address "127.0.0.1", port 5433
+2026-11-03 07:02:48.419 IST [93629] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5433"
+2026-11-03 07:02:48.423 IST [93632] LOG:  database system was interrupted; last known up at 2026-11-02 19:48:48 IST
+2026-11-03 07:02:48.485 IST [93632] LOG:  database system was not properly shut down; automatic recovery in progress
+2026-11-03 07:02:48.487 IST [93632] LOG:  redo starts at 2/7FAD9878
+2026-11-03 07:02:48.487 IST [93632] LOG:  invalid record length at 2/7FAD9960: expected at least 24, got 0
+2026-11-03 07:02:48.487 IST [93632] LOG:  redo done at 2/7FAD9928 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+2026-11-03 07:02:48.488 IST [93630] LOG:  checkpoint starting: end-of-recovery immediate wait
+2026-11-03 07:02:48.490 IST [93630] LOG:  checkpoint complete: wrote 3 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=2, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=2/7FAD9960, redo lsn=2/7FAD9960
+2026-11-03 07:02:48.492 IST [93629] LOG:  database system is ready to accept connections
+2026-11-03 07:05:22.400 IST [93977] LOG:  plan:
+2026-11-03 07:05:22.400 IST [93977] DETAIL:     {PLANNEDSTMT 
+	   :commandType 1 
+	   :queryId 0 
+	   :hasReturning false 
+	   :hasModifyingCTE false 
+	   :canSetTag true 
+	   :transientPlan false 
+	   :dependsOnRole false 
+	   :parallelModeNeeded false 
+	   :jitFlags 0 
+	   :planTree 
+	      {LIMIT 
+	      :plan.startup_cost 0 
+	      :plan.total_cost 72.9350458468177 
+	      :plan.plan_rows 2 
+	      :plan.plan_width 17 
+	      :plan.parallel_aware false 
+	      :plan.parallel_safe true 
+	      :plan.async_capable false 
+	      :plan.plan_node_id 0 
+	      :plan.targetlist (
+	         {TARGETENTRY 
+	         :expr 
+	            {VAR 
+	            :varno -2 
+	            :varattno 1 
+	            :vartype 1043 
+	            :vartypmod -1 
+	            :varcollid 100 
+	            :varnullingrels (b)
+	            :varlevelsup 0 
+	            :varnosyn 1 
+	            :varattnosyn 2 
+	            :location -1
+	            }
+	         :resno 1 
+	         :resname title 
+	         :ressortgroupref 0 
+	         :resorigtbl 16497 
+	         :resorigcol 2 
+	         :resjunk false
+	         }
+	      )
+	      :plan.qual <> 
+	      :plan.lefttree 
+	         {SEQSCAN 
+	         :scan.plan.startup_cost 0 
+	         :scan.plan.total_cost 67610.7875 
+	         :scan.plan.plan_rows 1854 
+	         :scan.plan.plan_width 17 
+	         :scan.plan.parallel_aware false 
+	         :scan.plan.parallel_safe true 
+	         :scan.plan.async_capable false 
+	         :scan.plan.plan_node_id 1 
+	         :scan.plan.targetlist (
+	            {TARGETENTRY 
+	            :expr 
+	               {VAR 
+	               :varno 1 
+	               :varattno 2 
+	               :vartype 1043 
+	               :vartypmod -1 
+	               :varcollid 100 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 1 
+	               :varattnosyn 2 
+	               :location 89
+	               }
+	            :resno 1 
+	            :resname title 
+	            :ressortgroupref 0 
+	            :resorigtbl 16497 
+	            :resorigcol 2 
+	            :resjunk false
+	            }
+	         )
+	         :scan.plan.qual (
+	            {OPEXPR 
+	            :opno 96 
+	            :opfuncid 65 
+	            :opresulttype 16 
+	            :opretset false 
+	            :opcollid 0 
+	            :inputcollid 0 
+	            :args (
+	               {VAR 
+	               :varno 1 
+	               :varattno 5 
+	               :vartype 23 
+	               :vartypmod -1 
+	               :varcollid 0 
+	               :varnullingrels (b)
+	               :varlevelsup 0 
+	               :varnosyn 1 
+	               :varattnosyn 5 
+	               :location 112
+	               }
+	               {CONST 
+	               :consttype 23 
+	               :consttypmod -1 
+	               :constcollid 0 
+	               :constlen 4 
+	               :constbyval true 
+	               :constisnull false 
+	               :location 130 
+	               :constvalue 4 [ -28 7 0 0 0 0 0 0 ]
+	               }
+	            )
+	            :location 128
+	            }
+	         )
+	         :scan.plan.lefttree <> 
+	         :scan.plan.righttree <> 
+	         :scan.plan.initPlan <> 
+	         :scan.plan.extParam (b)
+	         :scan.plan.allParam (b)
+	         :scan.scanrelid 1
+	         }
+	      :plan.righttree <> 
+	      :plan.initPlan <> 
+	      :plan.extParam (b)
+	      :plan.allParam (b)
+	      :limitOffset <> 
+	      :limitCount 
+	         {CONST 
+	         :consttype 20 
+	         :consttypmod -1 
+	         :constcollid 0 
+	         :constlen 8 
+	         :constbyval true 
+	         :constisnull false 
+	         :location -1 
+	         :constvalue 8 [ 2 0 0 0 0 0 0 0 ]
+	         }
+	      :limitOption 0 
+	      :uniqNumCols 0 
+	      :uniqColIdx <> 
+	      :uniqOperators <> 
+	      :uniqCollations <>
+	      }
+	   :rtable (
+	      {RANGETBLENTRY 
+	      :alias <> 
+	      :eref 
+	         {ALIAS 
+	         :aliasname title 
+	         :colnames ("id" "title" "imdb_index" "kind_id" "production_year" "imd
+	         b_id" "phonetic_code" "episode_of_id" "season_nr" "episode_nr" "serie
+	         s_years" "md5sum")
+	         }
+	      :rtekind 0 
+	      :relid 16497 
+	      :relkind r 
+	      :rellockmode 1 
+	      :tablesample <> 
+	      :perminfoindex 1 
+	      :lateral false 
+	      :inh false 
+	      :inFromCl true 
+	      :securityQuals <>
+	      }
+	   )
+	   :permInfos (
+	      {RTEPERMISSIONINFO 
+	      :relid 16497 
+	      :inh true 
+	      :requiredPerms 2 
+	      :checkAsUser 0 
+	      :selectedCols (b 9 12)
+	      :insertedCols (b)
+	      :updatedCols (b)
+	      }
+	   )
+	   :resultRelations <> 
+	   :appendRelations <> 
+	   :subplans <> 
+	   :rewindPlanIDs (b)
+	   :rowMarks <> 
+	   :relationOids (o 16497)
+	   :invalItems <> 
+	   :paramExecTypes <> 
+	   :utilityStmt <> 
+	   :stmt_location 0 
+	   :stmt_len 0
+	   }
+	
+2026-11-03 07:05:22.400 IST [93977] STATEMENT:  
+	SET client_min_messages = debug1;
+	SET debug_print_plan = on;
+	EXPLAIN (COSTS OFF) SELECT title FROM title WHERE production_year = 2020 LIMIT 2;
+	
+2026-11-03 08:52:09.812 IST [93629] LOG:  server process (PID 97343) was terminated by signal 9: Killed: 9
+2026-11-03 08:52:09.812 IST [93629] DETAIL:  Failed process was running: SELECT chn.name AS character_name, t.title AS movie_title
+	FROM char_name chn
+	JOIN cast_info ci ON chn.id = ci.person_role_id
+	JOIN title t ON t.id = ci.movie_id
+	WHERE ci.note LIKE '%(voice)%' 
+	  AND ci.note LIKE '%(uncredited)%'
+	  AND t.production_year > 2010
+	LIMIT 5;
+2026-11-03 08:52:09.812 IST [93629] LOG:  terminating any other active server processes
+2026-11-03 08:52:09.815 IST [93629] LOG:  all server processes terminated; reinitializing
+2026-11-03 08:52:09.830 IST [98593] LOG:  database system was interrupted; last known up at 2026-11-03 07:02:48 IST
+2026-11-03 08:52:09.936 IST [98593] LOG:  database system was not properly shut down; automatic recovery in progress
+2026-11-03 08:52:09.938 IST [98593] LOG:  redo starts at 2/7FAD99D8
+2026-11-03 08:52:09.938 IST [98593] LOG:  invalid record length at 2/7FAD9A10: expected at least 24, got 0
+2026-11-03 08:52:09.938 IST [98593] LOG:  redo done at 2/7FAD99D8 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+2026-11-03 08:52:09.940 IST [98594] LOG:  checkpoint starting: end-of-recovery immediate wait
+2026-11-03 08:52:09.941 IST [98594] LOG:  checkpoint complete: wrote 3 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.002 s; sync files=2, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=2/7FAD9A10, redo lsn=2/7FAD9A10
+2026-11-03 08:52:09.943 IST [93629] LOG:  database system is ready to accept connections
+2026-11-03 09:12:57.222 IST [93629] LOG:  received smart shutdown request
+2026-11-03 09:12:57.301 IST [93629] LOG:  background worker "logical replication launcher" (PID 98604) exited with exit code 1
+2026-11-03 09:12:57.303 IST [98594] LOG:  shutting down
+2026-11-03 09:12:57.304 IST [98594] LOG:  checkpoint starting: shutdown immediate
+2026-11-03 09:12:57.324 IST [98594] LOG:  checkpoint complete: wrote 0 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.003 s, sync=0.001 s, total=0.017 s; sync files=0, longest=0.000 s, average=0.000 s; distance=0 kB, estimate=0 kB; lsn=2/7FAD9AC0, redo lsn=2/7FAD9AC0
+2026-11-03 09:12:57.340 IST [93629] LOG:  database system is shut down

@@ -1,8 +1,0 @@
-CompileFlags:
-  Add:
-    - "-I${workspaceFolder}/src/include"
-    - "-I${workspaceFolder}/src/include/utils"
-    - "-I${workspaceFolder}/src/backend"
-    - "-I${workspaceFolder}/src/backend/utils"
-    - "-std=c11"
-

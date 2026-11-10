@@ -8,7 +8,8 @@
       "pid": "${command:pickProcess}",
       "stopOnEntry": false,
       "sourceMap": {
-        "/": "${workspaceFolder}"
+        "/workspaces/postgres-src": "${workspaceFolder}/postgres-src",
+        "${workspaceFolder}/postgres-src": "${workspaceFolder}/postgres-src"
       }
     },
     {
@@ -19,7 +20,7 @@
       "args": [
         "--single",
         "-D",
-        "${env:HOME}/Desktop/Adbms/postgres-debug-data",
+        "${workspaceFolder}/postgres-debug-data",
         "postgres"
       ],
       "stopOnEntry": false,
@@ -29,4 +30,3 @@
     }
   ]
 }
-
