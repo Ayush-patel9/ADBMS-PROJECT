@@ -2,6 +2,10 @@
 
 This project studies how relational database query optimizers explore and prune candidate plan search spaces by comparing **PostgreSQL** (which uses a bottom-up System-R dynamic programming approach with dominance pruning) and **Apache Calcite** (which explores a memoized space of equivalent expressions using transformation rules and equivalence classes).
 
+### Phase 1 status
+
+The repository currently contains the reconnaissance setup and canonical JOB query inputs, but the Phase 1 experiment is **not complete**. The reachable PostgreSQL instance currently has no IMDb/JOB database, so plans, aligned statistics, optimizer event logs, pruning counts, UI output, and report results have not been produced. See [`brain/01_STATE.md`](brain/01_STATE.md) and [`brain/06_PROBLEMS.md`](brain/06_PROBLEMS.md) for the evidence and the exact unblocker.
+
 ---
 
 ## 🔬 Research Objectives

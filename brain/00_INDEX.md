@@ -12,7 +12,9 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 - [[06_PROBLEMS]] — blockers and known environment issues
 - [[07_REPORT_NOTES]] — report-ready narrative and result placeholders
 - [[08_GLOSSARY]] — terms and shared event definitions
-- [[sessions/2026-11-10_01]] — this work session
+- [[sessions/2026-11-10_01]] — initial reconnaissance
+- [[sessions/2026-11-10_02]] — completion audit and reproducibility fixes
+- [[sessions/2026-11-11_01]] — candidate JOB cluster and port conflict investigation
 
 ## Data locations
 

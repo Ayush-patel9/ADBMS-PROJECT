@@ -2,7 +2,7 @@
 
 ## Local PostgreSQL debug setup
 
-Repository helper: `./pg-debug-setup.sh {status|start|connect|stop}`. It targets the local debug installation under `postgres-debug-install`, the data directory under `postgres-debug-data` (unless a Homebrew cluster containing a specific OID is detected), and port 5433. The helper's `start` mode enables extensive debug logging. Check `status` and `pg_isready` before starting; the current environment has an ambiguous pre-existing process and shared-memory state (see [[06_PROBLEMS]]).
+Repository helper: `./pg-debug-setup.sh {status|start|connect|stop}`. It targets the local debug installation under `postgres-debug-install`, the data directory under `postgres-debug-data` (unless a Homebrew cluster containing the JOB marker OID 16388 is detected), and port 5433 by default. `PGPORT` overrides the port. `ADBMS_ROOT`, `PGUSER`, and `PGDATABASE` may also override helper defaults. The sample cluster remains on 5433; the JOB cluster is `/opt/homebrew/var/postgresql@16` and runs on port 5434.
 
 Observed connection used for read-only reconnaissance:
 
@@ -10,22 +10,23 @@ Observed connection used for read-only reconnaissance:
 postgres-debug-install/bin/psql -h localhost -p 5433 -U ayushpatel -d postgres
 ```
 
-The `postgres` database is not currently the JOB database; it contains `actors`, `courses`, `movies`, `roles`, and `students`. Do not run `ANALYZE` or benchmark queries against it as if it were JOB.
+The helper defaults to the local `postgres` database. The JOB database is `job` on port 5434. Connect with `PGPORT=5434 PGDATABASE=job ./pg-debug-setup.sh connect`.
 
 ## JOB workload
 
 Canonical SQL files: `queries/job/1a.sql`, `queries/job/2a.sql`, `queries/job/3a.sql`. Once the benchmark schema is available, verify table ownership/schema and access first. The current Calcite model `src/main/resources/model.json` points at `jdbc:postgresql://localhost:5433/postgres`, user `ayushpatel`, schema `public`, with an empty password; update only after the actual JOB database connection details are confirmed.
 
-## Planned commands (not yet runnable)
+## Captured PostgreSQL experiments
 
 ```sh
-# after confirming JOB data and database name:
-psql -h localhost -p 5433 -U ayushpatel -d <job_database> -v ON_ERROR_STOP=1 -c 'ANALYZE;'
-psql -h localhost -p 5433 -U ayushpatel -d <job_database> -X -v ON_ERROR_STOP=1 \
-  -c 'EXPLAIN (ANALYZE, BUFFERS, VERBOSE, FORMAT JSON) <query SQL>'
+python3 analysis/extract_pg_stats.py --host localhost --port 5434 \
+  --user ayushpatel --database job --psql postgres-debug-install/bin/psql
+python3 analysis/capture_pg_plans.py --host localhost --port 5434 \
+  --user ayushpatel --database job --psql postgres-debug-install/bin/psql
+python3 analysis/summarize_plans.py
 ```
 
-Capture outputs under `data/plans/pg_<query>.json`; do not substitute counts or estimates manually. Planned extraction and summarization scripts belong in `analysis/`.
+Outputs: `data/stats/pg_stats.json`, `data/stats/pg_cost_params.json`, `data/plans/pg_<query>.json`, `data/results/pg_plan_summary.csv`, and `data/results/pg_node_estimates.csv`. Do not substitute counts or estimates manually.
 
 ## Calcite
 

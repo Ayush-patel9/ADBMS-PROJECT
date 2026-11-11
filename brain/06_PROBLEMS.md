@@ -28,3 +28,10 @@
 - Evidence: no `brain/` directory existed at start.
 - Impact: No prior experiments or team decisions could be recovered from the required notebook.
 - Current handling: Created notes based only on observed repository/environment evidence; unknowns are labeled as such.
+
+## P-005 — Two PostgreSQL clusters and port conflict
+
+- First observed: 2026-11-11
+- Evidence: the helper selects `/opt/homebrew/var/postgresql@16` because `base/16388` exists; `pg_controldata` reports that cluster shut down. PID 45574 on port 5433 belongs to `/Users/ayushpatel/Desktop/Adbms/postgres-debug-data` and accepts a connection. Starting the candidate cluster on 5433 failed because the port is already in use.
+- Impact: the candidate cluster must be inspected on a different port. It may contain JOB data, but this is not yet confirmed.
+- Current handling: Preserve the active process and add `PGPORT` override; use port 5434 for candidate inspection.

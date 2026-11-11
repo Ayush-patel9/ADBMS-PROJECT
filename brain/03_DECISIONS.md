@@ -27,3 +27,10 @@
 - Date: 2026-11-10
 - Decision: Do not report costs, runtimes, row-estimate alignment, or pruning counts until produced by the benchmark data and stored under `data/`.
 - Why: Required by `agent.md` and the target database is not loaded.
+
+## D-005 — Use a separate port for the candidate JOB cluster
+
+- Date: 2026-11-11
+- Decision: Preserve the active sample database on port 5433 and run the separate Homebrew cluster on port 5434 when inspecting it.
+- Why: The active process on 5433 belongs to `postgres-debug-data`; the helper's candidate JOB cluster is `/opt/homebrew/var/postgresql@16`. Starting both on the configured default would fail with address-in-use. No existing process will be terminated.
+- Implementation: Add `PGPORT` override to `pg-debug-setup.sh`; default remains 5433.
