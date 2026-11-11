@@ -1,0 +1,37 @@
+query,node_type,relation,alias,estimated_rows,actual_rows,loops,startup_cost,total_cost,parent_node,q_error
+1a,Aggregate,,,1,1,1,19537.1,19537.11,,1.0
+1a,Gather,,,2,3,1,19536.87,19537.08,Aggregate,1.5
+1a,Aggregate,,,1,1,3,18536.87,18536.88,Gather,1.0
+1a,Nested Loop,,,33,47,3,4.35,18536.62,Aggregate,1.4242424242424243
+1a,Hash Join,,,33,47,3,3.92,18517.14,Nested Loop,1.4242424242424243
+1a,Nested Loop,,,132,49,3,2.86,18515.36,Hash Join,2.693877551020408
+1a,Hash Join,,,5089,83,3,2.43,15286.6,Nested Loop,61.31325301204819
+1a,Seq Scan,movie_info_idx,mi_idx,575015,460012,3,0.0,13718.15,Hash Join,1.25
+1a,Hash,,,1,1,3,2.41,2.41,Hash Join,1.0
+1a,Seq Scan,info_type,it,1,1,3,0.0,2.41,Hash,1.0
+1a,Index Scan,movie_companies,mc,1,1,250,0.43,0.62,Nested Loop,1.0
+1a,Hash,,,1,1,3,1.05,1.05,Hash Join,1.0
+1a,Seq Scan,company_type,ct,1,1,3,0.0,1.05,Hash,1.0
+1a,Index Scan,title,t,1,1,142,0.43,0.58,Nested Loop,1.0
+2a,Aggregate,,,1,1,1,3929.74,3929.75,,1.0
+2a,Nested Loop,,,7,7834,1,8.11,3929.72,Aggregate,1119.142857142857
+2a,Nested Loop,,,7,7834,1,7.68,3926.22,Nested Loop,1119.142857142857
+2a,Nested Loop,,,177,148552,1,7.26,3847.28,Nested Loop,839.276836158192
+2a,Nested Loop,,,34,41840,1,6.83,3827.26,Nested Loop,1230.5882352941176
+2a,Seq Scan,keyword,k,1,1,1,0.0,2685.12,Nested Loop,1.0
+2a,Bitmap Heap Scan,movie_keyword,mk,309,41840,1,6.83,1139.05,Nested Loop,135.40453074433657
+2a,Bitmap Index Scan,,,309,41840,1,0.0,6.75,Bitmap Heap Scan,135.40453074433657
+2a,Index Scan,movie_companies,mc,5,4,41840,0.43,0.54,Nested Loop,1.25
+2a,Index Scan,company_name,cn,1,0,148552,0.42,0.45,Nested Loop,
+2a,Index Scan,title,t,1,1,7834,0.43,0.49,Nested Loop,1.0
+3a,Aggregate,,,1,1,1,74402.06,74402.07,,1.0
+3a,Gather,,,2,3,1,74401.85,74402.06,Aggregate,1.5
+3a,Aggregate,,,1,1,3,73401.85,73401.86,Gather,1.0
+3a,Nested Loop,,,2860,69,3,2702.93,73394.7,Aggregate,41.44927536231884
+3a,Nested Loop,,,7669,745,3,2702.49,60304.26,Nested Loop,10.293959731543625
+3a,Hash Join,,,19037,4317,3,2702.06,50979.98,Nested Loop,4.4097753069261065
+3a,Seq Scan,movie_keyword,mk,1884971,1507977,3,0.0,43329.71,Hash Join,1.249999834214978
+3a,Hash,,,1355,30,3,2685.12,2685.12,Hash Join,45.166666666666664
+3a,Seq Scan,keyword,k,1355,30,3,0.0,2685.12,Hash,45.166666666666664
+3a,Index Scan,title,t,1,0,12951,0.43,0.49,Nested Loop,
+3a,Index Scan,movie_info,mi,1,0,2235,0.43,1.69,Nested Loop,

@@ -9,7 +9,7 @@
 set -e
 
 # ── Paths ─────────────────────────────────────────────────
-ADBMS="$HOME/Desktop/Adbms"
+ADBMS="${ADBMS_ROOT:-$HOME/Desktop/Adbms}"
 PG_SRC="$ADBMS/postgres-src"
 PG_INSTALL="$ADBMS/postgres-debug-install"
 # Use Homebrew cluster if it contains the JOB benchmark (OID 16388), otherwise fallback
@@ -18,7 +18,9 @@ if [ -d "/opt/homebrew/var/postgresql@16/base/16388" ]; then
 else
   PG_DATA="$ADBMS/postgres-debug-data"
 fi
-PG_PORT=5433          # Use 5433
+PG_PORT="${PGPORT:-5433}"
+PG_USER="${PGUSER:-$USER}"
+PG_DB="${PGDATABASE:-postgres}"
 PG_BIN="$PG_INSTALL/bin"
 
 # ── Dep flags (Apple Silicon Homebrew paths) ──────────────
@@ -76,22 +78,12 @@ install)
 # ── START: launch debug postgres ─────────────────────────
 start)
   echo "==> Starting debug postgres on port $PG_PORT ..."
-  "$PG_BIN/postgres" -D "$PG_DATA" \
-    -c port=$PG_PORT \
-    -c log_min_messages=debug1 \
-    -c log_planner_stats=on \
-    -c log_executor_stats=on \
-    -c log_parser_stats=on \
-    -c debug_print_plan=on \
-    -c debug_print_parse=on \
-    -c debug_print_rewritten=on \
-    -c client_min_messages=notice \
-    -c logging_collector=off &
-
-  PG_PID=$!
-  echo "Postgres PID: $PG_PID  (port $PG_PORT)"
-  echo "Attach VS Code debugger to PID $PG_PID"
-  echo "Or connect via:  psql -p $PG_PORT -d postgres"
+  "$PG_BIN/pg_ctl" -D "$PG_DATA" \
+    -o "-p $PG_PORT -c log_min_messages=debug1 -c log_planner_stats=on -c log_executor_stats=on -c log_parser_stats=on -c debug_print_plan=on -c debug_print_parse=on -c debug_print_rewritten=on -c client_min_messages=notice -c logging_collector=off" \
+    -l "$PG_DATA/server.log" start
+  "$PG_BIN/pg_ctl" -D "$PG_DATA" status
+  echo "Attach VS Code debugger to the postmaster PID shown above."
+  echo "Or connect via:  $PG_BIN/psql -h localhost -p $PG_PORT -U $PG_USER -d $PG_DB"
   ;;
 
 # ── STOP ─────────────────────────────────────────────────
@@ -101,14 +93,16 @@ stop)
 
 # ── CONNECT ──────────────────────────────────────────────
 connect)
-  DB_NAME="${2:-job}"
+  DB_NAME="${2:-$PG_DB}"
   echo "==> Connecting to database '$DB_NAME' on port $PG_PORT..."
-  "$PG_BIN/psql" -p "$PG_PORT" -d "$DB_NAME"
+  "$PG_BIN/psql" -h localhost -p "$PG_PORT" -U "$PG_USER" -d "$DB_NAME"
   ;;
 
 # ── STATUS ───────────────────────────────────────────────
 status)
-  "$PG_BIN/pg_ctl" -D "$PG_DATA" status
+  if ! "$PG_BIN/pg_ctl" -D "$PG_DATA" status; then
+    echo "PostgreSQL is not running for data directory $PG_DATA"
+  fi
   echo ""
   echo "Debug binary:   $PG_BIN/postgres"
   echo "Data dir:       $PG_DATA"
@@ -127,4 +121,3 @@ status)
   echo "  status   — show process + version info"
   ;;
 esac
-
