@@ -80,6 +80,26 @@ mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args=3a
 
 The chosen planner mode is **Volcano bottom-up** (`setTopDownOpt(false)`). It emits the requested memo registration, rule, discard, and chosen events while expanding the logical memo, and the `JOIN_TO_MULTI_JOIN` + `MULTI_JOIN_OPTIMIZE` rules enable join reorder before enumerable physical implementation. The generated memo dump and chosen tree, including estimated rows per node, are in `data/plans/calcite_<query>.txt`.
 
+An optional top-down run uses the runner's `topdown` argument and writes separate `_topdown` artifacts:
+
+```sh
+mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args='1a topdown'
+mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args='2a topdown'
+mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args='3a topdown'
+```
+
+`PgEstimateMetadataProvider` attempts PG row-count injection, but its handler was not consulted in the current Volcano runs; do not call those outputs aligned. See `docs/calcite_stats.md` and P-010. The listener now records duplicate production and memo snapshot counters; `relDiscarded` is retained as `not_pruned` because Calcite does not expose the cause. Top-down logs showed no known `cost_bound` events.
+
+## Analysis and dashboard
+
+```sh
+python3 analysis/summarize.py
+python3 analysis/estimates_alignment.py
+streamlit run ui/app.py
+```
+
+The UI reads plans, query SQL, logs, and result CSV files under `data/` only. Four tabs show plans, pruning counters, estimate alignment, and filtered raw logs. `analysis/summarize.py` also writes per-query notes in `data/results/pruning_findings.md`.
+
 Alignment is generated only from the PG and Calcite JSONL files:
 
 ```sh
