@@ -235,6 +235,8 @@ def build_rule_counts(records: list[dict]) -> list[dict]:
 
 
 def build_query(query: str) -> dict:
+    sql_path = ROOT / "queries" / "job" / f"{query}.sql"
+    sql = sql_path.read_text().strip() if sql_path.exists() else None
     pg_events = read_jsonl(DATA / "logs" / f"pg_{query}.jsonl")
     pg_header = next((x for x in pg_events if x.get("op") == "RunHeader"), {})
     pg_plan_file = DATA / "plans" / f"pg_{query}.json"
@@ -284,7 +286,7 @@ def build_query(query: str) -> dict:
         timeline.append(item)
     timeline.sort(key=lambda x: (x.get("seq", 0), x.get("planner_mode", "")))
     return {
-        "meta": {"query": query, "sql": None, "settings": (pg_header.get("extra") or {}), "calcite_modes": ["bottomup", "topdown"]},
+        "meta": {"query": query, "sql": sql, "settings": (pg_header.get("extra") or {}), "calcite_modes": ["bottomup", "topdown"]},
         "pg_dp": build_pg_dp(pg_events), "pg_plan": pg_plan,
         "calcite_memo": {mode: value["memo"] for mode, value in modes.items()},
         "calcite_plan": {mode: value["plan"] for mode, value in modes.items()},

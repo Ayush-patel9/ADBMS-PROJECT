@@ -1,6 +1,14 @@
 # Current state
 
-Updated: 2026-11-15
+Updated: 2026-11-16
+
+## Current review status — 2026-11-16
+
+- Branch `phase1-ui` is already active and tracks `origin/phase1-ui`.
+- Complete review is in progress. Phase A audit/fixes are implemented and verified; Phases B–E remain.
+- Phase A outputs: all nine JSONL validators passed; analysis and UI data regenerated; log/plan hashes are unchanged; Maven compile passed; CSS formatter preserved its non-whitespace tokens.
+- Next: commit Phase A, then improve the explanatory UI, analysis artifacts, and report.
+
 
 ## Step 1 — Recon (complete)
 
@@ -71,8 +79,8 @@ Updated: 2026-11-15
 
 ## Next three actions
 
-1. Review the UI/screenshots in `report/figs/` and `report/optimizer_studio_offline.html`.
-2. Commit the completed UI implementation and updated brain/report guidance on `phase1-ui`.
-3. Phase 2 remains larger JOB queries and pg_lab plan forcing.
+1. Commit the completed Phase A audit and data fixes.
+2. Complete Phase B UI improvements and refresh the offline bundle/screenshots.
+3. Complete Phase C/D analysis/report and Phase E end-to-end verification.
 
 See [[06_PROBLEMS]] and [[05_RUNBOOK]] before attempting database operations. See [[04_EXPERIMENTS]] for command outputs.

@@ -67,3 +67,11 @@
 - Evidence: Browser screenshot visibly captured the running Streamlit page, but `screencapture -x report/figs/phase1-dashboard.png` returned `could not create image from display`; `report/figs/` is empty.
 - Impact: UI verification is complete, requested saved PNG is absent.
 - Current handling: Dashboard itself was verified in the browser; repeat screenshot capture on a host exposing a display capture device.
+
+## 2026-11-16 — Requested redundant branch checkout was denied by workspace Git lock
+
+The review prompt asked to create/check out `phase1-ui` from `origin/phase1-ui`. The checkout was already active and tracked that upstream (`e9c4470`). A redundant `git checkout phase1-ui` attempted to create `.git/index.lock` and the workspace returned `Operation not permitted`. No branch change was needed; work continued on the already-correct branch. This does not affect the existing remote branch or the project files.
+
+## 2026-11-16 — Exact SQL absent from optimizer logs
+
+SQL text is not emitted in the immutable optimizer traces/plans. Review instruction A1 explicitly requests SQL from canonical `queries/job/*.sql`; D-016 records the builder exception. The presentation app itself consumes prepared JSON only.

@@ -60,15 +60,28 @@ def main():
         ca_est={k:statistics.median(v) for k,v in ca_values.items()}
         for kind,s in sorted(pg_est):
             p=pg_est[(kind,s)]; c=ca_est.get((kind,s)); diff=abs(p-c)/abs(p)*100 if c is not None and p else None
-            why = ("No matching Calcite relation set appears in this query's log." if c is None else
+            why = ("PG logged this relation set, but no matching Calcite row-estimate event with the same alias set and node category was found. Calcite's rule-driven search may have explored different combinations; absence of a match does not prove the set was never represented." if c is None else
                    "Matched Calcite estimate differs by more than 10%; inspect the alias-set mapping and injected metadata result." if diff is not None and diff>10 else
                    "")
             rows.append(dict(query=q,alias_set=s,node=kind,pg_estimated_rows=p,calcite_estimated_rows=c,
                              percent_difference=diff,over_10_percent="unknown" if diff is None else "yes" if diff>10 else "no",
-                             reason=why))
+                             reason=why, explanation=why))
     out=ROOT/"data/results/estimates_alignment.csv"; out.parent.mkdir(exist_ok=True,parents=True)
     with out.open("w",newline="") as f:
         w=csv.DictWriter(f,fieldnames=list(rows[0]),lineterminator="\n");w.writeheader();w.writerows(rows)
-    print(f"wrote {out} ({len(rows)} scan/filter/join-set comparisons from JSONL only)")
+    print(f"wrote {out} ({len(rows)} scan/filter/join-set comparisons from JSONL and EXPLAIN)")
+    matched = [r for r in rows if r["calcite_estimated_rows"] is not None]
+    unknown = [r for r in rows if r["calcite_estimated_rows"] is None]
+    within = [r for r in matched if r["percent_difference"] is not None and r["percent_difference"] <= 10]
+    lines = ["# Estimate alignment summary", "",
+             f"The output contains {len(rows)} PostgreSQL scan/filter/join-set estimates: {len(matched)} have a Calcite row estimate for the same query, alias set, and node category; {len(unknown)} are unmatched. Of matched rows, {len(within)} are within 10%.", "",
+             "Unmatched means the Calcite trace has no matching logged estimate. It does not establish that the optimizer never represented the set. See the per-row explanation column.", "",
+             "| Query | Matched | Within 10% | Unknown |", "|---|---:|---:|---:|"]
+    for q in QUERIES:
+        qr = [r for r in rows if r["query"] == q]
+        qm = [r for r in qr if r["calcite_estimated_rows"] is not None]
+        qw = [r for r in qm if r["percent_difference"] is not None and r["percent_difference"] <= 10]
+        lines.append(f"| {q} | {len(qm)} | {len(qw)} | {len(qr)-len(qm)} |")
+    (ROOT / "data/results/alignment_summary.md").write_text("\n".join(lines) + "\n")
 
 if __name__=="__main__": main()

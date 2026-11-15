@@ -85,3 +85,17 @@
 - Result: `estimates_alignment.csv` contains 58 pairs: 30 matched and within 10%, 28 unmatched PG join sets unknown. No matched pair exceeds 10%. All nine PG/Calcite JSONL traces validate.
 - Current chosen joins and pruning counts: see `data/results/join_order_comparison.csv`, `pruning_summary.csv`, and `calcite_topdown_summary.csv`. Calcite chosen orders differ from PG on all three queries; the pre-alignment Calcite orders are retained in `join_order_pre_alignment.csv`.
 - UI check: clean `streamlit run ui/app.py` succeeded after activating `.venv` and installing `requirements.txt`; on the first interactive launch, leaving Streamlit's optional email prompt blank starts the server. Host display capture is unavailable, so screenshot steps are in `report/SCREENSHOT_GUIDE.md` and no image is claimed as saved.
+
+## 2026-11-16 — Audit Phase A: analysis and artifact integrity
+
+- **Hypothesis:** The existing optimizer traces validate and remain unchanged while generated analysis adds explanatory findings and unknown-estimate context.
+- **Setup:** On `phase1-ui`, saved SHA-256 hashes for the nine JSONL traces and nine plan artifacts, ran all nine `analysis/validate_log.py` invocations, then `analysis/summarize.py`, `analysis/estimates_alignment.py`, and `analysis/build_viz_data.py` in order.
+- **Result:** Validators passed with PG record counts 3,852 / 3,883 / 1,832; Calcite bottom-up 6,809 / 2,173 / 4,964; Calcite top-down 6,738 / 3,712 / 4,235. Summary wrote five CSVs and a detailed findings report. Alignment wrote 58 comparisons and `alignment_summary.md`: 30 matched, all 30 within 10%, and 28 unmatched. UI data rebuilt for all three queries with SQL populated from `queries/job/*.sql`. All saved log/plan hashes verified unchanged.
+- **Interpretation:** Unknown alignment rows mean no exact alias-set/node-category row was found in the Calcite event trace; they do not prove the optimizer never represented the set. PG and Calcite pruning ratios retain different definitions.
+
+## 2026-11-16 — Java experiment cleanup and CSS formatting
+
+- **Hypothesis:** Five exploratory Java entry points are not needed by the maintained runner and can be removed without breaking compilation; CSS can be formatted without visual rule changes.
+- **Setup:** Searched Maven and Java references; removed `Best.java`, `Main.java`, `NoHep.java`, `NoHepNoJdbc.java`, and `Test.java`; ran `mvn -q compile`. Formatted `ui/viz/style.css` and compared a whitespace/comment-insensitive token stream to the committed source.
+- **Result:** Maven compilation completed successfully. CSS token-preserving comparison returned `True`.
+- **Interpretation:** Main workload code is `JobCalciteRunner`; unreferenced samples were legacy experiments. CSS declarations/selectors remain unchanged.

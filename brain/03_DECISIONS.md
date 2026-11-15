@@ -102,3 +102,10 @@
 - Decision: Build the frontend from per-query prepared JSON, vendor D3 and html2canvas, and provide a single-file offline HTML export alongside Streamlit.
 - Why: The live UI should read only prepared artifacts under `ui/data/`, work without a CDN, and be easy to present or share offline.
 - Presentation limits: DP transitions and individual Calcite RelSubset membership are labeled not logged if absent from source traces. PG and Calcite costs and retained counts remain engine-native.
+
+## D-016 — Include SQL in prepared UI data from canonical query files
+
+- Date: 2026-11-16
+- Decision: `analysis/build_viz_data.py` reads `queries/job/<query>.sql` to populate `meta.sql`; the browser and Streamlit UI still read only prepared `ui/data/*.json`.
+- Why: The presentation audit explicitly requires displaying SQL, and SQL is not embedded in the optimizer log or plan artifacts. The canonical workload files are the source of truth for query text.
+- Boundary: This is a data-builder input exception; no live database access is added to the UI.

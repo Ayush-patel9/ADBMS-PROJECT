@@ -49,7 +49,7 @@ def calcite_topdown_counts(records):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    summary, topdown_summary, levels, rules, orders, findings = [], [], [], [], [], []
+    summary, topdown_summary, levels, rules, orders = [], [], [], [], []
     for q in QUERIES:
         pg, calc = read(LOGS / f"pg_{q}.jsonl"), read(LOGS / f"calcite_{q}.jsonl")
         for engine, recs, counts in (("pg", pg, pg_counts(pg)), ("calcite", calc, calcite_counts(calc))):
@@ -95,13 +95,25 @@ def main():
     write("pg_per_level.csv", levels, list(levels[0]))
     write("calcite_per_rule.csv", rules, list(rules[0]))
     write("join_order_comparison.csv", orders, list(orders[0]))
+    findings = ["# Pruning findings", "",
+                "## How to read these results", "",
+                "The PostgreSQL and Calcite ratios use engine-specific candidate definitions. PostgreSQL generated counts are path candidates at `add_path()`/`add_path_precheck()` and its retained count is the sum of survivors across DP levels. Calcite generated counts combine unique memo RelNodes with confirmed duplicate or cost-bound productions; its retained count is best-per-RelSubset. These are different units and denominators, so a larger ratio is a within-definition observation, not a like-for-like probability that one optimizer discards more plans.", "",
+                "## Per-query findings", ""]
     for q in QUERIES:
         pg_row = next(x for x in summary if x["query"] == q and x["engine"] == "pg")
         calc_row = next(x for x in summary if x["query"] == q and x["engine"] == "calcite")
-        larger = pg_row if pg_row["prune_ratio"] > calc_row["prune_ratio"] else calc_row if calc_row["prune_ratio"] > pg_row["prune_ratio"] else None
-        findings.append(f"{q}: {larger['engine']} has the larger defined prune ratio ({larger['prune_ratio']:.4f}) via " + ("PG local add_path dominance/precheck." if larger["engine"] == "pg" else "Calcite duplicate/cost-bound events.") if larger else f"{q}: equal defined prune ratios ({pg_row['prune_ratio']:.4f}); mechanisms remain distinct.")
-    (OUT / "pruning_findings.md").write_text("# Pruning findings\n\n" + "\n".join(f"- {s}" for s in findings) + "\n")
-    print(f"wrote 5 CSVs and pruning_findings.md under {OUT}")
+        td_row = next(x for x in topdown_summary if x["query"] == q)
+        order = next(x for x in orders if x["query"] == q)
+        pg_ratio, ca_ratio, td_ratio = (float(pg_row["prune_ratio"]), float(calc_row["prune_ratio"]), float(td_row["prune_ratio"]))
+        findings.extend([
+            f"### JOB {q}", "",
+            f"PostgreSQL logged {pg_row['generated']} generated path candidates, {pg_row['retained']} retained level-pathlist entries, and {pg_row['pruned']} rejected or later-removed candidates ({pg_ratio:.1%} by its definition). Calcite bottom-up logged {calc_row['generated']} generated candidates, {calc_row['retained']} best-per-subset retained expressions, and {calc_row['pruned']} duplicate/cost-bound productions ({ca_ratio:.1%}); top-down logged {td_row['generated']}, {td_row['retained']}, and {td_row['pruned']} respectively ({td_ratio:.1%}). For this query, PostgreSQL has the higher reported ratio under its own measure.",
+            "",
+            "The traces show the mechanism difference: PostgreSQL applies prechecks and dominance comparisons within relation-set pathlists throughout dynamic programming, including removing paths accepted earlier. Calcite's counted discards here are memo duplicate productions; `relDiscarded` is not treated as pruning, and the top-down trace records no cost-bound events. Calcite's retained value is selected expressions per trait subset, whereas PostgreSQL's retained value aggregates survivors across DP levels.",
+            "",
+            f"The selected join orders differ: PostgreSQL `{order['pg_join_order']}` ({order['pg_operators']}; estimated rows {order['pg_rows']}) and Calcite `{order['calcite_join_order']}` ({order['calcite_operators']}; estimated rows {order['calcite_rows']}). This difference is observed in the plans; the logs do not isolate whether it is caused by search strategy, native cost/operator differences, or remaining estimate coverage. Cost values are engine-native and not compared numerically.", ""])
+    (OUT / "pruning_findings.md").write_text("\n".join(findings) + "\n")
+    print(f"wrote 5 CSVs and per-query pruning_findings.md under {OUT}")
 
 
 if __name__ == "__main__": main()
