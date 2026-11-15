@@ -116,3 +116,10 @@
 - Decision: The DP lattice may show candidate relation-set splits inferred from disjoint alias sets, but every such edge must use a dashed visual and be labeled inferred. Replay positions across engines are normalized within each trace and must not be described as synchronized time.
 - Why: The raw PG event schema does not record left/right relation-set IDs and the two log streams have independent sequence numbers.
 - Consequence: The UI supports an explanatory search-space walkthrough while preserving the distinction between recorded events and derived display structure.
+
+## D-018 — Describe selected join differences without causal claims
+
+- Date: 2026-11-16
+- Decision: The plan comparison groups join nodes by alias-set size and reports the smallest join set as the first visible construction point; same-size joins are not assigned a temporal order. It reports differences without attributing them to a single optimizer mechanism.
+- Why: Chosen plan trees show the outcome, but do not isolate effects from cost models, search strategy, operator alternatives, or estimate coverage.
+- Consequence: Phase C analysis and the paper should treat join-order divergence as an observation and reserve causal claims for controlled plan forcing.

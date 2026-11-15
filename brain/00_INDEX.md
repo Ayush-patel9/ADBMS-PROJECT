@@ -16,6 +16,7 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 - [analysis/validate_log.py](../analysis/validate_log.py) — JSONL validator
 - [analysis/build_viz_data.py](../analysis/build_viz_data.py) — build per-query interactive visualization data JSON
 - [analysis/compare_join_orders.py](../analysis/compare_join_orders.py) — structured selected-plan comparison by relation set
+- [data/results/join_order_analysis.md](../data/results/join_order_analysis.md) — per-query selected-plan join-step comparison
 - [analysis/export_static.py](../analysis/export_static.py) — make a single-file offline presentation bundle
 - [analysis/capture_ui_screenshots.py](../analysis/capture_ui_screenshots.py) — headless capture of all eight UI views
 - [report/SCREENSHOT_GUIDE.md](../report/SCREENSHOT_GUIDE.md) — launch and presentation guide

@@ -5,11 +5,12 @@ Updated: 2026-11-16
 ## Current review status — 2026-11-16
 
 - Branch `phase1-ui` is already active and tracks `origin/phase1-ui`.
-- Complete review is in progress on `phase1-ui`. Phase A is committed as `d99856a`; Phase B UI and screenshot-guide changes are implemented and ready to commit. Phases C–E remain.
+- Complete review is in progress on `phase1-ui`. Phase A is committed as `d99856a`; Phase B is committed as `4e51c97`; Phase C analysis is generated and ready to commit. Phases D/E remain.
 - Phase A outputs: all nine JSONL validators passed; analysis and UI data regenerated; log/plan hashes are unchanged; Maven compile passed; CSS formatting preserved its non-whitespace tokens.
 - Phase B: built the eight-view dashboard and offline bundle, populated SQL from canonical query files, included per-query evidence inventory, clarified unmatched estimate explanations, and visually inspected the How It Works / Plans / Replay / Estimates views. Current screenshot artifacts are in `report/figs/`.
 - Phase B re-capture limitation: `analysis/capture_ui_screenshots.py` could not be rerun in the current Python environment because Playwright is not installed and PyPI DNS/network access is unavailable. The existing eight screenshots are present from the prior capture; the offline page was rendered and visually checked through the browser. The guide now gives exact regeneration commands.
-- Next: commit Phase B, complete the selected-plan comparison, write `report/REPORT.md`, then run Phase E end-to-end checks.
+- Phase C: `analysis/compare_join_orders.py` parses all six selected plans into `data/results/join_order_analysis.md`. All three query rows in `join_order_comparison.csv` show different chosen join orders; the first smallest alias sets also differ. No causal claim is made. `summarize.py` and `estimates_alignment.py` were rerun; all 58 estimate rows and per-query findings regenerated.
+- Next: commit Phase C, write `report/REPORT.md`, then run Phase E end-to-end checks.
 
 
 ## Step 1 — Recon (complete)
@@ -81,8 +82,8 @@ Updated: 2026-11-16
 
 ## Next three actions
 
-1. Commit Phase B UI work.
-2. Complete Phase C join-order analysis and Phase D academic report.
+1. Commit Phase C join-order analysis.
+2. Write and commit the academic report.
 3. Run Phase E verification and update this notebook.
 
 See [[06_PROBLEMS]] and [[05_RUNBOOK]] before attempting database operations. See [[04_EXPERIMENTS]] for command outputs.

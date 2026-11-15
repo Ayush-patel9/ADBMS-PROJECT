@@ -15,3 +15,7 @@ The chosen Calcite join order changed after injection for all selected queries a
 `ui/app.py` is the six-tab Streamlit interface; the presentation deliverable is the eight-view standalone bundle at `report/optimizer_studio_offline.html`. Eight offline view screenshots are present in `report/figs/`. The current environment could not rerun the Playwright capture helper because the package is unavailable and PyPI DNS resolution failed; `report/SCREENSHOT_GUIDE.md` gives the PNG-button workflow and automated regeneration steps.
 
 The presentation review added SQL from canonical query files, a data-driven optimizer walkthrough, plan/memo/replay details, and explicit limits around inferred DP edges and unknown alignment. `analysis/compare_join_orders.py` provides the pairwise chosen-plan evidence for the Phase C written comparison.
+
+## Phase C selected-plan findings
+
+`data/results/join_order_comparison.csv` reports `same_join_order=False` for 1a, 2a, and 3a. The first smallest alias-set joins also differ: PG `{it, mi_idx}` vs Calcite `{ct, it}` (1a); `{k, mk}` vs `{cn, k}` (2a); `{k, mk}` vs `{mi, t}` (3a), as detailed in `data/results/join_order_analysis.md`. These are observations from chosen plans. They do not show which optimizer mechanism caused the differences. Exact per-step plan costs in the detailed comparison are native to each engine and are not compared across systems.

@@ -99,3 +99,10 @@
 - **Setup:** Searched Maven and Java references; removed `Best.java`, `Main.java`, `NoHep.java`, `NoHepNoJdbc.java`, and `Test.java`; ran `mvn -q compile`. Formatted `ui/viz/style.css` and compared a whitespace/comment-insensitive token stream to the committed source.
 - **Result:** Maven compilation completed successfully. CSS token-preserving comparison returned `True`.
 - **Interpretation:** Main workload code is `JobCalciteRunner`; unreferenced samples were legacy experiments. CSS declarations/selectors remain unchanged.
+
+## 2026-11-16 — Phase C chosen-plan and result summaries
+
+- **Hypothesis:** The six selected-plan artifacts can be paired by alias sets to describe where each optimizer first combines relations without inventing chronological order for independent joins.
+- **Setup:** Ran `analysis/compare_join_orders.py`, `analysis/summarize.py`, and `analysis/estimates_alignment.py`; reviewed the resulting Markdown/CSVs.
+- **Result:** Chosen join-order comparison has `same_join_order=False` for 1a, 2a, and 3a. Smallest selected join sets differ for each query. Alignment retains 58 rows: 30 matching (all within 10%) and 28 unknown.
+- **Interpretation:** The plans establish selected-order divergence but do not isolate causes among search strategy, operators, costs, and remaining estimate coverage. The written findings make this limitation explicit. Cross-engine cost estimates are not numerically compared.
