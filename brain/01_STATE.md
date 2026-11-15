@@ -45,7 +45,7 @@ Updated: 2026-11-15
 
 ## Step 6 — UI (presentation overhaul complete on phase1-ui)
 
-- The previous dashboard and prepared-data pipeline are retained on `phase1-ui`, created from `phase1-logging`. The visualization data preparation commit is `be2436d`. SQL text is absent from the permitted input artifacts and is therefore labeled not logged in the UI.
+- The previous dashboard and prepared-data pipeline are retained on `phase1-ui`, created from `phase1-logging`. Preparation is committed as `be2436d`; the completed UI is `2680be2`. SQL text is absent from the permitted input artifacts and is therefore labeled not logged in the UI.
 - `analysis/build_viz_data.py` writes `ui/data/{1a,2a,3a}.json` with settings, PG DP candidate groups, PG plan tree, Calcite memo/plan for both modes, rules, event timeline, alignment, and summary data. The Streamlit and D3 frontends read only these prepared JSON files.
 - Generated PG totals reconcile with `data/results/pruning_summary.csv`: 1a = 1,112 / 63 / 1,049; 2a = 1,154 / 61 / 1,093; 3a = 548 / 37 / 511 (generated / retained / pruned).
 - The presentation UI has seven views: Overview, PostgreSQL DP lattice, Plan trees, Calcite memo, Replay, Compare, and Estimates. D3 v7.9.2 and html2canvas are vendored. `report/optimizer_studio_offline.html` is a standalone bundle with all three queries.
