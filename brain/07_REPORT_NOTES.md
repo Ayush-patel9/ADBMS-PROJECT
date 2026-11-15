@@ -1,29 +1,67 @@
 # Report notes
 
-## Draft: PostgreSQL baseline results
+## Current report status
 
-Step 1 recon on 2026-11-15 verified the JOB database connection and reran query 1a successfully. The JOB cluster is separate from the sample cluster. Existing `data/stats/` and PostgreSQL plan summaries cover 1a/2a/3a; Calcite artifacts currently cover only 1a, and the Calcite event log does not use the requested shared schema. No optimizer-pruning conclusions are supported yet.
+Steps 2 and 3 are complete. Step 4 produced shared-schema Calcite logs, plans/memo dumps, and a JSONL-only estimate alignment artifact. Calcite base row counts align with PG `reltuples`; per-column selectivity remains heuristic and must be disclosed. Step 5 analysis and the Streamlit UI remain pending.
 
-The repository contains a PostgreSQL 16.15 debug build and an Apache Calcite 1.38.0 Maven project. The original debug cluster on port 5433 contains five unrelated sample relations. A separate pre-existing cluster at `/opt/homebrew/var/postgresql@16` contains the IMDb JOB database and runs on port 5434 to avoid disturbing the sample cluster. After analyzing its 21 public relations, PostgreSQL plans were captured for queries 1a, 2a, and 3a with GEQO disabled.
+The original PostgreSQL cluster on port 5433 contains unrelated sample relations. The JOB cluster at `/opt/homebrew/var/postgresql@16` is run separately on port 5434. Pre-existing nested PostgreSQL tooling changes are preserved in `pg/existing_changes.patch`.
 
-## Results table (fill only from captured data)
+## Steps 2–4 results (2026-11-15)
 
-| Query | PG estimated cost | PG runtime | Calcite cost | PG generated / retained | Calcite generated / retained | Status |
-|---|---:|---:|---:|---:|---:|---|
-| 1a | 19,537.11 | 113.97 ms | pending | pending | pending | PG baseline refreshed during Step 1 |
-| 2a | 3,929.75 | 2,376.607 ms | pending | pending | pending | PG baseline captured |
-| 3a | 74,402.07 | 1,181.914 ms | pending | pending | pending | PG baseline captured |
+The 14-field schema is frozen in `docs/log_schema.md`. PG logs, Calcite logs, and the log-only row alignment CSV are validated. PG server settings for all 3 runs: `pg_prune_log=on`, `geqo=off`, `join_collapse_limit=20`, `from_collapse_limit=20`.
 
-Plan outputs and node-level estimated/actual rows are in `data/plans/` and `data/results/`. For query 1a, an internal join estimated 5,089 rows vs 83 actual rows (q-error about 61.31). For query 2a, a nested-loop node estimated 7 rows vs 7,834 actual rows (q-error about 1,119.14). For query 3a, the `keyword` scan estimated 1,355 rows vs 30 actual rows (q-error about 45.17). The q-error convention is per-loop node rows, with zero-actual cases left blank; see `analysis/summarize_plans.py`.
+### PostgreSQL DP levels
 
-## Current limitations
+Retained means accepted paths replayed by ID with later removals subtracted. Pruned includes precheck rejects, add_path rejects, and previously retained paths later removed.
 
-- Calcite's JDBC model points at JOB, but the base table scan estimates remain Calcite defaults rather than imported PG stats.
-- The existing Calcite 1a JSONL is a preliminary listener trace with `ts`; it is not compliant with the requested shared `seq` schema.
-- No PostgreSQL JSONL pruning instrumentation or shared-schema log outputs exist.
-- No shared schema document, file-driven summarizer, or Streamlit UI exists.
-- PostgreSQL and Calcite event definitions differ; future comparisons must preserve the operational definitions in [[08_GLOSSARY]].
-- The JOB cluster may be inactive between work sessions; start it only on port 5434 so it does not conflict with the sample cluster on 5433.
+| Query | Level | Generated | Retained | Pruned |
+|---|---:|---:|---:|---:|
+| 1a | 1 | 40 | 25 | 15 |
+| 1a | 2 | 206 | 21 | 185 |
+| 1a | 3 | 423 | 14 | 409 |
+| 1a | 4 | 326 | 6 | 320 |
+| 1a | 5 | 117 | 4 | 113 |
+| 2a | 1 | 42 | 22 | 20 |
+| 2a | 2 | 166 | 18 | 148 |
+| 2a | 3 | 369 | 20 | 349 |
+| 2a | 4 | 436 | 7 | 429 |
+| 2a | 5 | 141 | 4 | 137 |
+| 3a | 1 | 32 | 19 | 13 |
+| 3a | 2 | 145 | 15 | 130 |
+| 3a | 3 | 260 | 6 | 254 |
+| 3a | 4 | 111 | 4 | 107 |
+
+Each final join pathlist snapshot contains one path; its join order matches the join subtree in the EXPLAIN plan. The level-5 retained figure also includes upper-relation candidates logged by `add_path()` (such as aggregate/gather paths), so the snapshot is the direct final-join-path check.
+
+### Calcite counts
+
+Calcite's generated count is `relEquivalenceFound`; retained is `relChosen`; pruned is `relDiscarded` (zero in these runs). Attempts/productions are separate `rule_fired` phases.
+
+| Query | Generated | Retained/chosen | Pruned/discarded | Rule attempted | Rule produced |
+|---|---:|---:|---:|---:|---:|
+| 1a | 1,274 | 20 | 0 | 1,682 | 1,502 |
+| 2a | 662 | 22 | 0 | 608 | 470 |
+| 3a | 1,531 | 17 | 0 | 2,113 | 1,834 |
+
+### Estimates
+
+`data/results/estimates_alignment.csv` contains 22 rows and is generated from JSONL files only. All 14 base scan estimates align exactly. The seven filtered pairs over 10% are:
+
+| Query | Alias | PG rows | Calcite rows | Difference |
+|---|---|---:|---:|---:|
+| 1a | it | 1 | 16.95 | 1,595% |
+| 1a | mc | 13,010 | 163,070.5625 | 1,153.4248% |
+| 2a | cn | 9,768 | 35,249.55 | 260.8676% |
+| 2a | k | 1 | 20,125.5 | 2,012,450% |
+| 3a | k | 1,355 | 33,542.5 | 2,375.4613% |
+| 3a | mi | 137,538 | 3,712,669.25 | 2,599.3771% |
+| 3a | t | 1,018,704 | 1,264,382 | 24.1167% |
+
+The reason is visible in the implementation: Calcite row counts use PG reltuples, while current filter estimates use Calcite defaults. The wrapper loads column statistics, but it does not implement PostgreSQL `eqsel`, `eqjoinsel`, MCV, or histogram selectivity. This is the outstanding Step 4 limitation; read `docs/calcite_stats.md` before interpreting filtered rows.
+
+### Step 5 handoff
+
+`analysis/summarize.py` should read only `data/logs/*.jsonl`, use path-ID replay for PostgreSQL retained counts, count Calcite `chosen` as retained, and group Calcite `rule_fired` by rule/phase. It should compare chosen join orders/operators/cost/rows from the logs and use `data/results/estimates_alignment.csv` only as a checked artifact regenerated from those logs. The event units differ by engine; display each definition. Step 5 and the Streamlit UI were not started in this task.
 
 ## References
 

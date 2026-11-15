@@ -44,17 +44,32 @@
 ## D-007 — Treat `agent.md` as the repository plan until clarified
 
 - Date: 2026-11-15
-- Decision: Since `AGENT_PLAN.md` is absent and `agent.md` contains the full plan, use `agent.md` for existing repo rules without renaming or replacing files.
-- Why: This allows Step 1 to proceed while preserving the repository contents.
+- Decision: Use `agent.md` as the source plan and keep `AGENT_PLAN.md` as a byte-identical copy, per the user's instruction.
+- Why: Both required filenames now exist without diverging instructions.
 
-## D-006 — Use the requested work branch
-
-- Date: 2026-11-15
-- Decision: Continue this task on `phase1-logging`, created from the current repository tip.
-- Why: The current task explicitly requires this branch. Existing generated data edits and the untracked screenshot were preserved during branch creation.
-
-## D-007 — Treat `agent.md` as the repository plan until clarified
+## D-008 — Freeze the user-provided JSONL schema
 
 - Date: 2026-11-15
-- Decision: Since `AGENT_PLAN.md` is absent and `agent.md` contains the full plan, use `agent.md` for existing repository rules while recording the filename mismatch.
-- Why: This allows Step 1 reconnaissance to proceed without renaming or inventing a plan file.
+- Decision: Use the 14 top-level fields and enumerations in `docs/log_schema.md`; do not add engine-specific top-level columns.
+- Why: The user requires one schema for both optimizers and will consume files downstream.
+- Nullability: `cost`, `startup_cost`, and `rows` are null only when an event has no corresponding value; zero is not used as a substitute.
+
+## D-009 — Run the PostgreSQL dynamic-programming search
+
+- Date: 2026-11-15
+- Decision: Set `geqo=off`, `join_collapse_limit=20`, and `from_collapse_limit=20` for each JOB query, and include those settings in a JSONL `RunHeader` event.
+- Why: The selected queries have 4–5 relations and must run through PostgreSQL's DP join search for comparable per-level events.
+
+## D-010 — Use Calcite Volcano bottom-up with MultiJoin reorder rules
+
+- Date: 2026-11-15
+- Decision: Set Volcano top-down optimization off and add `JOIN_TO_MULTI_JOIN` plus `MULTI_JOIN_OPTIMIZE`.
+- Why: These logical rules reorder the join before enumerable implementation; direct `JOIN_ASSOCIATE` failed by matching a physical enumerable join.
+
+## D-011 — Preserve Calcite statistics limits explicitly
+
+- Date: 2026-11-15
+- Decision: Supply PG `reltuples` to Calcite table statistics and load the per-column JSON into the schema wrapper, while recording that current selectivity estimation does not yet consume PG MCV/histogram values.
+- Why: `Statistic` accepts row counts and key/collation metadata, but not a PostgreSQL column-statistics payload. Do not describe this as eqsel/eqjoinsel parity.
+- Cost note: Calcite log `cost` stores `cpu + io`; rows/cpu/io components are preserved in `extra.calciteCost`, and `startup_cost` is null.
+

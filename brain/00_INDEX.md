@@ -12,11 +12,19 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 - [[06_PROBLEMS]] — blockers and known environment issues
 - [[07_REPORT_NOTES]] — report-ready narrative and result placeholders
 - [[08_GLOSSARY]] — terms and shared event definitions
+- [docs/log_schema.md](../docs/log_schema.md) — frozen JSONL event schema and engine-specific definitions
+- [analysis/validate_log.py](../analysis/validate_log.py) — JSONL validator
+- [analysis/run_pg_instrumented.py](../analysis/run_pg_instrumented.py) — run JOB queries and extract PostgreSQL JSONL events and EXPLAIN plans
+- [analysis/estimates_alignment.py](../analysis/estimates_alignment.py) — build row-estimate alignment from JSONL logs only
+- [pg/existing_changes.patch](../pg/existing_changes.patch) — preserved nested-source tooling edits
+- [pg/pruning_instrumentation.patch](../pg/pruning_instrumentation.patch) — PostgreSQL path and join-search instrumentation
+- [docs/calcite_stats.md](../docs/calcite_stats.md) — Calcite statistics loading and selectivity limits
 - [[sessions/2026-11-10_01]] — initial reconnaissance
 - [[sessions/2026-11-10_02]] — completion audit and reproducibility fixes
 - [[sessions/2026-11-11_01]] — candidate JOB cluster and port conflict investigation
 - [[sessions/2026-11-15_01]] — logging-task Step 1 reconnaissance
+- [[sessions/2026-11-15_02]] — logging-task Steps 2–4
 
 ## Data locations
 
-Present artifacts: `data/stats/` has PG stats and cost JSON; `data/plans/` has PG plans for 1a/2a/3a plus a Calcite 1a plan; `data/results/` has PG summaries; `data/logs/` has only a Calcite 1a log. There is no PG JSONL, shared schema doc, or `ui/app.py` yet. The Maven/Calcite project is at the repo root, Java sources are under `src/main/java/org/example/`, and PostgreSQL source is under `postgres-src/`.
+Present artifacts: `data/stats/` has PG stats and cost JSON; `data/plans/` has PG EXPLAIN JSON and Calcite chosen plans/memo dumps for 1a/2a/3a; `data/logs/` has validated PG and Calcite JSONL for all three. `data/results/estimates_alignment.csv` is generated from the logs only. Steps 2–4 are complete except PostgreSQL-equivalent per-column selectivity in Calcite (see [[06_PROBLEMS]]). Step 5 analysis and `ui/app.py` remain pending. The Maven/Calcite project is at the repo root, Java sources are under `src/main/java/org/example/`, and PostgreSQL source is under `postgres-src/`.

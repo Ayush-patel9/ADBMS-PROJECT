@@ -8,7 +8,7 @@ Description: PostgreSQL libpq library
 URL: https://www.postgresql.org/
 Version: 16.15
 Requires: 
-Requires.private: libssl, libcrypto
+Requires.private: 
 Cflags: -I${includedir}
 Libs: -L${libdir} -lpq
-Libs.private: -L/opt/homebrew/opt/icu4c/lib -L/opt/homebrew/opt/libxml2/lib -L/opt/homebrew/opt/openssl@3/lib -L/opt/homebrew/opt/readline/lib -L/opt/homebrew/opt/zlib/lib -lpgcommon -lpgport -lssl -lm
+Libs.private:  -lpgcommon -lpgport -lm

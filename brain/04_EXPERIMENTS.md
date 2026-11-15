@@ -48,3 +48,31 @@
 - Output: `SELECT version(), current_database(), current_user` returned PostgreSQL 16.15, `job`, `ayushpatel`; catalog query returned 21 public tables. `psql -f queries/job/1a.sql` returned one aggregate row: `(A Warner Bros.-First National Picture) (presents) | A Clockwork Orange | 1934`. `analysis/capture_pg_plans.py ... 1a` wrote `data/plans/pg_1a.json` with root `Aggregate`, cost `19537.11`, rows `1`, execution `113.97 ms`.
 - Inventory: PG plan/stat/result artifacts cover the three selected queries. Calcite plan and JSONL exist only for 1a. Existing Calcite events have `ts` and omit `seq`, `join_order`, `startup_cost`, and `dominated_by`; base `JdbcTableScan` nodes show 100-row estimates. No `docs/log_schema.md`, PG JSONL, `analysis/summarize.py`, or `ui/app.py` exists.
 - Interpretation: Step 1 is complete and the database blocker is resolved. The remaining work starts with the requested schema; existing Calcite logging and estimates need correction before comparison.
+
+## E-007 — Shared JSONL schema and validator
+
+- Hypothesis: A strict validator can enforce one stable record shape before engine logs feed analysis.
+- Setup: Copied `agent.md` to `AGENT_PLAN.md`; wrote `docs/log_schema.md` and `analysis/validate_log.py` with exact keys, scalar types, event/reason enums, per-file sequence monotonicity, and query/engine consistency.
+- Result: A one-record temporary schema-conforming fixture passed. The current Calcite 1a file failed validation with `invalid: 8060 error(s) across 2015 line(s)`; first line lacked `dominated_by`, `join_order`, `seq`, `startup_cost`, included `ts`, and used an invalid reason value.
+- Interpretation: Step 2 is complete. The old Calcite trace is an input to replace in Step 4, not a valid shared log.
+
+## E-008 — PostgreSQL path and DP-search JSONL instrumentation
+
+- Hypothesis: A default-off GUC can emit path candidate and pruning records during planning without changing normal runs.
+- Setup: Saved pre-existing nested tooling edits to `pg/existing_changes.patch`, instrumented `add_path`, `add_path_precheck`, `join_search_one_level`, and `make_join_rel`, built PostgreSQL 16.15 with debug/assertions, installed it to `postgres-debug-install/`, and restarted JOB on port 5434.
+- Run: `python3 analysis/run_pg_instrumented.py`; each query uses `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` with `geqo=off`, `join_collapse_limit=20`, `from_collapse_limit=20`, and `pg_prune_log=on`.
+- Result: `pg_1a.jsonl` has 3,852 records, `pg_2a.jsonl` 3,883, `pg_3a.jsonl` 1,832. Each validates. Per-level generated/retained/pruned counts are recorded in the final session note and report notes. For each level, generated >= retained. Each final join pathlist has one snapshot and the chosen join order matches the join subtree shown by EXPLAIN.
+- Interpretation: PostgreSQL events distinguish early precheck rejects, add_path rejects, and later removal of a previously accepted path. Final retained counts are replayed by path ID; they are not counts of every intermediate accepted event.
+
+## E-009 — Calcite row counts and Volcano listener logs
+
+- Hypothesis: Wrapping JDBC tables with PG row-count statistics will remove Calcite's default 100-row table estimates and shared-schema listener output can be captured for all queries.
+- Setup: Added `StatsJdbcSchemaFactory`, changed the model, and attached a `RelOptListener`. Used Volcano bottom-up (`setTopDownOpt(false)`) with `JOIN_TO_MULTI_JOIN` and `MULTI_JOIN_OPTIMIZE`; `JOIN_ASSOCIATE` was removed after it threw on enumerable physical nodes.
+- Result: Maven package succeeded. Calcite logs validate: 1a 4,478 records, 2a 1,762, 3a 5,495. Generated/chosen/pruned: 1a 1,274/20/0; 2a 662/22/0; 3a 1,531/17/0. Rule attempts/productions: 1a 1,682/1,502; 2a 608/470; 3a 2,113/1,834. Plans and memo dumps were written for all three queries.
+- Interpretation: Calcite's generated/retained/pruned operational units differ from PostgreSQL's path candidate units. Calcite currently emits no `relDiscarded` events in these runs, so pruned is zero.
+
+## E-010 — Log-only row-estimate alignment
+
+- Setup: `python3 analysis/estimates_alignment.py` reads only the PostgreSQL and Calcite JSONL logs. PG base rows are in path `extra.base_rows`; filtered rows come from level-1 `SeqScan` candidates. Calcite base rows come from chosen `JdbcTableScan`; filtered rows from chosen one-relation Calc/filter nodes.
+- Result: 22 base/filtered rows. All 14 base table appearances align exactly. Seven filtered rows exceed 10%: 1a `it` 1 vs 16.95 (1,595%); 1a `mc` 13,010 vs 163,070.5625 (1,153.4248%); 2a `cn` 9,768 vs 35,249.55 (260.8676%); 2a `k` 1 vs 20,125.5 (2,012,450%); 3a `k` 1,355 vs 33,542.5 (2,375.4613%); 3a `mi` 137,538 vs 3,712,669.25 (2,599.3771%); 3a `t` 1,018,704 vs 1,264,382 (24.1167%).
+- Interpretation: Base counts use shared PG reltuples. Calcite filter estimates still use default heuristics; the per-column stats are loaded but not connected to eqsel/eqjoinsel or histogram selectivity. No alignment values are inferred for missing log events.

@@ -32,7 +32,7 @@
 #define BLCKSZ 8192
 
 /* Saved arguments from configure */
-#define CONFIGURE_ARGS " '--prefix=/Users/ayushpatel/Desktop/Adbms/postgres-debug-install' '--enable-debug' '--enable-cassert' '--with-readline' '--with-openssl' '--with-icu' '--with-libxml' 'CFLAGS=-O0 -g3 -ggdb -fno-omit-frame-pointer' 'LDFLAGS=-L/opt/homebrew/opt/readline/lib -L/opt/homebrew/opt/openssl@3/lib -L/opt/homebrew/opt/icu4c/lib -L/opt/homebrew/opt/zlib/lib' 'CPPFLAGS=-I/opt/homebrew/opt/readline/include -I/opt/homebrew/opt/openssl@3/include -I/opt/homebrew/opt/icu4c/include -I/opt/homebrew/opt/zlib/include' 'PKG_CONFIG_PATH=/opt/homebrew/opt/readline/lib/pkgconfig:/opt/homebrew/opt/openssl@3/lib/pkgconfig:/opt/homebrew/opt/icu4c/lib/pkgconfig:/opt/homebrew/opt/libxml2/lib/pkgconfig:/opt/homebrew/opt/zlib/lib/pkgconfig'"
+#define CONFIGURE_ARGS " '--enable-debug' '--enable-cassert' '--prefix=/Users/ayushpatel/Desktop/Adbms/postgres-debug-install' 'CC=clang' 'CXX=clang++' 'CFLAGS=-O0 -g3 -fno-omit-frame-pointer' 'CPPFLAGS=-I/opt/homebrew/opt/icu4c@79/include' 'PKG_CONFIG_PATH=/opt/homebrew/opt/icu4c@79/lib/pkgconfig'"
 
 /* Define to the default TCP port number on which the server listens and to
    which clients will try to connect. This can be overridden at run-time, but
@@ -57,10 +57,10 @@
 #define ENABLE_THREAD_SAFETY 1
 
 /* Define to 1 if you have the `append_history' function. */
-#define HAVE_APPEND_HISTORY 1
+/* #undef HAVE_APPEND_HISTORY */
 
 /* Define to 1 if you have the `ASN1_STRING_get0_data' function. */
-#define HAVE_ASN1_STRING_GET0_DATA 1
+/* #undef HAVE_ASN1_STRING_GET0_DATA */
 
 /* Define to 1 if you want to use atomics if available. */
 #define HAVE_ATOMICS 1
@@ -72,7 +72,7 @@
 #define HAVE_BACKTRACE_SYMBOLS 1
 
 /* Define to 1 if you have the `BIO_meth_new' function. */
-#define HAVE_BIO_METH_NEW 1
+/* #undef HAVE_BIO_METH_NEW */
 
 /* Define to 1 if your compiler handles computed gotos. */
 #define HAVE_COMPUTED_GOTO 1
@@ -225,10 +225,10 @@
 #define HAVE_HISTORY_TRUNCATE_FILE 1
 
 /* Define to 1 if you have the `HMAC_CTX_free' function. */
-#define HAVE_HMAC_CTX_FREE 1
+/* #undef HAVE_HMAC_CTX_FREE */
 
 /* Define to 1 if you have the `HMAC_CTX_new' function. */
-#define HAVE_HMAC_CTX_NEW 1
+/* #undef HAVE_HMAC_CTX_NEW */
 
 /* Define to 1 if you have the <ifaddrs.h> header file. */
 #define HAVE_IFADDRS_H 1
@@ -270,7 +270,7 @@
 /* #undef HAVE_LDAP_INITIALIZE */
 
 /* Define to 1 if you have the `crypto' library (-lcrypto). */
-#define HAVE_LIBCRYPTO 1
+/* #undef HAVE_LIBCRYPTO */
 
 /* Define to 1 if you have the `ldap' library (-lldap). */
 /* #undef HAVE_LIBLDAP */
@@ -291,13 +291,13 @@
 /* #undef HAVE_LIBSELINUX */
 
 /* Define to 1 if you have the `ssl' library (-lssl). */
-#define HAVE_LIBSSL 1
+/* #undef HAVE_LIBSSL */
 
 /* Define to 1 if you have the `wldap32' library (-lwldap32). */
 /* #undef HAVE_LIBWLDAP32 */
 
 /* Define to 1 if you have the `xml2' library (-lxml2). */
-#define HAVE_LIBXML2 1
+/* #undef HAVE_LIBXML2 */
 
 /* Define to 1 if you have the `xslt' library (-lxslt). */
 /* #undef HAVE_LIBXSLT */
@@ -330,7 +330,7 @@
 #define HAVE_MKDTEMP 1
 
 /* Define to 1 if you have the `OPENSSL_init_ssl' function. */
-#define HAVE_OPENSSL_INIT_SSL 1
+/* #undef HAVE_OPENSSL_INIT_SSL */
 
 /* Define to 1 if you have the <ossp/uuid.h> header file. */
 /* #undef HAVE_OSSP_UUID_H */
@@ -373,21 +373,21 @@
 
 /* Define to 1 if you have the global variable 'rl_completion_suppress_quote'.
    */
-#define HAVE_RL_COMPLETION_SUPPRESS_QUOTE 1
+/* #undef HAVE_RL_COMPLETION_SUPPRESS_QUOTE */
 
 /* Define to 1 if you have the `rl_filename_completion_function' function. */
 #define HAVE_RL_FILENAME_COMPLETION_FUNCTION 1
 
 /* Define to 1 if you have the global variable 'rl_filename_quote_characters'.
    */
-#define HAVE_RL_FILENAME_QUOTE_CHARACTERS 1
+/* #undef HAVE_RL_FILENAME_QUOTE_CHARACTERS */
 
 /* Define to 1 if you have the global variable 'rl_filename_quoting_function'.
    */
-#define HAVE_RL_FILENAME_QUOTING_FUNCTION 1
+/* #undef HAVE_RL_FILENAME_QUOTING_FUNCTION */
 
 /* Define to 1 if you have the `rl_reset_screen_size' function. */
-#define HAVE_RL_RESET_SCREEN_SIZE 1
+/* #undef HAVE_RL_RESET_SCREEN_SIZE */
 
 /* Define to 1 if you have the `rl_variable_bind' function. */
 #define HAVE_RL_VARIABLE_BIND 1
@@ -408,10 +408,10 @@
 #define HAVE_SPINLOCKS 1
 
 /* Define to 1 if you have the `SSL_CTX_set_cert_cb' function. */
-#define HAVE_SSL_CTX_SET_CERT_CB 1
+/* #undef HAVE_SSL_CTX_SET_CERT_CB */
 
 /* Define to 1 if you have the `SSL_CTX_set_num_tickets' function. */
-#define HAVE_SSL_CTX_SET_NUM_TICKETS 1
+/* #undef HAVE_SSL_CTX_SET_NUM_TICKETS */
 
 /* Define to 1 if you have the <stdint.h> header file. */
 #define HAVE_STDINT_H 1
@@ -534,10 +534,10 @@
 #define HAVE_WCSTOMBS_L 1
 
 /* Define to 1 if you have the `X509_get_signature_info' function. */
-#define HAVE_X509_GET_SIGNATURE_INFO 1
+/* #undef HAVE_X509_GET_SIGNATURE_INFO */
 
 /* Define to 1 if you have the `X509_get_signature_nid' function. */
-#define HAVE_X509_GET_SIGNATURE_NID 1
+/* #undef HAVE_X509_GET_SIGNATURE_NID */
 
 /* Define to 1 if the assembler supports X86_64's POPCNTQ instruction. */
 /* #undef HAVE_X86_64_POPCNTQ */
@@ -601,7 +601,7 @@
 
 /* Define to the OpenSSL API version in use. This avoids deprecation warnings
    from newer OpenSSL versions. */
-#define OPENSSL_API_COMPAT 0x10001000L
+/* #undef OPENSSL_API_COMPAT */
 
 /* Define to the address where bug reports for this package should be sent. */
 #define PACKAGE_BUGREPORT "pgsql-bugs@lists.postgresql.org"
@@ -724,7 +724,7 @@
 /* #undef USE_LDAP */
 
 /* Define to 1 to build with XML support. (--with-libxml) */
-#define USE_LIBXML 1
+/* #undef USE_LIBXML */
 
 /* Define to 1 to use XSLT support when building contrib/xml2.
    (--with-libxslt) */
@@ -740,7 +740,7 @@
 /* #undef USE_NAMED_POSIX_SEMAPHORES */
 
 /* Define to 1 to build with OpenSSL support. (--with-ssl=openssl) */
-#define USE_OPENSSL 1
+/* #undef USE_OPENSSL */
 
 /* Define to 1 to build with PAM support. (--with-pam) */
 /* #undef USE_PAM */

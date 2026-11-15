@@ -30,6 +30,58 @@ python3 analysis/summarize_plans.py
 
 Outputs: `data/stats/pg_stats.json`, `data/stats/pg_cost_params.json`, `data/plans/pg_<query>.json`, `data/results/pg_plan_summary.csv`, and `data/results/pg_node_estimates.csv`. Do not substitute counts or estimates manually.
 
+## PostgreSQL pruning instrumentation
+
+The nested source edits that existed before instrumentation are preserved in `pg/existing_changes.patch`. The optimizer patch is `pg/pruning_instrumentation.patch`. `pg_prune_log` is a `SUSET` boolean and defaults to off. The JSON events are emitted into PostgreSQL's server log and extracted by `analysis/run_pg_instrumented.py`.
+
+Build the source tree for this macOS host and install into the project-local runtime. The ICU variables match the local Homebrew ICU installation; change only the ICU path if Homebrew places it elsewhere.
+
+```sh
+cd postgres-src
+PKG_CONFIG_PATH=/opt/homebrew/opt/icu4c@79/lib/pkgconfig \
+CPPFLAGS='-I/opt/homebrew/opt/icu4c@79/include' \
+ac_cv_have_decl_strlcat=yes ac_cv_have_decl_strlcpy=yes \
+./configure --enable-debug --enable-cassert \
+  --prefix=/Users/ayushpatel/Desktop/Adbms/postgres-debug-install \
+  CC=clang CXX=clang++ CFLAGS='-O0 -g3 -fno-omit-frame-pointer'
+make clean
+rm -f src/include/catalog/header-stamp src/include/nodes/header-stamp src/include/utils/header-stamp
+make -j4
+make install
+cd ..
+postgres-debug-install/bin/pg_ctl -D /opt/homebrew/var/postgresql@16 stop -m fast
+postgres-debug-install/bin/pg_ctl -D /opt/homebrew/var/postgresql@16 \
+  -o '-p 5434' -l /tmp/adbms-candidate-job.log start
+python3 analysis/run_pg_instrumented.py
+```
+
+The runner executes each `queries/job/{1a,2a,3a}.sql` using `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)`, with `application_name` set to the query identifier, `geqo=off`, `join_collapse_limit=20`, `from_collapse_limit=20`, and `pg_prune_log=on`. It extracts only JSON records emitted after that query begins into `data/logs/pg_<query>.jsonl`. Each file begins with a `RunHeader` event containing the settings. `PG_SERVER_LOG` can override the default `/tmp/adbms-candidate-job.log` path.
+
+Validate the extracted files:
+
+```sh
+python3 analysis/validate_log.py data/logs/pg_1a.jsonl
+python3 analysis/validate_log.py data/logs/pg_2a.jsonl
+python3 analysis/validate_log.py data/logs/pg_3a.jsonl
+```
+
 ## Calcite
 
-Maven project uses Calcite 1.38.0, PostgreSQL JDBC 42.7.5, and Java release 21 in `pom.xml`. IDE configuration present is VS Code and `.clangd`; no CLion project/configuration was found at reconnaissance time. Open the project root in CLion and import `pom.xml` as a Maven project. Existing entry points are `org.example.Main`, `NoHep`, and `NoHepNoJdbc`; these are exploratory examples, not yet instrumented benchmark runners.
+Maven project uses Calcite 1.38.0, PostgreSQL JDBC 42.7.5, and Java release 21 in `pom.xml`. Build and run the Volcano listener for all selected queries:
+
+```sh
+mvn -q -DskipTests package
+mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args=1a
+mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args=2a
+mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args=3a
+```
+
+`StatsJdbcSchemaFactory` loads the PostgreSQL table row counts and column-statistics JSON. Calcite's `Statistic` interface receives `reltuples`; the JSON column metadata is retained by the table wrapper, but the current listener/planner does not yet apply PostgreSQL `eqsel`, `eqjoinsel`, MCV-frequency, or histogram calculations to filters and joins. Calcite currently uses its built-in selectivity heuristics for these nodes. This is visible in `data/results/estimates_alignment.csv`; base table estimates match, while filtered estimates may not.
+
+The chosen planner mode is **Volcano bottom-up** (`setTopDownOpt(false)`). It emits the requested memo registration, rule, discard, and chosen events while expanding the logical memo, and the `JOIN_TO_MULTI_JOIN` + `MULTI_JOIN_OPTIMIZE` rules enable join reorder before enumerable physical implementation. The generated memo dump and chosen tree, including estimated rows per node, are in `data/plans/calcite_<query>.txt`.
+
+Alignment is generated only from the PG and Calcite JSONL files:
+
+```sh
+python3 analysis/estimates_alignment.py
+```

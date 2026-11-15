@@ -8249,3 +8249,103 @@
 2026-11-11 13:14:59.814 IST [83494] DEBUG:  autovacuum: processing database "postgres"
 2026-11-11 13:15:59.813 IST [84042] DEBUG:  autovacuum: processing database "postgres"
 2026-11-11 13:16:59.811 IST [84585] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:17:59.894 IST [85327] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:18:58.254 IST [45575] DEBUG:  checkpoint skipped because system is idle
+2026-11-11 13:18:59.814 IST [85928] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:19:59.810 IST [86471] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:20:59.813 IST [87001] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:21:59.813 IST [87539] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:22:59.915 IST [88095] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:23:58.255 IST [45575] DEBUG:  checkpoint skipped because system is idle
+2026-11-11 13:23:59.917 IST [88646] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:24:59.920 IST [89304] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:25:59.917 IST [89863] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:26:59.917 IST [90390] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:27:59.916 IST [90894] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:28:58.256 IST [45575] DEBUG:  checkpoint skipped because system is idle
+2026-11-11 13:28:59.919 IST [91388] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:29:59.924 IST [91925] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:30:59.925 IST [92467] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:31:59.929 IST [92999] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:32:59.928 IST [93558] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:33:58.263 IST [45575] DEBUG:  checkpoint skipped because system is idle
+2026-11-11 13:33:59.930 IST [94104] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:34:59.928 IST [94641] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:35:59.931 IST [95176] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:36:59.931 IST [95708] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:37:59.933 IST [96242] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:38:58.265 IST [45575] DEBUG:  checkpoint skipped because system is idle
+2026-11-11 13:38:59.930 IST [96776] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:39:59.934 IST [97310] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:40:59.932 IST [97756] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:41:59.933 IST [98281] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:42:59.937 IST [98852] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:43:58.268 IST [45575] DEBUG:  checkpoint skipped because system is idle
+2026-11-11 13:43:59.940 IST [99390] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:50:10.320 IST [99982] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:51:10.423 IST [767] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:52:10.520 IST [1355] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:53:10.523 IST [1895] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:54:08.651 IST [45575] DEBUG:  checkpoint skipped because system is idle
+2026-11-11 13:54:10.624 IST [2433] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:55:10.625 IST [2975] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:56:10.622 IST [3551] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:57:10.624 IST [4092] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 13:58:10.627 IST [4650] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:12:17.037 IST [45575] DEBUG:  checkpoint skipped because system is idle
+2026-11-11 14:12:19.012 IST [5160] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:13:19.012 IST [5737] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:14:19.012 IST [6279] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:15:19.014 IST [6807] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:16:19.015 IST [7383] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:17:17.039 IST [45575] DEBUG:  checkpoint skipped because system is idle
+2026-11-11 14:17:19.015 IST [7924] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:18:19.016 IST [8486] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:19:19.017 IST [9039] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:20:19.015 IST [9572] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:21:19.019 IST [10185] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:22:17.041 IST [45575] DEBUG:  checkpoint skipped because system is idle
+2026-11-11 14:22:19.021 IST [10722] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:23:19.020 IST [11261] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:24:19.021 IST [11796] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:25:19.020 IST [12240] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:26:19.023 IST [12770] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:27:17.043 IST [45575] DEBUG:  checkpoint skipped because system is idle
+2026-11-11 14:27:19.022 IST [13303] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:28:19.121 IST [13851] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:29:19.125 IST [14378] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:30:19.126 IST [14915] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:31:19.127 IST [15481] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:32:17.045 IST [45575] DEBUG:  checkpoint skipped because system is idle
+2026-11-11 14:32:19.128 IST [16032] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:33:19.129 IST [16569] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:34:19.129 IST [17101] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:35:19.130 IST [17629] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:36:19.132 IST [18158] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 14:37:17.047 IST [45575] DEBUG:  checkpoint skipped because system is idle
+2026-11-11 14:37:19.132 IST [18683] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 15:06:44.102 IST [19208] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 15:32:03.749 IST [19813] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 15:45:21.039 IST [20391] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 16:16:39.762 IST [20993] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 17:04:46.993 IST [45575] DEBUG:  checkpoint skipped because system is idle
+2026-11-11 17:04:49.153 IST [21628] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 18:33:04.617 IST [22246] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 18:42:59.354 IST [22828] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 18:43:59.354 IST [23387] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 18:44:59.455 IST [23930] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 18:45:57.193 IST [45575] DEBUG:  checkpoint skipped because system is idle
+2026-11-11 18:45:59.454 IST [24477] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 18:46:59.455 IST [25059] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 18:47:59.455 IST [25625] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 18:48:59.455 IST [26093] DEBUG:  autovacuum: processing database "postgres"
+2026-11-11 18:49:17.100 IST [45579] DEBUG:  autovacuum launcher shutting down
+2026-11-11 18:49:17.101 IST [45574] LOG:  received smart shutdown request
+2026-11-11 18:49:17.101 IST [45580] DEBUG:  logical replication launcher shutting down
+2026-11-11 18:49:17.112 IST [45574] LOG:  background worker "logical replication launcher" (PID 45580) exited with exit code 1
+2026-11-11 18:49:17.112 IST [45575] LOG:  shutting down
+2026-11-11 18:49:17.114 IST [45575] LOG:  checkpoint starting: shutdown immediate
+2026-11-11 18:49:17.115 IST [45575] DEBUG:  performing replication slot checkpoint
+2026-11-11 18:49:17.120 IST [45575] DEBUG:  checkpoint sync: number=1 file=base/5/2610 time=0.045 ms
+2026-11-11 18:49:17.121 IST [45575] LOG:  checkpoint complete: wrote 1 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.003 s, sync=0.001 s, total=0.009 s; sync files=1, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/1569EB8, redo lsn=0/1569EB8
+2026-11-11 18:49:17.125 IST [45574] LOG:  database system is shut down

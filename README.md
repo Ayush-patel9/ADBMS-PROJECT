@@ -4,7 +4,7 @@ This project studies how relational database query optimizers explore and prune 
 
 ### Phase 1 status
 
-Step 1 reconnaissance is complete. The IMDb JOB database is `job` in the separate cluster at `/opt/homebrew/var/postgresql@16`; connect on port 5434 as `ayushpatel`. The repository already contains PG stats and plans for 1a/2a/3a and a Calcite plan/log for 1a, but the logging task is **not complete**: no shared schema document or PG JSONL exists, Calcite estimates are not loaded from the PG stats, and the analysis/frontend are incomplete. See [`brain/01_STATE.md`](brain/01_STATE.md) for the inventory and next steps.
+Steps 1–3 are complete, and Step 4 produced validated Calcite JSONL logs and memo dumps for 1a/2a/3a. The IMDb JOB database is `job` in the separate cluster at `/opt/homebrew/var/postgresql@16`, running on port 5434 as `ayushpatel`. Shared schema and validator are in `docs/log_schema.md` and `analysis/validate_log.py`; PG and Calcite logs are in `data/logs/`. Calcite base row estimates use PostgreSQL `reltuples`, but its filtered selectivity remains Calcite's heuristic rather than PostgreSQL eqsel/eqjoinsel and histogram behavior. Step 5 analysis and the Streamlit frontend remain to be implemented. See [`brain/01_STATE.md`](brain/01_STATE.md), [`brain/05_RUNBOOK.md`](brain/05_RUNBOOK.md), and [`docs/calcite_stats.md`](docs/calcite_stats.md) for current status and limitations.
 
 ---
 
