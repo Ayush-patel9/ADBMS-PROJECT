@@ -5,7 +5,7 @@ Updated: 2026-11-16
 ## Current review status — 2026-11-16
 
 - Branch `phase1-ui` is already active and tracks `origin/phase1-ui`.
-- Complete review is on `phase1-ui`. Phase A is committed as `d99856a`; Phase B as `4e51c97`; Phase C as `f5c5a08`; Phase D as `94b4028`. Phase E checks passed; the Streamlit iframe compatibility fix and final verification record are included in the Phase E commit.
+- Complete review is on `phase1-ui`. Phases A–E are committed, and the branch was pushed normally to `origin/phase1-ui`. HEAD and origin both point to `6020316`; the working tree is clean.
 - Phase A outputs: all nine JSONL validators passed; analysis and UI data regenerated; log/plan hashes are unchanged; Maven compile passed; CSS formatting preserved its non-whitespace tokens.
 - Phase B: built the eight-view dashboard and offline bundle, populated SQL from canonical query files, included per-query evidence inventory, clarified unmatched estimate explanations, and visually inspected the How It Works / Plans / Replay / Estimates views. Current screenshot artifacts are in `report/figs/`.
 - Phase B re-capture limitation: `analysis/capture_ui_screenshots.py` could not be rerun in the current Python environment because Playwright is not installed and PyPI DNS/network access is unavailable. The existing eight screenshots are present from the prior capture; the offline page was rendered and visually checked through the browser. The guide now gives exact regeneration commands.
@@ -13,7 +13,7 @@ Updated: 2026-11-16
 - Phase D: `report/REPORT.md` follows WP11, cites primary/official sources, includes PG per-level, both Calcite modes, alignment, order comparison, screenshots, limitations, and Phase 2 plan. Experiment numbers are sourced from `data/results/*.csv`.
 - Phase E: Maven compile passed; all nine JSONL validators passed; summarize, estimates alignment, join-order comparison, UI data build, and offline export regenerated successfully. Streamlit 1.67 clean AppTest returned no exceptions for 1a/2a/3a, and a fresh server on port 8504 returned `ok` from `/_stcore/health` and HTTP 200 for `/`. Replaced deprecated `components.html` with `st.iframe`, and raised the requirements floor to 1.56.
 - Phase E screenshot limitation remains P-011: eight existing screenshots are present; the Playwright helper cannot be rerun here without unavailable Playwright/PyPI access. The offline bundle rendered and was visually inspected in-browser.
-- Next: confirm the clean branch and commit list, then push `phase1-ui` with a normal fast-forward update (authorized earlier; never force push).
+- Next: optionally regenerate the eight screenshots on a host with Playwright/Chromium available; Phase 2 work can then follow the plan in `report/REPORT.md`.
 
 
 ## Step 1 — Recon (complete)
@@ -85,8 +85,8 @@ Updated: 2026-11-16
 
 ## Next three actions
 
-1. Confirm the final branch status and commits.
-2. Push `phase1-ui` normally, without force.
-3. Report the final commit and remote status.
+1. Review the WP11 report and the screenshots in `report/figs/`.
+2. Optionally rerun the Playwright screenshot capture on a host with the dependency available.
+3. Begin Phase 2 plan forcing and larger JOB query experiments when ready.
 
 See [[06_PROBLEMS]] and [[05_RUNBOOK]] before attempting database operations. See [[04_EXPERIMENTS]] for command outputs.
