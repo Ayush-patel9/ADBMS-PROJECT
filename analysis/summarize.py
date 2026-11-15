@@ -77,10 +77,11 @@ def main():
     write("pg_per_level.csv", levels, list(levels[0]))
     write("calcite_per_rule.csv", rules, list(rules[0]))
     write("join_order_comparison.csv", orders, list(orders[0]))
-    for row in summary:
-        other = next(x for x in summary if x["query"] == row["query"] and x["engine"] != row["engine"])
-        larger = row if row["prune_ratio"] > other["prune_ratio"] else other if row["prune_ratio"] < other["prune_ratio"] else None
-        findings.append(f"{row['query']}: {larger['engine']} has the larger defined prune ratio ({larger['prune_ratio']:.4f}) via " + ("PG local add_path dominance/precheck." if larger["engine"] == "pg" else "Calcite duplicate/cost-bound events.") if larger else f"{row['query']}: equal defined prune ratios ({row['prune_ratio']:.4f}); mechanisms remain distinct.")
+    for q in QUERIES:
+        pg_row = next(x for x in summary if x["query"] == q and x["engine"] == "pg")
+        calc_row = next(x for x in summary if x["query"] == q and x["engine"] == "calcite")
+        larger = pg_row if pg_row["prune_ratio"] > calc_row["prune_ratio"] else calc_row if calc_row["prune_ratio"] > pg_row["prune_ratio"] else None
+        findings.append(f"{q}: {larger['engine']} has the larger defined prune ratio ({larger['prune_ratio']:.4f}) via " + ("PG local add_path dominance/precheck." if larger["engine"] == "pg" else "Calcite duplicate/cost-bound events.") if larger else f"{q}: equal defined prune ratios ({pg_row['prune_ratio']:.4f}); mechanisms remain distinct.")
     (OUT / "pruning_findings.md").write_text("# Pruning findings\n\n" + "\n".join(f"- {s}" for s in findings) + "\n")
     print(f"wrote 4 CSVs and pruning_findings.md under {OUT}")
 
