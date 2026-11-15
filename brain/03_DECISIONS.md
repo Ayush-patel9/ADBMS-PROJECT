@@ -73,3 +73,17 @@
 - Why: `Statistic` accepts row counts and key/collation metadata, but not a PostgreSQL column-statistics payload. Do not describe this as eqsel/eqjoinsel parity.
 - Cost note: Calcite log `cost` stores `cpu + io`; rows/cpu/io components are preserved in `extra.calciteCost`, and `startup_cost` is null.
 
+## D-012 — Label unsuccessful PG cardinality injection honestly
+
+- Date: 2026-11-15
+- Decision: Keep the attempted `PgEstimateMetadataProvider` implementation and record that its handler is not consulted by the active Volcano metadata query.
+- Why: The regenerated logs retain native heuristic rows and contain no fallback events; claiming successful injection would misstate the observed plans.
+- Consequence: Step 4b's within-10% target remains incomplete. `docs/calcite_stats.md` calls the intended method calibration by injection, not an eqsel/eqjoinsel port.
+
+## D-013 — Keep pruning counts optimizer-specific
+
+- Date: 2026-11-15
+- Decision: Count Calcite duplicate/bound productions as its pruning events and report best-per-subset retained separately; count PG DP pathlist survivors separately.
+- Why: Calcite `relDiscarded` does not expose a cause and cannot support a claim that no pruning happened. Memo expressions and PG paths are different units.
+- Consequence: Per-engine ratios are reported with their definitions and are not described as directly comparable probabilities.
+

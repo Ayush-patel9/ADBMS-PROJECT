@@ -24,7 +24,8 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 - [[sessions/2026-11-11_01]] — candidate JOB cluster and port conflict investigation
 - [[sessions/2026-11-15_01]] — logging-task Step 1 reconnaissance
 - [[sessions/2026-11-15_02]] — logging-task Steps 2–4
+- [[sessions/2026-11-15_03]] — Step 4b–6 calibration attempt, analysis, and dashboard
 
 ## Data locations
 
-Present artifacts: `data/stats/` has PG stats and cost JSON; `data/plans/` has PG EXPLAIN JSON and Calcite chosen plans/memo dumps for 1a/2a/3a; `data/logs/` has validated PG and Calcite JSONL for all three. `data/results/estimates_alignment.csv` is generated from the logs only. Steps 2–4 are complete except PostgreSQL-equivalent per-column selectivity in Calcite (see [[06_PROBLEMS]]). Step 5 analysis and `ui/app.py` remain pending. The Maven/Calcite project is at the repo root, Java sources are under `src/main/java/org/example/`, and PostgreSQL source is under `postgres-src/`.
+Present artifacts: `data/stats/` has PG stats and cost JSON; `data/plans/` has PG EXPLAIN JSON and Calcite chosen plans/memo dumps for 1a/2a/3a; `data/logs/` has validated PG, Calcite bottom-up, and Calcite top-down JSONL. Step 4b injection was attempted but did not affect the active Calcite metadata query; estimates remain unaligned. Step 4c counters, Step 5 analysis, and `ui/app.py` are implemented. PNG screenshot is blocked by lack of a display capture device. See [[sessions/2026-11-15_03]].

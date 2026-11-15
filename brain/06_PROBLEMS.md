@@ -53,3 +53,17 @@
 - Evidence: `StatsJdbcSchemaFactory` passes PG `reltuples` to `Statistic` and loads `null_frac`, `n_distinct`, MCV values/frequencies, and histogram bounds into its table wrapper. Calcite's `Statistic` interface does not expose those values to its built-in filter/join selectivity calculations, and the current runner does not install a custom selectivity metadata provider.
 - Impact: Calcite base estimates align exactly, but seven filtered scan pairs in `data/results/estimates_alignment.csv` exceed 10%. Do not claim PostgreSQL eqsel/eqjoinsel or histogram parity.
 - Current handling: Keep the observed estimates and flags. Explain the approximation in `docs/calcite_stats.md`; Step 5 must display the CSV values from logs and keep engine differences explicit.
+
+## P-010 — PG cardinality metadata injection is not active
+
+- First observed: 2026-11-15
+- Evidence: `PgEstimateMetadataProvider` was installed on the Calcite cluster before optimization, but Calcite logs still contain native heuristic filter/join row counts and no `pg_rowcount_fallback` records. The expected PG cardinalities did not appear in chosen plans.
+- Impact: Step 4b target (all matching scan and join-set pairs within 10%) is not met; the generated alignment includes 15 over-10% known pairs and 28 alias sets with no Calcite counterpart.
+- Current handling: Explicitly label the attempt ineffective in `docs/calcite_stats.md`; do not describe the output as calibrated.
+
+## P-011 — Dashboard screenshot cannot be written in this session
+
+- First observed: 2026-11-15
+- Evidence: Browser screenshot visibly captured the running Streamlit page, but `screencapture -x report/figs/phase1-dashboard.png` returned `could not create image from display`; `report/figs/` is empty.
+- Impact: UI verification is complete, requested saved PNG is absent.
+- Current handling: Dashboard itself was verified in the browser; repeat screenshot capture on a host exposing a display capture device.

@@ -29,23 +29,35 @@ Updated: 2026-11-15
 - All three PG JSONL files pass `analysis/validate_log.py`. For levels 1..N, generated >= retained; retained is replayed from accepted path IDs minus paths removed later. At top level each query has one final pathlist snapshot and one chosen path; its join order matches the join subtree in EXPLAIN.
 - Exact nested source changes that predated this work remain preserved in `pg/existing_changes.patch`; the instrument-only change is `pg/pruning_instrumentation.patch`.
 
-## Step 4 — Calcite stats and logging (partial; logs complete)
+## Step 4 — Calcite stats and logging (logging complete; selectivity partial)
 
 - Added `StatsJdbcSchemaFactory` and changed the model to load PG `reltuples` from `data/stats/pg_stats.json`. Calcite base scan estimates in chosen log nodes match the PG base row estimates for all 14 query-table appearances.
 - Calcite listener logs use the shared JSONL fields and record `relEquivalenceFound`, rule attempts/productions, discards, and chosen nodes. Join reorder uses `JOIN_TO_MULTI_JOIN` + `MULTI_JOIN_OPTIMIZE`; mode is Volcano bottom-up. Each query has a text chosen plan plus memo dump in `data/plans/calcite_<query>.txt`.
 - `data/logs/calcite_{1a,2a,3a}.jsonl` all pass the validator. Generated / chosen / pruned counts differ in meaning from PG; chosen is the Calcite retained count, and currently there are no `relDiscarded` events.
-- `data/results/estimates_alignment.csv` is produced only from PG and Calcite JSONL logs (22 rows). All base estimates align; 7 filtered rows exceed 10% difference. Current Calcite implementation retains column statistics in its wrapper but does not apply PostgreSQL eqsel/eqjoinsel/MCV/histogram selectivity to planner estimates; see [[06_PROBLEMS]] and [docs/calcite_stats.md](../docs/calcite_stats.md).
+- Step 4b installed `PgEstimateMetadataProvider` before planning, but the active Volcano metadata query did not consult it. Calcite did not emit fallback events, so this attempt is not considered effective injection. `docs/calcite_stats.md` records this as calibration by injection, not an eqsel/eqjoinsel port.
+- Step 4c adds duplicate-production and memo snapshot counters. The `relDiscarded` listener event remains classified `not_pruned`; it is not treated as evidence that Calcite pruned no candidates. Top-down runs were feasible; none emitted a `cost_bound` event.
+- Rebuilt `data/results/estimates_alignment.csv` from shared JSONL: 58 rows (14 base, 8 filtered, 36 join-set), 15 >10%, 15 <=10%, 28 with no matching Calcite relation set. The <=10% goal is not met.
+
+## Step 5 — Analysis (complete)
+
+- `analysis/summarize.py` reads only optimizer JSONL and writes `pruning_summary.csv`, `pg_per_level.csv`, `calcite_per_rule.csv`, `join_order_comparison.csv`, plus `pruning_findings.md`.
+- Per-query PG/Calcite candidate counts and defined prune ratios are in `data/results/pruning_summary.csv`. Definitions differ by engine; Calcite retained means best-per-subset while PG retained means DP pathlist survivors.
+
+## Step 6 — UI (implemented; screenshot file blocked)
+
+- `ui/app.py` reads only files under `data/` and renders Plans, Pruning, Estimates, and Raw logs. Local Streamlit launched and the Plans view was inspected in the browser.
+- Screenshot capture from the browser was visible, but saving `report/figs/phase1-dashboard.png` was not possible: host `screencapture` returned “could not create image from display” and no screenshot file exists. This is recorded in [[06_PROBLEMS]].
 
 ## Completion audit
 
 | Phase 1 requirement | Status | Evidence / blocker |
 |---|---|---|
 | JOB queries run on PostgreSQL and Calcite | Complete | Fresh plans, logs, and Calcite memo dumps exist for 1a/2a/3a. |
-| Aligned statistics and row estimates | Partial | Base row counts align; filtered selectivity is still Calcite heuristic rather than PostgreSQL eqsel/eqjoinsel/histogram behavior. |
+| Aligned statistics and row estimates | Partial | Injection provider did not affect active metadata query; 15/58 known scan/join-set pairs exceed 10%, 28 have no Calcite match. |
 | PostgreSQL and Calcite plans | Complete | EXPLAIN JSON and Calcite plan/memo outputs exist for 1a/2a/3a. |
-| Generated/retained/pruned counts | Complete with definition limits | Shared-schema logs exist; Calcite retained=chosen, and pruned counts are currently zero. |
-| Step 5 analysis | Ready to start | Shared-schema logs and the log-only estimate alignment artifact are available; requested summary CSVs remain to be generated. |
-| UI | Not started | No `ui/app.py`; implementation is explicitly out of scope for this turn. |
+| Generated/retained/pruned counts | Complete with definition limits | Calcite duplicates and memo snapshots are recorded; PG and Calcite retention units differ. |
+| Step 5 analysis | Complete | Four requested CSVs and per-query findings generated from logs. |
+| UI | Implemented | Four tabs render from `data/`; screenshot PNG remains unavailable because no display capture device is exposed. |
 
 ## Historical baseline
 
@@ -55,8 +67,8 @@ Updated: 2026-11-15
 
 ## Next three actions
 
-1. Implement Step 5 summary CSVs by reading only `data/logs/*.jsonl`.
-2. Implement the Streamlit UI from artifacts in `data/` only.
-3. If continuing statistics work, add a Calcite metadata provider for PG column selectivity and regenerate the logs/alignment.
+1. Fix Calcite metadata-provider dispatch, rerun the three query logs, and verify PG-injected scan and join-set rows.
+2. Rebuild the alignment and chosen-plan comparison after injection works.
+3. Capture the dashboard PNG on a host with an available display screenshot surface.
 
 See [[06_PROBLEMS]] and [[05_RUNBOOK]] before attempting database operations. See [[04_EXPERIMENTS]] for command outputs.
