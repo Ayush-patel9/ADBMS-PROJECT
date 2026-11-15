@@ -129,7 +129,7 @@ source .venv/bin/activate
 streamlit run ui/app.py
 ```
 
-Choose a query in the Streamlit sidebar; use the top controls to choose Calcite bottom-up/top-down and toggle Presentation mode. The seven numbered tabs are Overview, PostgreSQL DP lattice, Plan trees, Calcite memo, Replay, Compare, and Estimates. Presentation mode hides the internal event JSON. Plan nodes, DP candidates, relation sets, chart marks, and replay events are interactive. The top-right PNG control exports the active view; table views have CSV export controls.
+Choose a query in the Streamlit sidebar; use the top controls to choose Calcite bottom-up/top-down and toggle Presentation mode. The eight numbered tabs are How It Works, Overview, PostgreSQL DP lattice, Plan trees, Calcite memo, Replay / Path Explorer, Compare, and Estimates. Presentation mode hides the internal event JSON. Plan nodes, DP candidates, relation sets, chart marks, and replay events are interactive. The top-right PNG control exports the active view; table views have CSV export controls.
 
 Regenerate all seven headless screenshots (requires Playwright and Chromium in the active environment):
 

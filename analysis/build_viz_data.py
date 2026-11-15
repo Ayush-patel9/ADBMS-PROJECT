@@ -234,7 +234,7 @@ def build_rule_counts(records: list[dict]) -> list[dict]:
     return [{"rule": rule, **values} for rule, values in sorted(counts.items())]
 
 
-def build_query(query: str) -> dict:
+def build_query(query: str, evidence: dict) -> dict:
     sql_path = ROOT / "queries" / "job" / f"{query}.sql"
     sql = sql_path.read_text().strip() if sql_path.exists() else None
     pg_events = read_jsonl(DATA / "logs" / f"pg_{query}.jsonl")
@@ -286,7 +286,7 @@ def build_query(query: str) -> dict:
         timeline.append(item)
     timeline.sort(key=lambda x: (x.get("seq", 0), x.get("planner_mode", "")))
     return {
-        "meta": {"query": query, "sql": sql, "settings": (pg_header.get("extra") or {}), "calcite_modes": ["bottomup", "topdown"]},
+        "meta": {"query": query, "sql": sql, "settings": (pg_header.get("extra") or {}), "calcite_modes": ["bottomup", "topdown"], "evidence": evidence},
         "pg_dp": build_pg_dp(pg_events), "pg_plan": pg_plan,
         "calcite_memo": {mode: value["memo"] for mode, value in modes.items()},
         "calcite_plan": {mode: value["plan"] for mode, value in modes.items()},
@@ -303,11 +303,21 @@ def build_query(query: str) -> dict:
     }
 
 
+def evidence_summary() -> dict:
+    logs = sorted((DATA / "logs").glob("*.jsonl"))
+    plans = [p for p in (DATA / "plans").iterdir() if p.is_file()]
+    result_csvs = list((DATA / "results").glob("*.csv"))
+    events = sum(sum(1 for line in path.open() if line.strip()) for path in logs)
+    return {"jsonl_files": len(logs), "events": events, "plan_files": len(plans),
+            "result_csv_files": len(result_csvs)}
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    evidence = evidence_summary()
     for query in QUERIES:
         output = OUT / f"{query}.json"
-        output.write_text(json.dumps(build_query(query), ensure_ascii=False, separators=(",", ":")) + "\n")
+        output.write_text(json.dumps(build_query(query, evidence), ensure_ascii=False, separators=(",", ":")) + "\n")
         print(f"wrote {output.relative_to(ROOT)} ({output.stat().st_size:,} bytes)")
 
 

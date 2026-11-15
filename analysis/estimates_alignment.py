@@ -60,12 +60,13 @@ def main():
         ca_est={k:statistics.median(v) for k,v in ca_values.items()}
         for kind,s in sorted(pg_est):
             p=pg_est[(kind,s)]; c=ca_est.get((kind,s)); diff=abs(p-c)/abs(p)*100 if c is not None and p else None
-            why = ("PG logged this relation set, but no matching Calcite row-estimate event with the same alias set and node category was found. Calcite's rule-driven search may have explored different combinations; absence of a match does not prove the set was never represented." if c is None else
+            why = ("No matching Calcite relation set appears in this query's log." if c is None else
                    "Matched Calcite estimate differs by more than 10%; inspect the alias-set mapping and injected metadata result." if diff is not None and diff>10 else
                    "")
+            explanation = ("No exact query + alias-set + node-category estimate was logged by Calcite. Rule-driven exploration may follow a different intermediate combination; this absence does not prove the set was never represented." if c is None else why)
             rows.append(dict(query=q,alias_set=s,node=kind,pg_estimated_rows=p,calcite_estimated_rows=c,
                              percent_difference=diff,over_10_percent="unknown" if diff is None else "yes" if diff>10 else "no",
-                             reason=why, explanation=why))
+                             reason=why, explanation=explanation))
     out=ROOT/"data/results/estimates_alignment.csv"; out.parent.mkdir(exist_ok=True,parents=True)
     with out.open("w",newline="") as f:
         w=csv.DictWriter(f,fieldnames=list(rows[0]),lineterminator="\n");w.writeheader();w.writerows(rows)

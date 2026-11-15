@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HTML = ROOT / "report" / "optimizer_studio_offline.html"
 OUT = ROOT / "report" / "figs"
 VIEWS = (
+    ("how", "how-it-works.png"),
     ("overview", "overview.png"),
     ("lattice", "postgresql-dp-lattice.png"),
     ("plans", "plan-trees.png"),
@@ -36,6 +37,13 @@ async def main() -> None:
         for view, filename in VIEWS:
             await page.locator(f'.tab[data-view="{view}"]').click()
             await page.wait_for_timeout(150)
+            expected_title = {
+                "how": "How It Works", "overview": "Overview", "lattice": "PostgreSQL DP Lattice",
+                "plans": "Plan Trees", "memo": "Calcite Memo", "replay": "Path Explorer",
+                "compare": "Compare", "estimates": "Estimates",
+            }[view]
+            if expected_title not in await page.title():
+                errors.append(f"page title did not update for {view}: {await page.title()}")
             if view == "lattice" and await page.locator("#latticeChart .node-card").count():
                 await page.locator("#latticeChart .node-card").last.click()
             if view == "plans" and await page.locator("#pgTree .plan-node").count():

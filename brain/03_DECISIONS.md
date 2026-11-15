@@ -109,3 +109,10 @@
 - Decision: `analysis/build_viz_data.py` reads `queries/job/<query>.sql` to populate `meta.sql`; the browser and Streamlit UI still read only prepared `ui/data/*.json`.
 - Why: The presentation audit explicitly requires displaying SQL, and SQL is not embedded in the optimizer log or plan artifacts. The canonical workload files are the source of truth for query text.
 - Boundary: This is a data-builder input exception; no live database access is added to the UI.
+
+## D-017 — Present inferred optimizer structure as inferred
+
+- Date: 2026-11-16
+- Decision: The DP lattice may show candidate relation-set splits inferred from disjoint alias sets, but every such edge must use a dashed visual and be labeled inferred. Replay positions across engines are normalized within each trace and must not be described as synchronized time.
+- Why: The raw PG event schema does not record left/right relation-set IDs and the two log streams have independent sequence numbers.
+- Consequence: The UI supports an explanatory search-space walkthrough while preserving the distinction between recorded events and derived display structure.

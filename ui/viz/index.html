@@ -24,16 +24,17 @@
   </section>
   <div class="notice"><span class="notice-icon">i</span><span>Counts are defined differently per engine. <button class="text-link" data-view="compare">See definitions and limits</button></span></div>
   <nav class="tabs" role="tablist" aria-label="Optimizer views">
-    <button class="tab active" role="tab" aria-selected="true" data-view="overview">Overview <kbd>1</kbd></button>
-    <button class="tab" role="tab" aria-selected="false" data-view="lattice">PostgreSQL DP lattice <kbd>2</kbd></button>
-    <button class="tab" role="tab" aria-selected="false" data-view="plans">Plan trees <kbd>3</kbd></button>
-    <button class="tab" role="tab" aria-selected="false" data-view="memo">Calcite memo <kbd>4</kbd></button>
-    <button class="tab" role="tab" aria-selected="false" data-view="replay">Replay <kbd>5</kbd></button>
-    <button class="tab" role="tab" aria-selected="false" data-view="compare">Compare <kbd>6</kbd></button>
-    <button class="tab" role="tab" aria-selected="false" data-view="estimates">Estimates <kbd>7</kbd></button>
+    <button class="tab active" role="tab" aria-selected="true" data-view="how">How It Works <kbd>1</kbd></button>
+    <button class="tab" role="tab" aria-selected="false" data-view="overview">Overview <kbd>2</kbd></button>
+    <button class="tab" role="tab" aria-selected="false" data-view="lattice">PostgreSQL DP lattice <kbd>3</kbd></button>
+    <button class="tab" role="tab" aria-selected="false" data-view="plans">Plan trees <kbd>4</kbd></button>
+    <button class="tab" role="tab" aria-selected="false" data-view="memo">Calcite memo <kbd>5</kbd></button>
+    <button class="tab" role="tab" aria-selected="false" data-view="replay">Replay <kbd>6</kbd></button>
+    <button class="tab" role="tab" aria-selected="false" data-view="compare">Compare <kbd>7</kbd></button>
+    <button class="tab" role="tab" aria-selected="false" data-view="estimates">Estimates <kbd>8</kbd></button>
   </nav>
   <main id="mainView" tabindex="-1"><div class="skeleton"><span></span><span></span><span></span></div></main>
-  <footer><span>ADBMS · QUERY OPTIMIZER COMPARISON</span><span>Evidence: optimizer JSONL · EXPLAIN · result tables</span></footer>
+  <footer><span>ADBMS · QUERY OPTIMIZER COMPARISON</span><span>Evidence: <span id="evidenceFooter">loading artifact counts…</span></span></footer>
 </div>
 <script type="application/json" id="embedded-data">__VIZ_DATA__</script>
 <script>window.EMBEDDED_QUERY="__QUERY__";window.EMBEDDED_MODE="__MODE__";window.EMBEDDED_ENCODING="__ENCODING__";</script>

@@ -61,12 +61,12 @@
 - Impact: The within-10% target is verifiable for 30 represented pairs; all PG join-set pairs cannot be compared because 28 have no Calcite counterpart. This remains an instrumentation/coverage limitation.
 - Current handling: Report the 28 unknowns explicitly. `docs/calcite_stats.md` labels the method calibration by injection, not an eqsel/eqjoinsel port.
 
-## P-011 — Dashboard screenshot cannot be written in this session
+## P-011 — Dashboard screenshot capture depends on browser/display tooling
 
-- First observed: 2026-11-15
-- Evidence: Browser screenshot visibly captured the running Streamlit page, but `screencapture -x report/figs/phase1-dashboard.png` returned `could not create image from display`; `report/figs/` is empty.
-- Impact: UI verification is complete, requested saved PNG is absent.
-- Current handling: Dashboard itself was verified in the browser; repeat screenshot capture on a host exposing a display capture device.
+- First observed: 2026-11-15; updated 2026-11-16
+- Evidence: Eight screenshots now exist in `report/figs/`. The current attempt to rerun `analysis/capture_ui_screenshots.py` failed because the active Python environment lacks `playwright`; installing it in a temporary venv failed because PyPI DNS/network access is unavailable. The offline bundle itself rendered successfully in the browser.
+- Impact: Current PNG files are present, but their automated recapture after the last minor view adjustments could not be confirmed during this session.
+- Current handling: `report/SCREENSHOT_GUIDE.md` documents both the top-right PNG export for each of the eight standalone views and the Playwright regeneration commands. Re-capture on a host where Playwright and Chromium are installed.
 
 ## 2026-11-16 — Requested redundant branch checkout was denied by workspace Git lock
 

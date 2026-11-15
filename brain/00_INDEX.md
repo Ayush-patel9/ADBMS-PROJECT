@@ -15,9 +15,9 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 - [docs/log_schema.md](../docs/log_schema.md) — frozen JSONL event schema and engine-specific definitions
 - [analysis/validate_log.py](../analysis/validate_log.py) — JSONL validator
 - [analysis/build_viz_data.py](../analysis/build_viz_data.py) — build per-query interactive visualization data JSON
-- [analysis/compare_join_orders.py](../analysis/compare_join_orders.py) — structured plan-order comparison (planned for review Phase C)
+- [analysis/compare_join_orders.py](../analysis/compare_join_orders.py) — structured selected-plan comparison by relation set
 - [analysis/export_static.py](../analysis/export_static.py) — make a single-file offline presentation bundle
-- [analysis/capture_ui_screenshots.py](../analysis/capture_ui_screenshots.py) — headless capture of all seven UI views
+- [analysis/capture_ui_screenshots.py](../analysis/capture_ui_screenshots.py) — headless capture of all eight UI views
 - [report/SCREENSHOT_GUIDE.md](../report/SCREENSHOT_GUIDE.md) — launch and presentation guide
 - [report/optimizer_studio_offline.html](../report/optimizer_studio_offline.html) — self-contained offline dashboard
 - [analysis/run_pg_instrumented.py](../analysis/run_pg_instrumented.py) — run JOB queries and extract PostgreSQL JSONL events and EXPLAIN plans
@@ -34,8 +34,8 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 - [[sessions/2026-11-15_04]] — provider dispatch fix, refreshed results, and report draft
 - [[sessions/2026-11-15_05]] — presentation dashboard walkthrough and app verification
 - [[sessions/2026-11-15_06]] — offline seven-view UI, data builder, browser verification, and screenshots
-- [[sessions/2026-11-16_01]] — complete project review, Phase A fixes, and verification
+- [[sessions/2026-11-16_01]] — complete project review, Phase A/B fixes, and verification
 
 ## Data locations
 
-Present artifacts: `data/stats/` has PG stats and cost JSON; `data/plans/` has PG EXPLAIN JSON and Calcite chosen plans/memo dumps for 1a/2a/3a; `data/logs/` has validated PG, Calcite bottom-up, and Calcite top-down JSONL. Step 4b provider now dispatches; all 30 matched row comparisons are within 10%, while 28 PG join sets are absent from Calcite logs. Step 4c counters, Step 5 CSVs, `ui/app.py`, and `report/REPORT_DRAFT.md` are present. The presentation overhaul is underway on `phase1-ui`; `analysis/build_viz_data.py` now produces per-query visualization JSON and D3 v7.9.2 is vendored locally. See the next session note after completion.
+Present artifacts: `data/stats/` has PG stats and cost JSON; `data/plans/` has PG EXPLAIN JSON and Calcite chosen plans/memo dumps for 1a/2a/3a; `data/logs/` has validated PG, Calcite bottom-up, and Calcite top-down JSONL. Step 4b provider now dispatches; all 30 matched row comparisons are within 10%, while 28 PG join sets have no exact Calcite estimate match. Step 4c counters, Step 5 CSVs, `ui/app.py`, and `report/REPORT_DRAFT.md` are present. The presentation UI now has eight views and the offline bundle plus screenshots are in `report/`; `analysis/build_viz_data.py` emits per-query JSON and D3 v7.9.2 is vendored locally. Phase A and B are committed; C–E remain.
