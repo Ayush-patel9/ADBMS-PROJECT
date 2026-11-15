@@ -88,17 +88,21 @@ mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args='2a t
 mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args='3a topdown'
 ```
 
-`PgEstimateMetadataProvider` attempts PG row-count injection, but its handler was not consulted in the current Volcano runs; do not call those outputs aligned. See `docs/calcite_stats.md` and P-010. The listener now records duplicate production and memo snapshot counters; `relDiscarded` is retained as `not_pruned` because Calcite does not expose the cause. Top-down logs showed no known `cost_bound` events.
+`PgEstimateMetadataProvider` chains before Calcite's default row-count provider and invalidates the cluster metadata query. It loads base/filtered path estimates from PG JSONL and chosen join-set rows from PostgreSQL EXPLAIN; alternative join sets use logged path estimates. The provider unwraps `RelSubset` and `HepRelVertex`; `PG_ROWCOUNT_PROVIDER_CALLED` on stderr confirms dispatch. Every missing estimate key is logged as `pg_rowcount_fallback`. This is calibration by injection, not an `eqsel`/`eqjoinsel` port. See `docs/calcite_stats.md`. The listener records duplicate production and memo snapshot counters; `relDiscarded` is `not_pruned` because Calcite does not expose the cause. The current top-down logs contain no known `cost_bound` events.
 
 ## Analysis and dashboard
 
 ```sh
 python3 analysis/summarize.py
 python3 analysis/estimates_alignment.py
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 streamlit run ui/app.py
 ```
 
 The UI reads plans, query SQL, logs, and result CSV files under `data/` only. Four tabs show plans, pruning counters, estimate alignment, and filtered raw logs. `analysis/summarize.py` also writes per-query notes in `data/results/pruning_findings.md`.
+For four-tab screenshot filenames and macOS capture steps, see `report/SCREENSHOT_GUIDE.md`. On first Streamlit startup, leave the optional email prompt blank and press Return.
 
 Alignment is generated only from the PG and Calcite JSONL files:
 

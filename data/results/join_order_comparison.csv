@@ -1,4 +1,4 @@
 query,pg_join_order,pg_operators,pg_cost,pg_rows,calcite_join_order,calcite_operators,calcite_cost,calcite_rows,same_join_order
-1a,"((((mi_idx,it),mc),ct),t)",NestLoop,19571.685463811456,79,"(t,(((ct,it),mc),mi_idx))",EnumerableMergeJoin,3178039866.582895,4883247193934591.0,False
-2a,"((((k,mk),mc),cn),t)",NestLoop,3929.7198888631942,7,"((((cn,k),mc),mk),t)",EnumerableMergeJoin,1.0632349070276622e+23,1.071975897242397e+25,False
-3a,"(((mk,k),t),mi)",NestLoop,94560.78424105236,6865,"(t,((k,mi),mk))",EnumerableMergeJoin,139990236020641.39,2.404084052101393e+21,False
+1a,"((((mi_idx,it),mc),ct),t)",NestLoop,19571.685463811456,79,"((((ct,it),mc),mi_idx),t)",EnumerableHashJoin,59353253.5,33.0,False
+2a,"((((k,mk),mc),cn),t)",NestLoop,3929.7198888631942,7,"((mk,((cn,k),mc)),t)",EnumerableHashJoin,16236825.0,7.0,False
+3a,"(((mk,k),t),mi)",NestLoop,94560.78424105236,6865,"(mk,((t,mi),k))",EnumerableHashJoin,4187484952.093967,2860.0,False

@@ -79,6 +79,7 @@ public final class JobCalciteRunner {
                 cluster.setMetadataProvider(ChainedRelMetadataProvider.of(java.util.List.of(
                         PgEstimateMetadataProvider.create(queryName, aliases, listener::fallback), previousProvider)));
                 cluster.invalidateMetadataQuery();
+                System.err.println("PG_ROWCOUNT_PROVIDER_PROBE rows=" + cluster.getMetadataQuery().getRowCount(rel));
             } catch (IOException e) {
                 throw new RuntimeException("could not load PostgreSQL row estimates", e);
             }
@@ -134,7 +135,6 @@ public final class JobCalciteRunner {
         private final PrintWriter writer;
         private final AtomicInteger sequence = new AtomicInteger();
         private final Map<String, String> aliases;
-        private final Set<String> reportedFallbacks = new java.util.HashSet<>();
         private final Set<String> registeredNodeIds = new java.util.HashSet<>();
         private final Set<String> chosenNodeIds = new java.util.HashSet<>();
         private final Set<String> newlyRegisteredSinceProduction = new java.util.HashSet<>();
@@ -265,13 +265,11 @@ public final class JobCalciteRunner {
             if (rel != null) collectRelations(rel, names, java.util.Collections.newSetFromMap(
                     new java.util.IdentityHashMap<>()));
             String key = "{" + String.join(",", names) + "}";
-            if (reportedFallbacks.add(rel.getRelTypeName() + ":" + key)) {
-                suppressMetadata = true;
-                try {
-                    emit("generated", rel, "not_pruned",
-                            "{\"source\":\"pg_rowcount_fallback\",\"missing_key\":" + quote(key) + "}");
-                } finally { suppressMetadata = false; }
-            }
+            suppressMetadata = true;
+            try {
+                emit("generated", rel, "not_pruned",
+                        "{\"source\":\"pg_rowcount_fallback\",\"missing_key\":" + quote(key) + "}");
+            } finally { suppressMetadata = false; }
         }
 
         private static String withCost(String extra, double rows, double cpu, double io, RelNode rel) {

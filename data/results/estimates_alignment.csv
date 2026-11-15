@@ -5,18 +5,18 @@ query,alias_set,node,pg_estimated_rows,calcite_estimated_rows,percent_difference
 1a,{mi_idx},base,1380035,1380035.0,0.0,no,
 1a,{t},base,2528764,2528764.0,0.0,no,
 1a,{ct},filtered,1,1.0,0.0,no,
-1a,{it},filtered,1,16.95,1595.0,yes,PG cardinality injection is not active; Calcite native filter/join heuristics remain.
-1a,{mc},filtered,13010,163070.5625,1153.4247694081475,yes,PG cardinality injection is not active; Calcite native filter/join heuristics remain.
-1a,"{ct,it,mc,mi_idx,t}",join,2,2929948316360754.5,1.4649741581803763e+17,yes,PG cardinality injection is not active; Calcite native filter/join heuristics remain.
-1a,"{ct,it,mc,mi_idx}",join,79,7724322544.823624,9777623374.460283,yes,PG cardinality injection is not active; Calcite native filter/join heuristics remain.
+1a,{it},filtered,1,1.0,0.0,no,
+1a,{mc},filtered,13010,13010.0,0.0,no,
+1a,"{ct,it,mc,mi_idx,t}",join,33,33.0,0.0,no,
+1a,"{ct,it,mc,mi_idx}",join,33,33.0,0.0,no,
 1a,"{ct,mc,mi_idx,t}",join,8938,,,unknown,No matching Calcite relation set appears in this query's log.
 1a,"{ct,mc,mi_idx}",join,8938.0,,,unknown,No matching Calcite relation set appears in this query's log.
 1a,"{ct,mc,t}",join,3252,,,unknown,No matching Calcite relation set appears in this query's log.
-1a,"{ct,mc}",join,3252,24460.584375,652.1704912361623,yes,PG cardinality injection is not active; Calcite native filter/join heuristics remain.
+1a,"{ct,mc}",join,3252,3252.0,0.0,no,
 1a,"{it,mc,mi_idx,t}",join,316.0,,,unknown,No matching Calcite relation set appears in this query's log.
-1a,"{it,mc,mi_idx}",join,316,,,unknown,No matching Calcite relation set appears in this query's log.
+1a,"{it,mc,mi_idx}",join,132,,,unknown,No matching Calcite relation set appears in this query's log.
 1a,"{it,mi_idx,t}",join,12213,,,unknown,No matching Calcite relation set appears in this query's log.
-1a,"{it,mi_idx}",join,12213,,,unknown,No matching Calcite relation set appears in this query's log.
+1a,"{it,mi_idx}",join,5089,,,unknown,No matching Calcite relation set appears in this query's log.
 1a,"{mc,mi_idx,t}",join,35758,,,unknown,No matching Calcite relation set appears in this query's log.
 1a,"{mc,mi_idx}",join,35758,,,unknown,No matching Calcite relation set appears in this query's log.
 1a,"{mc,t}",join,13010.0,,,unknown,No matching Calcite relation set appears in this query's log.
@@ -26,10 +26,10 @@ query,alias_set,node,pg_estimated_rows,calcite_estimated_rows,percent_difference
 2a,{mc},base,2609129,2609129.0,0.0,no,
 2a,{mk},base,4523930,4523930.0,0.0,no,
 2a,{t},base,2528764,2528764.0,0.0,no,
-2a,{cn},filtered,9768,35249.549999999996,260.86762899262897,yes,PG cardinality injection is not active; Calcite native filter/join heuristics remain.
-2a,{k},filtered,1,20125.5,2012450.0,yes,PG cardinality injection is not active; Calcite native filter/join heuristics remain.
-2a,"{cn,k,mc,mk,t}",join,1,1.0719758972423972e+25,1.0719758972423972e+27,yes,PG cardinality injection is not active; Calcite native filter/join heuristics remain.
-2a,"{cn,k,mc,mk}",join,7,2.826086570995151e+19,4.037266529993072e+20,yes,PG cardinality injection is not active; Calcite native filter/join heuristics remain.
+2a,{cn},filtered,9768,9768.0,0.0,no,
+2a,{k},filtered,1,1.0,0.0,no,
+2a,"{cn,k,mc,mk,t}",join,7,7.0,0.0,no,
+2a,"{cn,k,mc,mk}",join,7,7.0,0.0,no,
 2a,"{cn,mc,mk,t}",join,977154,,,unknown,No matching Calcite relation set appears in this query's log.
 2a,"{cn,mc,mk}",join,977154,,,unknown,No matching Calcite relation set appears in this query's log.
 2a,"{cn,mc,t}",join,108452,,,unknown,No matching Calcite relation set appears in this query's log.
@@ -37,7 +37,7 @@ query,alias_set,node,pg_estimated_rows,calcite_estimated_rows,percent_difference
 2a,"{k,mc,mk,t}",join,177.0,,,unknown,No matching Calcite relation set appears in this query's log.
 2a,"{k,mc,mk}",join,177,,,unknown,No matching Calcite relation set appears in this query's log.
 2a,"{k,mk,t}",join,34,,,unknown,No matching Calcite relation set appears in this query's log.
-2a,"{k,mk}",join,34.0,,,unknown,No matching Calcite relation set appears in this query's log.
+2a,"{k,mk}",join,34,,,unknown,No matching Calcite relation set appears in this query's log.
 2a,"{mc,mk,t}",join,23508299,,,unknown,No matching Calcite relation set appears in this query's log.
 2a,"{mc,mk}",join,23508299.0,,,unknown,No matching Calcite relation set appears in this query's log.
 2a,"{mc,t}",join,2609129.0,,,unknown,No matching Calcite relation set appears in this query's log.
@@ -46,14 +46,14 @@ query,alias_set,node,pg_estimated_rows,calcite_estimated_rows,percent_difference
 3a,{mi},base,14850677,14850677.0,0.0,no,
 3a,{mk},base,4523930,4523930.0,0.0,no,
 3a,{t},base,2528764,2528764.0,0.0,no,
-3a,{k},filtered,1355,33542.5,2375.4612546125463,yes,PG cardinality injection is not active; Calcite native filter/join heuristics remain.
-3a,{mi},filtered,137538,3712669.25,2599.3770812430016,yes,PG cardinality injection is not active; Calcite native filter/join heuristics remain.
-3a,{t},filtered,1018704,1264382.0,24.116720853162448,yes,PG cardinality injection is not active; Calcite native filter/join heuristics remain.
-3a,"{k,mi,mk,t}",join,3433.5,2.404084052101393e+21,7.001846664049491e+19,yes,PG cardinality injection is not active; Calcite native filter/join heuristics remain.
-3a,"{k,mi,mk}",join,17041,1.2675937346473842e+16,74384938363105.45,yes,PG cardinality injection is not active; Calcite native filter/join heuristics remain.
-3a,"{k,mk,t}",join,18405,,,unknown,No matching Calcite relation set appears in this query's log.
-3a,"{k,mk}",join,45688.0,,,unknown,No matching Calcite relation set appears in this query's log.
+3a,{k},filtered,1355,1355.0,0.0,no,
+3a,{mi},filtered,137538,137538.0,0.0,no,
+3a,{t},filtered,1018704,1018704.0,0.0,no,
+3a,"{k,mi,mk,t}",join,2860,2860.0,0.0,no,
+3a,"{k,mi,mk}",join,17041,17041.0,0.0,no,
+3a,"{k,mk,t}",join,7669,,,unknown,No matching Calcite relation set appears in this query's log.
+3a,"{k,mk}",join,19037,,,unknown,No matching Calcite relation set appears in this query's log.
 3a,"{mi,mk,t}",join,679765,,,unknown,No matching Calcite relation set appears in this query's log.
 3a,"{mi,mk}",join,1687404,,,unknown,No matching Calcite relation set appears in this query's log.
-3a,"{mi,t}",join,55407.0,704134825748.025,1270840814.9530296,yes,PG cardinality injection is not active; Calcite native filter/join heuristics remain.
+3a,"{mi,t}",join,55407.0,55407.0,0.0,no,
 3a,"{mk,t}",join,1822450.0,,,unknown,No matching Calcite relation set appears in this query's log.

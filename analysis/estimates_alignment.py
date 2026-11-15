@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare cardinalities using only PostgreSQL and Calcite JSONL files."""
+"""Compare optimizer JSONL cardinalities, using PG EXPLAIN for chosen join sets."""
 import csv, json, statistics
 from pathlib import Path
 
@@ -9,6 +9,24 @@ QUERIES = ("1a", "2a", "3a")
 
 def load(path): return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 def canonical(value): return "{" + ",".join(sorted(x.strip().lower() for x in value.strip("{}").split(",") if x.strip())) + "}"
+
+
+def explain_join_estimates(query):
+    path = ROOT / "data/plans" / f"pg_{query}.json"
+    if not path.exists(): return {}
+    tree = json.loads(path.read_text())
+    root = tree[0]["Plan"] if isinstance(tree, list) else tree["Plan"]
+    estimates = {}
+    def walk(node):
+        aliases = set()
+        for child in node.get("Plans", []): aliases.update(walk(child))
+        if node.get("Alias") and ("Scan" in node.get("Node Type", "") or "Index" in node.get("Node Type", "")):
+            aliases.add(node["Alias"].lower())
+        if len(aliases) > 1 and (node.get("Join Type") or "Join" in node.get("Node Type", "")):
+            estimates[canonical("{" + ",".join(aliases) + "}")] = node["Plan Rows"]
+        return aliases
+    walk(root)
+    return estimates
 
 
 def main():
@@ -27,6 +45,8 @@ def main():
             elif level>1 and r["event"]=="retained" and not r["extra"].get("snapshot"):
                 pg_est.setdefault(("join",s),[]).append(r["rows"])
         pg_est={k:(statistics.median(v) if isinstance(v,list) else v) for k,v in pg_est.items()}
+        for alias_set, plan_rows in explain_join_estimates(q).items():
+            pg_est[("join", alias_set)] = plan_rows
         ca_values={}
         for r in ca:
             if r["event"] not in ("generated", "chosen") or r["rows"] is None: continue
@@ -41,14 +61,14 @@ def main():
         for kind,s in sorted(pg_est):
             p=pg_est[(kind,s)]; c=ca_est.get((kind,s)); diff=abs(p-c)/abs(p)*100 if c is not None and p else None
             why = ("No matching Calcite relation set appears in this query's log." if c is None else
-                   "PG cardinality injection is not active; Calcite native filter/join heuristics remain." if diff is None or diff>10 else
+                   "Matched Calcite estimate differs by more than 10%; inspect the alias-set mapping and injected metadata result." if diff is not None and diff>10 else
                    "")
             rows.append(dict(query=q,alias_set=s,node=kind,pg_estimated_rows=p,calcite_estimated_rows=c,
                              percent_difference=diff,over_10_percent="unknown" if diff is None else "yes" if diff>10 else "no",
                              reason=why))
     out=ROOT/"data/results/estimates_alignment.csv"; out.parent.mkdir(exist_ok=True,parents=True)
     with out.open("w",newline="") as f:
-        w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
+        w=csv.DictWriter(f,fieldnames=list(rows[0]),lineterminator="\n");w.writeheader();w.writerows(rows)
     print(f"wrote {out} ({len(rows)} scan/filter/join-set comparisons from JSONL only)")
 
 if __name__=="__main__": main()

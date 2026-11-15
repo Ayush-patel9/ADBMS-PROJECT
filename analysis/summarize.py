@@ -17,7 +17,7 @@ def read(path):
 
 def write(name, rows, fields):
     with (OUT / name).open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fields)
+        w = csv.DictWriter(f, fieldnames=fields, lineterminator="\n")
         w.writeheader(); w.writerows(rows)
 
 
@@ -38,15 +38,32 @@ def calcite_counts(records):
     return generated, retained, pruned
 
 
+def calcite_topdown_counts(records):
+    snap = next((r for r in reversed(records) if r["extra"].get("source") == "memo_snapshot"), None)
+    retained = snap["extra"]["best_per_subset_retained"] if snap else len({r["extra"].get("node_id") for r in records if r["event"] == "chosen"})
+    pruned = sum(r["event"] == "pruned" and r["reason"] in ("duplicate", "cost_bound") for r in records)
+    unique = snap["extra"]["unique_rel_nodes"] if snap else len({r["extra"].get("node_id") for r in records if r["event"] == "generated"})
+    generated = unique + pruned
+    return generated, retained, pruned
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    summary, levels, rules, orders, findings = [], [], [], [], []
+    summary, topdown_summary, levels, rules, orders, findings = [], [], [], [], [], []
     for q in QUERIES:
         pg, calc = read(LOGS / f"pg_{q}.jsonl"), read(LOGS / f"calcite_{q}.jsonl")
         for engine, recs, counts in (("pg", pg, pg_counts(pg)), ("calcite", calc, calcite_counts(calc))):
             g, r, p = counts
             summary.append(dict(query=q, engine=engine, generated=g, retained=r, pruned=p,
                                 prune_ratio=(p / g if g else 0), definition=("DP level pathlist survivors; local dominance/precheck" if engine == "pg" else "unique memo RelNodes + duplicate/cost-bound productions; best per subset")))
+        topdown = read(LOGS / f"calcite_{q}_topdown.jsonl")
+        g, r, p = calcite_topdown_counts(topdown)
+        duplicate = sum(x["event"] == "pruned" and x["reason"] == "duplicate" for x in topdown)
+        cost_bound = sum(x["event"] == "pruned" and x["reason"] == "cost_bound" for x in topdown)
+        topdown_summary.append(dict(query=q, planner_mode="topdown", generated=g, retained=r, pruned=p,
+                                    prune_ratio=(p / g if g else 0), duplicate=duplicate,
+                                    cost_bound=cost_bound,
+                                    definition="unique memo RelNodes + duplicate/cost-bound productions; best per subset"))
         pg_levels = defaultdict(Counter)
         for r in pg:
             src = r["extra"].get("source")
@@ -74,6 +91,7 @@ def main():
                            calcite_cost=c["cost"] if c else "", calcite_rows=c["rows"] if c else "",
                            same_join_order=(p["join_order"] == c["join_order"] if p and c else "unknown")))
     write("pruning_summary.csv", summary, list(summary[0]))
+    write("calcite_topdown_summary.csv", topdown_summary, list(topdown_summary[0]))
     write("pg_per_level.csv", levels, list(levels[0]))
     write("calcite_per_rule.csv", rules, list(rules[0]))
     write("join_order_comparison.csv", orders, list(orders[0]))
@@ -83,7 +101,7 @@ def main():
         larger = pg_row if pg_row["prune_ratio"] > calc_row["prune_ratio"] else calc_row if calc_row["prune_ratio"] > pg_row["prune_ratio"] else None
         findings.append(f"{q}: {larger['engine']} has the larger defined prune ratio ({larger['prune_ratio']:.4f}) via " + ("PG local add_path dominance/precheck." if larger["engine"] == "pg" else "Calcite duplicate/cost-bound events.") if larger else f"{q}: equal defined prune ratios ({pg_row['prune_ratio']:.4f}); mechanisms remain distinct.")
     (OUT / "pruning_findings.md").write_text("# Pruning findings\n\n" + "\n".join(f"- {s}" for s in findings) + "\n")
-    print(f"wrote 4 CSVs and pruning_findings.md under {OUT}")
+    print(f"wrote 5 CSVs and pruning_findings.md under {OUT}")
 
 
 if __name__ == "__main__": main()

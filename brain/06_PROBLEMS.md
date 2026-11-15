@@ -47,19 +47,19 @@
 - Impact: Existing Calcite log cannot be summarized as shared-schema data.
 - Status: Resolved. Replaced Calcite JSONL for 1a/2a/3a and all three files pass the validator.
 
-## P-009 — Calcite per-column selectivity is not PostgreSQL-equivalent
+## P-009 — Calcite selectivity rules are not PostgreSQL-equivalent
 
 - First observed: 2026-11-15
 - Evidence: `StatsJdbcSchemaFactory` passes PG `reltuples` to `Statistic` and loads `null_frac`, `n_distinct`, MCV values/frequencies, and histogram bounds into its table wrapper. Calcite's `Statistic` interface does not expose those values to its built-in filter/join selectivity calculations, and the current runner does not install a custom selectivity metadata provider.
-- Impact: Calcite base estimates align exactly, but seven filtered scan pairs in `data/results/estimates_alignment.csv` exceed 10%. Do not claim PostgreSQL eqsel/eqjoinsel or histogram parity.
-- Current handling: Keep the observed estimates and flags. Explain the approximation in `docs/calcite_stats.md`; Step 5 must display the CSV values from logs and keep engine differences explicit.
+- Impact: Injected filter and join rows align for available alias-set keys, but the method copies output estimates rather than reproducing PostgreSQL selectivity calculations. Do not claim `eqsel`/`eqjoinsel` or histogram parity.
+- Current handling: Describe the method as calibration by injection in `docs/calcite_stats.md`; Phase 2 may implement native Calcite selectivity metadata if needed.
 
-## P-010 — PG cardinality metadata injection is not active
+## P-010 — Calcite relation sets missing from alignment
 
 - First observed: 2026-11-15
-- Evidence: `PgEstimateMetadataProvider` was installed on the Calcite cluster before optimization, but Calcite logs still contain native heuristic filter/join row counts and no `pg_rowcount_fallback` records. The expected PG cardinalities did not appear in chosen plans.
-- Impact: Step 4b target (all matching scan and join-set pairs within 10%) is not met; the generated alignment includes 15 over-10% known pairs and 28 alias sets with no Calcite counterpart.
-- Current handling: Explicitly label the attempt ineffective in `docs/calcite_stats.md`; do not describe the output as calibrated.
+- Evidence: The corrected handler now dispatches; every matched scan/join-set pair in `data/results/estimates_alignment.csv` is within 10%. However, 28 PG join-set rows have no corresponding Calcite node in the trace. Missing keys generate explicit `pg_rowcount_fallback` records.
+- Impact: The within-10% target is verifiable for 30 represented pairs; all PG join-set pairs cannot be compared because 28 have no Calcite counterpart. This remains an instrumentation/coverage limitation.
+- Current handling: Report the 28 unknowns explicitly. `docs/calcite_stats.md` labels the method calibration by injection, not an eqsel/eqjoinsel port.
 
 ## P-011 — Dashboard screenshot cannot be written in this session
 

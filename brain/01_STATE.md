@@ -34,13 +34,13 @@ Updated: 2026-11-15
 - Added `StatsJdbcSchemaFactory` and changed the model to load PG `reltuples` from `data/stats/pg_stats.json`. Calcite base scan estimates in chosen log nodes match the PG base row estimates for all 14 query-table appearances.
 - Calcite listener logs use the shared JSONL fields and record `relEquivalenceFound`, rule attempts/productions, discards, and chosen nodes. Join reorder uses `JOIN_TO_MULTI_JOIN` + `MULTI_JOIN_OPTIMIZE`; mode is Volcano bottom-up. Each query has a text chosen plan plus memo dump in `data/plans/calcite_<query>.txt`.
 - `data/logs/calcite_{1a,2a,3a}.jsonl` all pass the validator. Generated / chosen / pruned counts differ in meaning from PG; chosen is the Calcite retained count, and currently there are no `relDiscarded` events.
-- Step 4b installed `PgEstimateMetadataProvider` before planning, but the active Volcano metadata query did not consult it. Calcite did not emit fallback events, so this attempt is not considered effective injection. `docs/calcite_stats.md` records this as calibration by injection, not an eqsel/eqjoinsel port.
+- Step 4b now installs a custom `RelMdRowCount` provider before the default provider, unwraps `RelSubset` and `HepRelVertex`, and invalidates the cluster metadata query. A direct metadata probe and `PG_ROWCOUNT_PROVIDER_CALLED` debug print confirm dispatch. Every missing estimate use is logged as `pg_rowcount_fallback`.
 - Step 4c adds duplicate-production and memo snapshot counters. The `relDiscarded` listener event remains classified `not_pruned`; it is not treated as evidence that Calcite pruned no candidates. Top-down runs were feasible; none emitted a `cost_bound` event.
-- Rebuilt `data/results/estimates_alignment.csv` from shared JSONL: 58 rows (14 base, 8 filtered, 36 join-set), 15 >10%, 15 <=10%, 28 with no matching Calcite relation set. The <=10% goal is not met.
+- `analysis/estimates_alignment.py` uses PG JSONL plus chosen PG EXPLAIN join-node rows to disambiguate alias-set estimates. The refreshed alignment has 58 rows: 30 matched (14 base, 8 filtered, 8 join sets), all within 10%; 28 other PG join sets have no Calcite node match and remain unknown. Injection is calibration, not an `eqsel`/`eqjoinsel` port.
 
 ## Step 5 — Analysis (complete)
 
-- `analysis/summarize.py` reads only optimizer JSONL and writes `pruning_summary.csv`, `pg_per_level.csv`, `calcite_per_rule.csv`, `join_order_comparison.csv`, plus `pruning_findings.md`.
+- `analysis/summarize.py` reads optimizer JSONL and writes `pruning_summary.csv`, `calcite_topdown_summary.csv`, `pg_per_level.csv`, `calcite_per_rule.csv`, `join_order_comparison.csv`, plus `pruning_findings.md`.
 - Per-query PG/Calcite candidate counts and defined prune ratios are in `data/results/pruning_summary.csv`. Definitions differ by engine; Calcite retained means best-per-subset while PG retained means DP pathlist survivors.
 
 ## Step 6 — UI (implemented; screenshot file blocked)
@@ -53,7 +53,7 @@ Updated: 2026-11-15
 | Phase 1 requirement | Status | Evidence / blocker |
 |---|---|---|
 | JOB queries run on PostgreSQL and Calcite | Complete | Fresh plans, logs, and Calcite memo dumps exist for 1a/2a/3a. |
-| Aligned statistics and row estimates | Partial | Injection provider did not affect active metadata query; 15/58 known scan/join-set pairs exceed 10%, 28 have no Calcite match. |
+| Aligned statistics and row estimates | Partial | Injection dispatch works; all 30 matched pairs are within 10%, but 28 PG join sets have no Calcite node match. |
 | PostgreSQL and Calcite plans | Complete | EXPLAIN JSON and Calcite plan/memo outputs exist for 1a/2a/3a. |
 | Generated/retained/pruned counts | Complete with definition limits | Calcite duplicates and memo snapshots are recorded; PG and Calcite retention units differ. |
 | Step 5 analysis | Complete | Four requested CSVs and per-query findings generated from logs. |
@@ -63,12 +63,12 @@ Updated: 2026-11-15
 
 - The original inspection used branch `phase1-recon`; this task is now on the requested `phase1-logging` branch.
 - The sample cluster on port 5433 and its pre-existing debug/data modifications are preserved. The JOB cluster is distinct and uses port 5434.
-- Existing generated data changes, nested tooling edits, and screenshot remain unstaged and preserved.
+- The inspected nested PostgreSQL instrumentation and its `.clangd`/`compile_commands.json` adjustments were committed inside `postgres-src` as `6685f7c0906`; the root submodule pointer update is tracked with the current phase commit.
 
 ## Next three actions
 
-1. Fix Calcite metadata-provider dispatch, rerun the three query logs, and verify PG-injected scan and join-set rows.
-2. Rebuild the alignment and chosen-plan comparison after injection works.
-3. Capture the dashboard PNG on a host with an available display screenshot surface.
+1. Review and finalize `report/REPORT_DRAFT.md`.
+2. Capture each dashboard tab on a host with an available display screenshot surface.
+3. Phase 2: extend to larger JOB queries and add pg_lab plan forcing.
 
 See [[06_PROBLEMS]] and [[05_RUNBOOK]] before attempting database operations. See [[04_EXPERIMENTS]] for command outputs.

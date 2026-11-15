@@ -24,8 +24,9 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 - [[sessions/2026-11-11_01]] — candidate JOB cluster and port conflict investigation
 - [[sessions/2026-11-15_01]] — logging-task Step 1 reconnaissance
 - [[sessions/2026-11-15_02]] — logging-task Steps 2–4
-- [[sessions/2026-11-15_03]] — Step 4b–6 calibration attempt, analysis, and dashboard
+- [[sessions/2026-11-15_03]] — initial Step 4b–6 attempt and dashboard
+- [[sessions/2026-11-15_04]] — provider dispatch fix, refreshed results, and report draft
 
 ## Data locations
 
-Present artifacts: `data/stats/` has PG stats and cost JSON; `data/plans/` has PG EXPLAIN JSON and Calcite chosen plans/memo dumps for 1a/2a/3a; `data/logs/` has validated PG, Calcite bottom-up, and Calcite top-down JSONL. Step 4b injection was attempted but did not affect the active Calcite metadata query; estimates remain unaligned. Step 4c counters, Step 5 analysis, and `ui/app.py` are implemented. PNG screenshot is blocked by lack of a display capture device. See [[sessions/2026-11-15_03]].
+Present artifacts: `data/stats/` has PG stats and cost JSON; `data/plans/` has PG EXPLAIN JSON and Calcite chosen plans/memo dumps for 1a/2a/3a; `data/logs/` has validated PG, Calcite bottom-up, and Calcite top-down JSONL. Step 4b provider now dispatches; all 30 matched row comparisons are within 10%, while 28 PG join sets are absent from Calcite logs. Step 4c counters, Step 5 CSVs, `ui/app.py`, and `report/REPORT_DRAFT.md` are present. Screenshot file remains blocked by host display capture. See [[sessions/2026-11-15_04]].
