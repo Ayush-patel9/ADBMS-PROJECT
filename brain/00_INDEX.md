@@ -20,6 +20,7 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 - [analysis/export_static.py](../analysis/export_static.py) — make a single-file offline presentation bundle
 - [analysis/capture_ui_screenshots.py](../analysis/capture_ui_screenshots.py) — headless capture of all eight UI views
 - [report/SCREENSHOT_GUIDE.md](../report/SCREENSHOT_GUIDE.md) — launch and presentation guide
+- [report/REPORT.md](../report/REPORT.md) — Phase 1 academic report
 - [report/optimizer_studio_offline.html](../report/optimizer_studio_offline.html) — self-contained offline dashboard
 - [analysis/run_pg_instrumented.py](../analysis/run_pg_instrumented.py) — run JOB queries and extract PostgreSQL JSONL events and EXPLAIN plans
 - [analysis/estimates_alignment.py](../analysis/estimates_alignment.py) — build row-estimate alignment from JSONL logs only

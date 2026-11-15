@@ -19,3 +19,7 @@ The presentation review added SQL from canonical query files, a data-driven opti
 ## Phase C selected-plan findings
 
 `data/results/join_order_comparison.csv` reports `same_join_order=False` for 1a, 2a, and 3a. The first smallest alias-set joins also differ: PG `{it, mi_idx}` vs Calcite `{ct, it}` (1a); `{k, mk}` vs `{cn, k}` (2a); `{k, mk}` vs `{mi, t}` (3a), as detailed in `data/results/join_order_analysis.md`. These are observations from chosen plans. They do not show which optimizer mechanism caused the differences. Exact per-step plan costs in the detailed comparison are native to each engine and are not compared across systems.
+
+## Phase D report
+
+The complete WP11 report is [`report/REPORT.md`](../../report/REPORT.md). Its numeric results are drawn from the result CSVs; it includes role-based team split (individual names are not present in the project notes), the shared schema and engine-specific counter definitions, all PostgreSQL levels, bottom-up/top-down counts, the matched/unknown estimate table, chosen join-order table, UI figures, limitations, and Phase 2 plan. References link to System R, Cascades, JOB, PostgreSQL documentation, and Calcite documentation.

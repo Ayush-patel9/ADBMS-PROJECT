@@ -75,3 +75,7 @@ The review prompt asked to create/check out `phase1-ui` from `origin/phase1-ui`.
 ## 2026-11-16 — Exact SQL absent from optimizer logs
 
 SQL text is not emitted in the immutable optimizer traces/plans. Review instruction A1 explicitly requests SQL from canonical `queries/job/*.sql`; D-016 records the builder exception. The presentation app itself consumes prepared JSON only.
+
+## 2026-11-16 — Phase D report audit
+
+No new report blocker was found. The report retains P-010's 28 unmatched PG estimate rows as unknown and P-011's current-environment Playwright recapture limitation; it does not claim a cross-engine execution winner or a cause for the selected-order differences.

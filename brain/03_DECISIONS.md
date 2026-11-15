@@ -123,3 +123,10 @@
 - Decision: The plan comparison groups join nodes by alias-set size and reports the smallest join set as the first visible construction point; same-size joins are not assigned a temporal order. It reports differences without attributing them to a single optimizer mechanism.
 - Why: Chosen plan trees show the outcome, but do not isolate effects from cost models, search strategy, operator alternatives, or estimate coverage.
 - Consequence: Phase C analysis and the paper should treat join-order divergence as an observation and reserve causal claims for controlled plan forcing.
+
+## D-019 — Source report metrics from committed result CSVs
+
+- Date: 2026-11-16
+- Decision: All experimental count, ratio, estimate, selected-order, and cost values in `report/REPORT.md` are transcribed or formatted from `data/results/*.csv`; background claims cite primary papers or official documentation.
+- Why: The report must be independently auditable and must not introduce figures absent from the analysis outputs.
+- Consequence: Detailed per-join plan parsing remains in `join_order_analysis.md`; the main numerical comparison uses `join_order_comparison.csv`.
