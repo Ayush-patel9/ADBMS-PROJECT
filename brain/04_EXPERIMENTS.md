@@ -106,3 +106,10 @@
 - **Setup:** Ran `analysis/compare_join_orders.py`, `analysis/summarize.py`, and `analysis/estimates_alignment.py`; reviewed the resulting Markdown/CSVs.
 - **Result:** Chosen join-order comparison has `same_join_order=False` for 1a, 2a, and 3a. Smallest selected join sets differ for each query. Alignment retains 58 rows: 30 matching (all within 10%) and 28 unknown.
 - **Interpretation:** The plans establish selected-order divergence but do not isolate causes among search strategy, operators, costs, and remaining estimate coverage. The written findings make this limitation explicit. Cross-engine cost estimates are not numerically compared.
+
+## 2026-11-16 — Phase E end-to-end verification
+
+- **Hypothesis:** The checked-in Phase 1 artifacts and presentation can be rebuilt and served from the active environment without changing raw optimizer evidence.
+- **Setup:** Ran `mvn -q compile`; validated each of the nine PG/Calcite bottom-up/top-down traces; reran summary, alignment, selected-plan comparison, visualization-data build, and offline export. Ran Streamlit AppTest, launched `ui/app.py` on port 8504, checked health and page HTTP responses, and hash-compared all source logs/plans to the pre-review values.
+- **Result:** Compile passed; all nine validators passed; analysis and UI builders succeeded; AppTest had zero exceptions for each query selection; `/_stcore/health` returned `ok`; `/` returned HTTP 200; 18 log/plan hashes were unchanged; eight screenshot files exist.
+- **Interpretation:** Reproduction and service startup work. Automated screenshot recapture is still limited by unavailable Playwright/PyPI, tracked in P-011. The app now uses supported `st.iframe` and requires Streamlit >=1.56.

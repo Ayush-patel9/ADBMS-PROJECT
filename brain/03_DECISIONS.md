@@ -130,3 +130,10 @@
 - Decision: All experimental count, ratio, estimate, selected-order, and cost values in `report/REPORT.md` are transcribed or formatted from `data/results/*.csv`; background claims cite primary papers or official documentation.
 - Why: The report must be independently auditable and must not introduce figures absent from the analysis outputs.
 - Consequence: Detailed per-join plan parsing remains in `join_order_analysis.md`; the main numerical comparison uses `join_order_comparison.csv`.
+
+## D-020 — Use Streamlit's supported iframe API
+
+- Date: 2026-11-16
+- Decision: Embed the trusted, locally generated dashboard with `st.iframe` and require Streamlit 1.56 or newer.
+- Why: The clean AppTest showed the interface runs on Streamlit 1.67, while the older `st.components.v1.html` API emitted a deprecation warning. Streamlit documents `st.iframe` as the supported option for interactive HTML; `st.html` sanitizes/ignores JavaScript by default.
+- Consequence: The iframe continues running the D3 dashboard and avoids a deprecated helper. The iframe content is generated solely from project-owned HTML/JS and prepared local data.

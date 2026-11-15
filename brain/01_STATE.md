@@ -5,13 +5,15 @@ Updated: 2026-11-16
 ## Current review status — 2026-11-16
 
 - Branch `phase1-ui` is already active and tracks `origin/phase1-ui`.
-- Complete review is in progress on `phase1-ui`. Phase A is committed as `d99856a`; Phase B as `4e51c97`; Phase C as `f5c5a08`; Phase D report is drafted and ready to commit. Phase E remains.
+- Complete review is on `phase1-ui`. Phase A is committed as `d99856a`; Phase B as `4e51c97`; Phase C as `f5c5a08`; Phase D as `94b4028`. Phase E checks passed; the Streamlit iframe compatibility fix and final verification record are included in the Phase E commit.
 - Phase A outputs: all nine JSONL validators passed; analysis and UI data regenerated; log/plan hashes are unchanged; Maven compile passed; CSS formatting preserved its non-whitespace tokens.
 - Phase B: built the eight-view dashboard and offline bundle, populated SQL from canonical query files, included per-query evidence inventory, clarified unmatched estimate explanations, and visually inspected the How It Works / Plans / Replay / Estimates views. Current screenshot artifacts are in `report/figs/`.
 - Phase B re-capture limitation: `analysis/capture_ui_screenshots.py` could not be rerun in the current Python environment because Playwright is not installed and PyPI DNS/network access is unavailable. The existing eight screenshots are present from the prior capture; the offline page was rendered and visually checked through the browser. The guide now gives exact regeneration commands.
 - Phase C: `analysis/compare_join_orders.py` parses all six selected plans into `data/results/join_order_analysis.md`. All three query rows in `join_order_comparison.csv` show different chosen join orders; the first smallest alias sets also differ. No causal claim is made. `summarize.py` and `estimates_alignment.py` were rerun; all 58 estimate rows and per-query findings regenerated.
 - Phase D: `report/REPORT.md` follows WP11, cites primary/official sources, includes PG per-level, both Calcite modes, alignment, order comparison, screenshots, limitations, and Phase 2 plan. Experiment numbers are sourced from `data/results/*.csv`.
-- Next: commit the report and then run Phase E end-to-end checks.
+- Phase E: Maven compile passed; all nine JSONL validators passed; summarize, estimates alignment, join-order comparison, UI data build, and offline export regenerated successfully. Streamlit 1.67 clean AppTest returned no exceptions for 1a/2a/3a, and a fresh server on port 8504 returned `ok` from `/_stcore/health` and HTTP 200 for `/`. Replaced deprecated `components.html` with `st.iframe`, and raised the requirements floor to 1.56.
+- Phase E screenshot limitation remains P-011: eight existing screenshots are present; the Playwright helper cannot be rerun here without unavailable Playwright/PyPI access. The offline bundle rendered and was visually inspected in-browser.
+- Next: confirm the clean branch and commit list, then push `phase1-ui` with a normal fast-forward update (authorized earlier; never force push).
 
 
 ## Step 1 — Recon (complete)
@@ -73,7 +75,7 @@ Updated: 2026-11-16
 | PostgreSQL and Calcite plans | Complete | EXPLAIN JSON and Calcite plan/memo outputs exist for 1a/2a/3a. |
 | Generated/retained/pruned counts | Complete with definition limits | Calcite duplicates and memo snapshots are recorded; PG and Calcite retention units differ. |
 | Step 5 analysis | Complete | Four requested CSVs and per-query findings generated from logs. |
-| UI | In review on `phase1-ui` | Eight interactive views, prepared data, standalone offline bundle, eight screenshots present; current-environment headless recapture is blocked by missing Playwright. |
+| UI | Complete on `phase1-ui` | Eight interactive views, prepared data, standalone offline bundle, Streamlit clean-start and query-switch AppTest, HTTP health and page checks, and eight screenshots present. Headless screenshot recapture remains blocked by missing Playwright in this environment. |
 
 ## Historical baseline
 
@@ -83,8 +85,8 @@ Updated: 2026-11-16
 
 ## Next three actions
 
-1. Commit the WP11 report.
-2. Run Phase E verification across Java, logs, Python analysis, Streamlit, and browser views.
-3. Update the final state and commit the verification record.
+1. Confirm the final branch status and commits.
+2. Push `phase1-ui` normally, without force.
+3. Report the final commit and remote status.
 
 See [[06_PROBLEMS]] and [[05_RUNBOOK]] before attempting database operations. See [[04_EXPERIMENTS]] for command outputs.

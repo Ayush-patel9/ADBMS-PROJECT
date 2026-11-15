@@ -12,7 +12,7 @@ The chosen Calcite join order changed after injection for all selected queries a
 
 ## UI handoff
 
-`ui/app.py` is the six-tab Streamlit interface; the presentation deliverable is the eight-view standalone bundle at `report/optimizer_studio_offline.html`. Eight offline view screenshots are present in `report/figs/`. The current environment could not rerun the Playwright capture helper because the package is unavailable and PyPI DNS resolution failed; `report/SCREENSHOT_GUIDE.md` gives the PNG-button workflow and automated regeneration steps.
+`ui/app.py` embeds the same eight-view dashboard as `report/optimizer_studio_offline.html` using `st.iframe`. AppTest returned no exceptions on all three query selections; a fresh `streamlit run ui/app.py` on port 8504 reported healthy and served HTTP 200. Eight offline view screenshots are present in `report/figs/`. The current environment could not rerun the Playwright capture helper because the package is unavailable and PyPI DNS resolution failed; `report/SCREENSHOT_GUIDE.md` gives the PNG-button workflow and automated regeneration steps.
 
 The presentation review added SQL from canonical query files, a data-driven optimizer walkthrough, plan/memo/replay details, and explicit limits around inferred DP edges and unknown alignment. `analysis/compare_join_orders.py` provides the pairwise chosen-plan evidence for the Phase C written comparison.
 

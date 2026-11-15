@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 import streamlit as st
-import streamlit.components.v1 as components
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / "ui"
@@ -50,4 +49,4 @@ html = html.replace('<script src="viz.js"></script>', f"<script>{js}</script>")
 html = html.replace("__VIZ_DATA__", compressed)
 html = html.replace('__QUERY__', query).replace('__MODE__', 'bottomup').replace('__ENCODING__', 'gzip-base64')
 
-components.html(html, height=980, scrolling=True)
+st.iframe(html, height=980, width="stretch", alt="Interactive optimizer search and plan comparison")

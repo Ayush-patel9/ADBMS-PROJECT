@@ -79,3 +79,7 @@ SQL text is not emitted in the immutable optimizer traces/plans. Review instruct
 ## 2026-11-16 — Phase D report audit
 
 No new report blocker was found. The report retains P-010's 28 unmatched PG estimate rows as unknown and P-011's current-environment Playwright recapture limitation; it does not claim a cross-engine execution winner or a cause for the selected-order differences.
+
+## 2026-11-16 — Phase E UI verification
+
+The initial clean AppTest passed but surfaced Streamlit's deprecation warning for `components.html`. This was fixed by switching to `st.iframe` and raising the requirements floor to 1.56. AppTest then passed without that warning; the clean server returned healthy and served the app. P-011 remains only the Playwright screenshot re-capture limitation.
