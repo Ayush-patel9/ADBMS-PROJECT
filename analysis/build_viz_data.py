@@ -34,10 +34,17 @@ def safe_number(value):
         return None
 
 
-def sql_aliases(sql: str) -> dict[str, str]:
-    return {table.lower(): alias.lower() for table, alias in re.findall(
-        r'"([a-zA-Z0-9_]+)"\s+AS\s+([a-zA-Z][a-zA-Z0-9_]*)', sql, re.I
-    )}
+def plan_aliases(raw: dict) -> dict[str, str]:
+    """Map base relation names to aliases found in the captured PG EXPLAIN."""
+    aliases: dict[str, str] = {}
+    def visit(node: dict) -> None:
+        relation, alias = node.get("Relation Name"), node.get("Alias")
+        if relation and alias:
+            aliases[relation.lower()] = alias.lower()
+        for child in node.get("Plans", []):
+            visit(child)
+    visit(raw)
+    return aliases
 
 
 def canonical_set(value: str) -> str:
@@ -214,14 +221,25 @@ def build_calcite_memo(records: list[dict]) -> dict:
             "duplicate_count": sum(len(x["duplicates"]) for x in sets.values())}
 
 
+def build_rule_counts(records: list[dict]) -> list[dict]:
+    counts = defaultdict(lambda: {"attempted": 0, "fired": 0})
+    for row in records:
+        extra = row.get("extra") or {}
+        rule = extra.get("rule")
+        if row.get("event") == "rule_fired" and rule:
+            if extra.get("phase") == "attempted":
+                counts[rule]["attempted"] += 1
+            elif extra.get("phase") == "produced":
+                counts[rule]["fired"] += 1
+    return [{"rule": rule, **values} for rule, values in sorted(counts.items())]
+
+
 def build_query(query: str) -> dict:
-    sql_path = ROOT / "queries" / "job" / f"{query}.sql"
-    sql = sql_path.read_text() if sql_path.exists() else None
-    aliases = sql_aliases(sql or "")
     pg_events = read_jsonl(DATA / "logs" / f"pg_{query}.jsonl")
     pg_header = next((x for x in pg_events if x.get("op") == "RunHeader"), {})
     pg_plan_file = DATA / "plans" / f"pg_{query}.json"
     pg_plan_raw = json.loads(pg_plan_file.read_text()) if pg_plan_file.exists() else None
+    aliases = plan_aliases(pg_plan_raw[0]["Plan"]) if pg_plan_raw else {}
     pg_plan = parse_pg_plan(pg_plan_raw[0]["Plan"], aliases) if pg_plan_raw else None
     alignment = [x for x in read_csv(DATA / "results" / "estimates_alignment.csv") if x.get("query") == query]
     summary = [x for x in read_csv(DATA / "results" / "pruning_summary.csv") if x.get("query") == query]
@@ -237,6 +255,10 @@ def build_query(query: str) -> dict:
             "plan": parse_calcite_plan(plan_file, aliases),
             "plan_text": plan_file.read_text().split("=== VOLCANO MEMO DUMP ===", 1)[0] if plan_file.exists() else None,
             "summary": mode_summary,
+            "chosen": (lambda row: {key: row.get(key) for key in ("set", "op", "join_order", "cost", "rows", "level")}
+                       if row else None)(max((row for row in events if row.get("event") == "chosen"),
+                                             key=lambda row: (row.get("level", 0), row.get("seq", 0)), default=None)),
+            "rules": build_rule_counts(events) if mode == "topdown" else rules,
         }
     timeline = []
     for mode, value in modes.items():
@@ -262,13 +284,20 @@ def build_query(query: str) -> dict:
         timeline.append(item)
     timeline.sort(key=lambda x: (x.get("seq", 0), x.get("planner_mode", "")))
     return {
-        "meta": {"query": query, "sql": sql, "settings": (pg_header.get("extra") or {}), "calcite_modes": ["bottomup", "topdown"]},
+        "meta": {"query": query, "sql": None, "settings": (pg_header.get("extra") or {}), "calcite_modes": ["bottomup", "topdown"]},
         "pg_dp": build_pg_dp(pg_events), "pg_plan": pg_plan,
         "calcite_memo": {mode: value["memo"] for mode, value in modes.items()},
         "calcite_plan": {mode: value["plan"] for mode, value in modes.items()},
         "calcite_plan_text": {mode: value["plan_text"] for mode, value in modes.items()},
         "rules": rules, "timeline": timeline, "alignment": alignment,
+        "rules_by_mode": {mode: value["rules"] for mode, value in modes.items()},
         "summary": summary, "calcite_modes": {mode: {"summary": value["summary"]} for mode, value in modes.items()},
+        "compare_summary": read_csv(DATA / "results" / "pruning_summary.csv"),
+        "compare_topdown": read_csv(DATA / "results" / "calcite_topdown_summary.csv"),
+        "plan_comparison": read_csv(DATA / "results" / "join_order_comparison.csv"),
+        "calcite_chosen": {mode: value["chosen"] for mode, value in modes.items()},
+        "pg_chosen": next(({key: row.get(key) for key in ("set", "op", "join_order", "cost", "rows", "level")}
+                            for row in reversed(pg_events) if row.get("event") == "chosen"), None),
     }
 
 

@@ -43,13 +43,14 @@ Updated: 2026-11-15
 - `analysis/summarize.py` reads optimizer JSONL and writes `pruning_summary.csv`, `calcite_topdown_summary.csv`, `pg_per_level.csv`, `calcite_per_rule.csv`, `join_order_comparison.csv`, plus `pruning_findings.md`.
 - Per-query PG/Calcite candidate counts and defined prune ratios are in `data/results/pruning_summary.csv`. Definitions differ by engine; Calcite retained means best-per-subset while PG retained means DP pathlist survivors.
 
-## Step 6 — UI (presentation overhaul in progress)
+## Step 6 — UI (presentation overhaul complete on phase1-ui)
 
-- The previous six-tab dashboard remains on `phase1-logging`; the current work branch `phase1-ui` was created from that commit.
-- Added `analysis/build_viz_data.py` and generated `ui/data/{1a,2a,3a}.json` with SQL/settings, PG DP candidate groups, PG plan tree, Calcite memo/plan for both modes, rules, ordered event timeline, alignment, and summary data. The UI will consume only those prepared JSON files.
-- Reconciled the generated per-query PG totals with `data/results/pruning_summary.csv`: 1a = 1,112 / 63 / 1,049; 2a = 1,154 / 61 / 1,093; 3a = 548 / 37 / 511 (generated / retained / pruned).
-- D3 v7.9.2 is vendored at `ui/viz/vendor/d3.min.js` for offline browser use. The interactive front-end and static exporter are still in progress.
-- PG left/right DP edge IDs and individual Calcite RelSubset identities are absent from the logs; show them as not logged and do not infer.
+- The previous dashboard and prepared-data pipeline are retained on `phase1-ui`, created from `phase1-logging`. The visualization data preparation commit is `be2436d`. SQL text is absent from the permitted input artifacts and is therefore labeled not logged in the UI.
+- `analysis/build_viz_data.py` writes `ui/data/{1a,2a,3a}.json` with settings, PG DP candidate groups, PG plan tree, Calcite memo/plan for both modes, rules, event timeline, alignment, and summary data. The Streamlit and D3 frontends read only these prepared JSON files.
+- Generated PG totals reconcile with `data/results/pruning_summary.csv`: 1a = 1,112 / 63 / 1,049; 2a = 1,154 / 61 / 1,093; 3a = 548 / 37 / 511 (generated / retained / pruned).
+- The presentation UI has seven views: Overview, PostgreSQL DP lattice, Plan trees, Calcite memo, Replay, Compare, and Estimates. D3 v7.9.2 and html2canvas are vendored. `report/optimizer_studio_offline.html` is a standalone bundle with all three queries.
+- Captured and reviewed seven Playwright screenshots in `report/figs/`; the screenshot guide is `report/SCREENSHOT_GUIDE.md`.
+- PG left/right DP edge IDs and individual Calcite RelSubset identities are absent from logs; the UI labels these as not logged and does not infer them.
 
 ## Completion audit
 
@@ -60,7 +61,7 @@ Updated: 2026-11-15
 | PostgreSQL and Calcite plans | Complete | EXPLAIN JSON and Calcite plan/memo outputs exist for 1a/2a/3a. |
 | Generated/retained/pruned counts | Complete with definition limits | Calcite duplicates and memo snapshots are recorded; PG and Calcite retention units differ. |
 | Step 5 analysis | Complete | Four requested CSVs and per-query findings generated from logs. |
-| UI | Overhaul in progress | Builder and prepared data are present; interactive D3 views, static exporter, and screenshots remain. |
+| UI | Complete on `phase1-ui` | Seven interactive views, prepared data, standalone offline bundle, and seven screenshots; clean Streamlit and browser checks passed. |
 
 ## Historical baseline
 
@@ -70,8 +71,8 @@ Updated: 2026-11-15
 
 ## Next three actions
 
-1. Build D3 Plan trees, PG DP lattice, and Calcite memo views; commit each completed view.
-2. Add Overview, Compare, Replay, Estimates, static export, and screenshot artifacts; verify offline.
-3. Update report/brain and commit the UI overhaul; Phase 2 remains larger JOB queries and pg_lab plan forcing.
+1. Review the UI/screenshots in `report/figs/` and `report/optimizer_studio_offline.html`.
+2. Commit the completed UI implementation and updated brain/report guidance on `phase1-ui`.
+3. Phase 2 remains larger JOB queries and pg_lab plan forcing.
 
 See [[06_PROBLEMS]] and [[05_RUNBOOK]] before attempting database operations. See [[04_EXPERIMENTS]] for command outputs.

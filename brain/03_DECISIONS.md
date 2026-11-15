@@ -95,3 +95,10 @@
 - Input boundary: The builder reads optimizer logs, plan files, results CSVs, and the query SQL needed to populate the requested `meta.sql`. The UI itself reads only `ui/data/*.json`.
 - Limits: PG join-search events omit left/right relation-set IDs, so the visualization will not draw inferred DP lattice edges. Calcite logs expose memo totals but not individual RelSubset identities; those will be labeled `not logged`.
 
+
+## D-015 — Keep the presentation UI evidence-bound and offline
+
+- Date: 2026-11-15
+- Decision: Build the frontend from per-query prepared JSON, vendor D3 and html2canvas, and provide a single-file offline HTML export alongside Streamlit.
+- Why: The live UI should read only prepared artifacts under `ui/data/`, work without a CDN, and be easy to present or share offline.
+- Presentation limits: DP transitions and individual Calcite RelSubset membership are labeled not logged if absent from source traces. PG and Calcite costs and retained counts remain engine-native.

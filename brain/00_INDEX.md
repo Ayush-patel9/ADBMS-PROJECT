@@ -15,6 +15,10 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 - [docs/log_schema.md](../docs/log_schema.md) — frozen JSONL event schema and engine-specific definitions
 - [analysis/validate_log.py](../analysis/validate_log.py) — JSONL validator
 - [analysis/build_viz_data.py](../analysis/build_viz_data.py) — build per-query interactive visualization data JSON
+- [analysis/export_static.py](../analysis/export_static.py) — make a single-file offline presentation bundle
+- [analysis/capture_ui_screenshots.py](../analysis/capture_ui_screenshots.py) — headless capture of all seven UI views
+- [report/SCREENSHOT_GUIDE.md](../report/SCREENSHOT_GUIDE.md) — launch and presentation guide
+- [report/optimizer_studio_offline.html](../report/optimizer_studio_offline.html) — self-contained offline dashboard
 - [analysis/run_pg_instrumented.py](../analysis/run_pg_instrumented.py) — run JOB queries and extract PostgreSQL JSONL events and EXPLAIN plans
 - [analysis/estimates_alignment.py](../analysis/estimates_alignment.py) — build row-estimate alignment from JSONL logs only
 - [pg/existing_changes.patch](../pg/existing_changes.patch) — preserved nested-source tooling edits
@@ -28,6 +32,7 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 - [[sessions/2026-11-15_03]] — initial Step 4b–6 attempt and dashboard
 - [[sessions/2026-11-15_04]] — provider dispatch fix, refreshed results, and report draft
 - [[sessions/2026-11-15_05]] — presentation dashboard walkthrough and app verification
+- [[sessions/2026-11-15_06]] — offline seven-view UI, data builder, browser verification, and screenshots
 
 ## Data locations
 

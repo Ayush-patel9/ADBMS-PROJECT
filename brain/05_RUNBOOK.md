@@ -111,3 +111,34 @@ Alignment is generated only from the PG and Calcite JSONL files:
 ```sh
 python3 analysis/estimates_alignment.py
 ```
+
+## Offline presentation and screenshots
+
+After rebuilding visualization data, export and open the single-file dashboard:
+
+```sh
+python3 analysis/build_viz_data.py
+python3 analysis/export_static.py
+open report/optimizer_studio_offline.html
+```
+
+For the Streamlit version, activate the project's Python environment and start it from the repository root:
+
+```sh
+source .venv/bin/activate
+streamlit run ui/app.py
+```
+
+Choose a query in the Streamlit sidebar; use the top controls to choose Calcite bottom-up/top-down and toggle Presentation mode. The seven numbered tabs are Overview, PostgreSQL DP lattice, Plan trees, Calcite memo, Replay, Compare, and Estimates. Presentation mode hides the internal event JSON. Plan nodes, DP candidates, relation sets, chart marks, and replay events are interactive. The top-right PNG control exports the active view; table views have CSV export controls.
+
+Regenerate all seven headless screenshots (requires Playwright and Chromium in the active environment):
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python3 analysis/build_viz_data.py
+python3 analysis/export_static.py
+python3 analysis/capture_ui_screenshots.py
+```
+
+Screenshot filenames and manual presentation steps are in `report/SCREENSHOT_GUIDE.md`. UI inputs remain the prepared `ui/data/*.json`; re-run the builder when source evidence changes.
