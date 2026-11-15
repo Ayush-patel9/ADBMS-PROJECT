@@ -14,6 +14,7 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 - [[08_GLOSSARY]] — terms and shared event definitions
 - [docs/log_schema.md](../docs/log_schema.md) — frozen JSONL event schema and engine-specific definitions
 - [analysis/validate_log.py](../analysis/validate_log.py) — JSONL validator
+- [analysis/build_viz_data.py](../analysis/build_viz_data.py) — build per-query interactive visualization data JSON
 - [analysis/run_pg_instrumented.py](../analysis/run_pg_instrumented.py) — run JOB queries and extract PostgreSQL JSONL events and EXPLAIN plans
 - [analysis/estimates_alignment.py](../analysis/estimates_alignment.py) — build row-estimate alignment from JSONL logs only
 - [pg/existing_changes.patch](../pg/existing_changes.patch) — preserved nested-source tooling edits
@@ -30,4 +31,4 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 
 ## Data locations
 
-Present artifacts: `data/stats/` has PG stats and cost JSON; `data/plans/` has PG EXPLAIN JSON and Calcite chosen plans/memo dumps for 1a/2a/3a; `data/logs/` has validated PG, Calcite bottom-up, and Calcite top-down JSONL. Step 4b provider now dispatches; all 30 matched row comparisons are within 10%, while 28 PG join sets are absent from Calcite logs. Step 4c counters, Step 5 CSVs, `ui/app.py`, and `report/REPORT_DRAFT.md` are present. Dashboard now has six presentation views and renders for all six query/mode combinations. Screenshot file remains blocked by host display capture. See [[sessions/2026-11-15_05]].
+Present artifacts: `data/stats/` has PG stats and cost JSON; `data/plans/` has PG EXPLAIN JSON and Calcite chosen plans/memo dumps for 1a/2a/3a; `data/logs/` has validated PG, Calcite bottom-up, and Calcite top-down JSONL. Step 4b provider now dispatches; all 30 matched row comparisons are within 10%, while 28 PG join sets are absent from Calcite logs. Step 4c counters, Step 5 CSVs, `ui/app.py`, and `report/REPORT_DRAFT.md` are present. The presentation overhaul is underway on `phase1-ui`; `analysis/build_viz_data.py` now produces per-query visualization JSON and D3 v7.9.2 is vendored locally. See the next session note after completion.

@@ -95,14 +95,16 @@ mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args='3a t
 ```sh
 python3 analysis/summarize.py
 python3 analysis/estimates_alignment.py
+python3 analysis/build_viz_data.py
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 streamlit run ui/app.py
 ```
 
-The UI reads plans, query SQL, logs, and result CSV files under `data/` only. Four tabs show plans, pruning counters, estimate alignment, and filtered raw logs. `analysis/summarize.py` also writes per-query notes in `data/results/pruning_findings.md`.
-For four-tab screenshot filenames and macOS capture steps, see `report/SCREENSHOT_GUIDE.md`. On first Streamlit startup, leave the optional email prompt blank and press Return.
+`analysis/build_viz_data.py` prepares `ui/data/{1a,2a,3a}.json` from the optimizer logs, plan artifacts, results CSVs, and the SQL files needed for the `meta.sql` field. The presentation frontend reads only these prepared JSON files and locally vendored D3; it does not access a CDN. Use the same generated files to open `ui/viz/index.html?q=1a` from a local static HTTP server. `python3 analysis/export_static.py` writes a self-contained offline HTML presentation. See `report/SCREENSHOT_GUIDE.md` for browser launch and capture steps.
+
+The dashboard reports PostgreSQL path counts separately from Calcite memo production/deduplication counts. No cross-engine winner is inferred from cost values because their cost units are not calibrated to one another.
 
 Alignment is generated only from the PG and Calcite JSONL files:
 

@@ -43,11 +43,13 @@ Updated: 2026-11-15
 - `analysis/summarize.py` reads optimizer JSONL and writes `pruning_summary.csv`, `calcite_topdown_summary.csv`, `pg_per_level.csv`, `calcite_per_rule.csv`, `join_order_comparison.csv`, plus `pruning_findings.md`.
 - Per-query PG/Calcite candidate counts and defined prune ratios are in `data/results/pruning_summary.csv`. Definitions differ by engine; Calcite retained means best-per-subset while PG retained means DP pathlist survivors.
 
-## Step 6 — UI (implemented; screenshot file blocked)
+## Step 6 — UI (presentation overhaul in progress)
 
-- `ui/app.py` reads only files under `data/` and now presents six views: Overview, Plan trees, Search steps, Pruning, Estimates, and Raw logs. The presentation emphasizes chosen join sequences, per-set candidate evidence, engine-native cost trees, PG execution observations, and differences in pruning definitions.
-- A clean Streamlit run returned HTTP 200. Streamlit AppTest rendered all six tabs without exceptions for 1a/2a/3a in both Calcite bottom-up and top-down modes. The server is available locally on port 8502 for this session.
-- Screenshot capture from the browser was visible, but saving `report/figs/phase1-dashboard.png` was not possible: host `screencapture` returned “could not create image from display” and no screenshot file exists. This is recorded in [[06_PROBLEMS]].
+- The previous six-tab dashboard remains on `phase1-logging`; the current work branch `phase1-ui` was created from that commit.
+- Added `analysis/build_viz_data.py` and generated `ui/data/{1a,2a,3a}.json` with SQL/settings, PG DP candidate groups, PG plan tree, Calcite memo/plan for both modes, rules, ordered event timeline, alignment, and summary data. The UI will consume only those prepared JSON files.
+- Reconciled the generated per-query PG totals with `data/results/pruning_summary.csv`: 1a = 1,112 / 63 / 1,049; 2a = 1,154 / 61 / 1,093; 3a = 548 / 37 / 511 (generated / retained / pruned).
+- D3 v7.9.2 is vendored at `ui/viz/vendor/d3.min.js` for offline browser use. The interactive front-end and static exporter are still in progress.
+- PG left/right DP edge IDs and individual Calcite RelSubset identities are absent from the logs; show them as not logged and do not infer.
 
 ## Completion audit
 
@@ -58,7 +60,7 @@ Updated: 2026-11-15
 | PostgreSQL and Calcite plans | Complete | EXPLAIN JSON and Calcite plan/memo outputs exist for 1a/2a/3a. |
 | Generated/retained/pruned counts | Complete with definition limits | Calcite duplicates and memo snapshots are recorded; PG and Calcite retention units differ. |
 | Step 5 analysis | Complete | Four requested CSVs and per-query findings generated from logs. |
-| UI | Implemented | Four tabs render from `data/`; screenshot PNG remains unavailable because no display capture device is exposed. |
+| UI | Overhaul in progress | Builder and prepared data are present; interactive D3 views, static exporter, and screenshots remain. |
 
 ## Historical baseline
 
@@ -68,8 +70,8 @@ Updated: 2026-11-15
 
 ## Next three actions
 
-1. Capture each dashboard tab on a host with an available display screenshot surface.
-2. Phase 2: extend to larger JOB queries and add pg_lab plan forcing.
-3. Review report wording if the presentation audience needs a shorter version.
+1. Build D3 Plan trees, PG DP lattice, and Calcite memo views; commit each completed view.
+2. Add Overview, Compare, Replay, Estimates, static export, and screenshot artifacts; verify offline.
+3. Update report/brain and commit the UI overhaul; Phase 2 remains larger JOB queries and pg_lab plan forcing.
 
 See [[06_PROBLEMS]] and [[05_RUNBOOK]] before attempting database operations. See [[04_EXPERIMENTS]] for command outputs.

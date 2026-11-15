@@ -87,3 +87,11 @@
 - Why: Calcite `relDiscarded` does not expose a cause and cannot support a claim that no pruning happened. Memo expressions and PG paths are different units.
 - Consequence: Per-engine ratios are reported with their definitions and are not described as directly comparable probabilities.
 
+## D-014 — Precompute presentation data before rendering
+
+- Date: 2026-11-15
+- Decision: `analysis/build_viz_data.py` creates one data JSON per JOB query; the Streamlit and standalone frontends consume only these prepared files.
+- Why: The visualization should render offline without parsing 30+ MB of JSONL/plans in the browser, while keeping all presented evidence tied to recorded artifacts.
+- Input boundary: The builder reads optimizer logs, plan files, results CSVs, and the query SQL needed to populate the requested `meta.sql`. The UI itself reads only `ui/data/*.json`.
+- Limits: PG join-search events omit left/right relation-set IDs, so the visualization will not draw inferred DP lattice edges. Calcite logs expose memo totals but not individual RelSubset identities; those will be labeled `not logged`.
+
