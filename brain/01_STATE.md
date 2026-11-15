@@ -45,7 +45,8 @@ Updated: 2026-11-15
 
 ## Step 6 — UI (implemented; screenshot file blocked)
 
-- `ui/app.py` reads only files under `data/` and renders Plans, Pruning, Estimates, and Raw logs. Local Streamlit launched and the Plans view was inspected in the browser.
+- `ui/app.py` reads only files under `data/` and now presents six views: Overview, Plan trees, Search steps, Pruning, Estimates, and Raw logs. The presentation emphasizes chosen join sequences, per-set candidate evidence, engine-native cost trees, PG execution observations, and differences in pruning definitions.
+- A clean Streamlit run returned HTTP 200. Streamlit AppTest rendered all six tabs without exceptions for 1a/2a/3a in both Calcite bottom-up and top-down modes. The server is available locally on port 8502 for this session.
 - Screenshot capture from the browser was visible, but saving `report/figs/phase1-dashboard.png` was not possible: host `screencapture` returned “could not create image from display” and no screenshot file exists. This is recorded in [[06_PROBLEMS]].
 
 ## Completion audit
@@ -67,8 +68,8 @@ Updated: 2026-11-15
 
 ## Next three actions
 
-1. Review and finalize `report/REPORT_DRAFT.md`.
-2. Capture each dashboard tab on a host with an available display screenshot surface.
-3. Phase 2: extend to larger JOB queries and add pg_lab plan forcing.
+1. Capture each dashboard tab on a host with an available display screenshot surface.
+2. Phase 2: extend to larger JOB queries and add pg_lab plan forcing.
+3. Review report wording if the presentation audience needs a shorter version.
 
 See [[06_PROBLEMS]] and [[05_RUNBOOK]] before attempting database operations. See [[04_EXPERIMENTS]] for command outputs.
