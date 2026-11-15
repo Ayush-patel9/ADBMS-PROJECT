@@ -40,3 +40,11 @@
 - Command: `python3 analysis/capture_pg_plans.py --host localhost --port 5434 --user ayushpatel --database job --psql postgres-debug-install/bin/psql`
 - Result: 1a Aggregate cost 19,537.11, 250.469 ms; 2a Aggregate cost 3,929.75, 2,376.607 ms; 3a Aggregate cost 74,402.07, 1,181.914 ms. Plans are saved in `data/plans/pg_{1a,2a,3a}.json`. `analysis/summarize_plans.py` wrote 3 root rows and 36 node estimates into `data/results/`.
 - Interpretation: PG baseline plans and estimated/actual node rows now exist. They do not yet support cross-engine or pruning conclusions.
+
+## E-006 — Logging task Step 1 reconnaissance
+
+- Hypothesis: The previously identified JOB cluster and generated artifacts still exist and can reproduce the first query.
+- Setup: Read `agent.md`, current brain index/state/latest session, inspected repository files, checked candidate server status, started `/opt/homebrew/var/postgresql@16` on port 5434 with `pg_ctl`, and connected as `ayushpatel` to `job`.
+- Output: `SELECT version(), current_database(), current_user` returned PostgreSQL 16.15, `job`, `ayushpatel`; catalog query returned 21 public tables. `psql -f queries/job/1a.sql` returned one aggregate row: `(A Warner Bros.-First National Picture) (presents) | A Clockwork Orange | 1934`. `analysis/capture_pg_plans.py ... 1a` wrote `data/plans/pg_1a.json` with root `Aggregate`, cost `19537.11`, rows `1`, execution `113.97 ms`.
+- Inventory: PG plan/stat/result artifacts cover the three selected queries. Calcite plan and JSONL exist only for 1a. Existing Calcite events have `ts` and omit `seq`, `join_order`, `startup_cost`, and `dominated_by`; base `JdbcTableScan` nodes show 100-row estimates. No `docs/log_schema.md`, PG JSONL, `analysis/summarize.py`, or `ui/app.py` exists.
+- Interpretation: Step 1 is complete and the database blocker is resolved. The remaining work starts with the requested schema; existing Calcite logging and estimates need correction before comparison.

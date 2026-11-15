@@ -4,7 +4,7 @@ This project studies how relational database query optimizers explore and prune 
 
 ### Phase 1 status
 
-The repository currently contains the reconnaissance setup and canonical JOB query inputs, but the Phase 1 experiment is **not complete**. The reachable PostgreSQL instance currently has no IMDb/JOB database, so plans, aligned statistics, optimizer event logs, pruning counts, UI output, and report results have not been produced. See [`brain/01_STATE.md`](brain/01_STATE.md) and [`brain/06_PROBLEMS.md`](brain/06_PROBLEMS.md) for the evidence and the exact unblocker.
+Step 1 reconnaissance is complete. The IMDb JOB database is `job` in the separate cluster at `/opt/homebrew/var/postgresql@16`; connect on port 5434 as `ayushpatel`. The repository already contains PG stats and plans for 1a/2a/3a and a Calcite plan/log for 1a, but the logging task is **not complete**: no shared schema document or PG JSONL exists, Calcite estimates are not loaded from the PG stats, and the analysis/frontend are incomplete. See [`brain/01_STATE.md`](brain/01_STATE.md) for the inventory and next steps.
 
 ---
 

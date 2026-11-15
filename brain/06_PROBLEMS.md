@@ -1,12 +1,17 @@
 # Problems and blockers
 
-## P-001 — JOB data is not present in the reachable database
+## P-001 — JOB data is in a separate cluster (resolved for recon)
 
 - First observed: 2026-11-10
 - Evidence: `pg_database` listed only `postgres` and `template1`; `pg_tables` in `postgres` listed `actors`, `courses`, `movies`, `roles`, `students`.
-- Impact: Cannot execute query 1a or produce JOB stats/plans/logs until dataset/database is identified or loaded.
-- Current handling: Added canonical query SQL and documented the mismatch. Do not treat the five-table database as JOB.
-- Resolution needed: User/environment must provide or load the IMDb JOB schema and data.
+- Impact: The first inspection of the debug cluster on port 5433 missed the separate Homebrew JOB cluster.
+- Resolution: Found database `job` (OID 16388) at `/opt/homebrew/var/postgresql@16`, verified 21 public tables and a successful query 1a on port 5434. Keep the sample database on 5433.
+
+## P-006 — Requested root plan filename is absent
+
+- First observed: 2026-11-15
+- Evidence: `AGENT_PLAN.md` is absent; `agent.md` exists and contains the full project plan.
+- Current handling: Read `agent.md` as the repository's plan. Confirm the naming with the user if `AGENT_PLAN.md` is expected as a distinct file.
 
 ## P-002 — PostgreSQL process/shared-memory state is ambiguous
 
@@ -18,9 +23,8 @@
 ## P-003 — Existing Calcite model targets non-JOB relations
 
 - First observed: 2026-11-10
-- Evidence: `src/main/resources/model.json` uses database `postgres` and schema `public`; current public relations are unrelated sample tables.
-- Impact: Current Java examples cannot run the canonical JOB queries without corrected model configuration and data availability.
-- Resolution needed: Update connection configuration after the intended JOB database and credentials are known.
+- Evidence: `src/main/resources/model.json` now uses `jdbc:postgresql://localhost:5434/job`, schema `public`, user `ayushpatel`.
+- Status: Connection routing is resolved. Calcite base scan estimates still show the default 100 rows; PG stats have not been loaded into Calcite.
 
 ## P-004 — No prior project brain notes
 
@@ -32,6 +36,13 @@
 ## P-005 — Two PostgreSQL clusters and port conflict
 
 - First observed: 2026-11-11
-- Evidence: the helper selects `/opt/homebrew/var/postgresql@16` because `base/16388` exists; `pg_controldata` reports that cluster shut down. PID 45574 on port 5433 belongs to `/Users/ayushpatel/Desktop/Adbms/postgres-debug-data` and accepts a connection. Starting the candidate cluster on 5433 failed because the port is already in use.
-- Impact: the candidate cluster must be inspected on a different port. It may contain JOB data, but this is not yet confirmed.
-- Current handling: Preserve the active process and add `PGPORT` override; use port 5434 for candidate inspection.
+- Evidence: the helper selects `/opt/homebrew/var/postgresql@16` because `base/16388` exists; this cluster may be stopped between sessions. PID 45574 on port 5433 belongs to `postgres-debug-data`. Starting JOB on 5433 fails because the port is in use.
+- Impact: JOB connection requires starting the candidate cluster on port 5434.
+- Current handling: Verified `job` and its 21 public tables on port 5434. Preserve the sample cluster and use the documented `pg_ctl` start command when JOB is stopped.
+
+## P-007 — Requested root plan filename is absent
+
+- First observed: 2026-11-15
+- Evidence: root `AGENT_PLAN.md` is absent; `agent.md` exists and contains the project plan.
+- Impact: The requested exact filename cannot be read as given.
+- Current handling: Read `agent.md` without renaming or replacing it.

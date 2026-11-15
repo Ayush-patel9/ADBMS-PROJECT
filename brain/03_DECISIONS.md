@@ -34,3 +34,27 @@
 - Decision: Preserve the active sample database on port 5433 and run the separate Homebrew cluster on port 5434 when inspecting it.
 - Why: The active process on 5433 belongs to `postgres-debug-data`; the helper's candidate JOB cluster is `/opt/homebrew/var/postgresql@16`. Starting both on the configured default would fail with address-in-use. No existing process will be terminated.
 - Implementation: Add `PGPORT` override to `pg-debug-setup.sh`; default remains 5433.
+
+## D-006 — Use the requested work branch
+
+- Date: 2026-11-15
+- Decision: Continue on `phase1-logging`, created from the current repository tip.
+- Why: The current task explicitly requires this branch. Existing generated data edits and the untracked screenshot were preserved.
+
+## D-007 — Treat `agent.md` as the repository plan until clarified
+
+- Date: 2026-11-15
+- Decision: Since `AGENT_PLAN.md` is absent and `agent.md` contains the full plan, use `agent.md` for existing repo rules without renaming or replacing files.
+- Why: This allows Step 1 to proceed while preserving the repository contents.
+
+## D-006 — Use the requested work branch
+
+- Date: 2026-11-15
+- Decision: Continue this task on `phase1-logging`, created from the current repository tip.
+- Why: The current task explicitly requires this branch. Existing generated data edits and the untracked screenshot were preserved during branch creation.
+
+## D-007 — Treat `agent.md` as the repository plan until clarified
+
+- Date: 2026-11-15
+- Decision: Since `AGENT_PLAN.md` is absent and `agent.md` contains the full plan, use `agent.md` for existing repository rules while recording the filename mismatch.
+- Why: This allows Step 1 reconnaissance to proceed without renaming or inventing a plan file.

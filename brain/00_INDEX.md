@@ -15,7 +15,8 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 - [[sessions/2026-11-10_01]] — initial reconnaissance
 - [[sessions/2026-11-10_02]] — completion audit and reproducibility fixes
 - [[sessions/2026-11-11_01]] — candidate JOB cluster and port conflict investigation
+- [[sessions/2026-11-15_01]] — logging-task Step 1 reconnaissance
 
 ## Data locations
 
-Expected generated artifacts follow `agent.md`: `data/stats/`, `data/logs/`, `data/plans/`, `data/results/`, `queries/job/`, and `report/`. These directories are not populated yet. Existing Calcite examples are under `src/main/java/org/example/`; PostgreSQL source is under `postgres-src/`.
+Present artifacts: `data/stats/` has PG stats and cost JSON; `data/plans/` has PG plans for 1a/2a/3a plus a Calcite 1a plan; `data/results/` has PG summaries; `data/logs/` has only a Calcite 1a log. There is no PG JSONL, shared schema doc, or `ui/app.py` yet. The Maven/Calcite project is at the repo root, Java sources are under `src/main/java/org/example/`, and PostgreSQL source is under `postgres-src/`.
