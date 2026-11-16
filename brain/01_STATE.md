@@ -7,6 +7,14 @@ Updated: 2026-11-16
 The earlier Phase A–E review was pushed to `phase1-ui` before this demo expansion. The present status is recorded immediately below; historical details remain in the prior session notes.
 
 
+## Latest status — explicit JOIN SQL correction (2026-11-17)
+
+- Current work branch: `phase1-explicit-joins`, based on `main`. All six JOB SQL files (`1a`, `2a`, `3a`, `3b`, `5b`, `6f`) now use visible `INNER JOIN ... ON` syntax; all equality predicates were preserved and single-table filters remain in `WHERE`. Copies under `data/queries/job/` match.
+- Old implicit and new explicit query executions returned identical result values for all six queries. PostgreSQL plan tree/cost/root-row comparison shows some optimizer changes after the syntax rewrite, so all six PG runs and all Calcite bottom-up/top-down runs were regenerated. All 18 current logs validate.
+- Summary tables, PG plan summaries, alignment results, UI JSON, and offline presentation were rebuilt from current traces. UI AppTest passes on demo IDs 3b/5b/6f and each payload contains explicit JOIN SQL.
+- Historical oversized 5b logs are preserved locally in `data/logs/archive/implicit_join_syntax/`; current explicit 5b bottom-up/top-down logs are smaller and within GitHub's file limit.
+- Reproduction and comparison notes are in [[sessions/2026-11-17_02]], [report/DEMO_RUN.md](../report/DEMO_RUN.md), and [[05_RUNBOOK]].
+
 ## Latest status — main integration (2026-11-17)
 
 - Local `main` now fast-forwards to `origin/main` at `e5bedf3`, which merges the complete `phase1-ui` history through `c04dd43` (PR #2). `phase1-ui` is an ancestor of `origin/main`; there was no content divergence. The demo code, reports, six-query UI data, plans, and eligible logs are already on GitHub `main`.

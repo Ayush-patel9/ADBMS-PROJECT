@@ -95,3 +95,10 @@ The initial clean AppTest passed but surfaced Streamlit's deprecation warning fo
 ## 2026-11-17 — Submodule mapping warning during main sync
 
 - `git submodule status postgres-src` returned `fatal: no submodule mapping found in .gitmodules for path 'postgres-src'`. The root tree does track `postgres-src` as a gitlink, but this checkout has no `.gitmodules` mapping. `git -C postgres-src status --short --branch` showed the nested checkout on `dev-setup` with no reported modifications. No submodule contents were changed; main synchronization completed successfully.
+
+
+## 2026-11-17 — SQL did not visibly show joins
+
+- **Issue:** The six JOB SQL files used comma-separated table lists and placed equality predicates in `WHERE`. This is valid implicit inner-join SQL, but a reader looking for join clauses saw no `JOIN` keywords, which obscured the project focus.
+- **Resolution:** Rewrote all six as explicit `INNER JOIN ... ON`, preserving predicates and filters; confirmed all six result values match the prior SQL. PostgreSQL plan/cost differences and Calcite order differences were observed, so all current traces and result tables were regenerated.
+- **Artifact preservation:** Two pre-rewrite 5b Calcite traces exceeded GitHub file limits. They were moved, not deleted, to `data/logs/archive/implicit_join_syntax/` and remain local; the current explicit 5b traces are under the per-file limit.

@@ -4,6 +4,8 @@
 **Workload:** Join Order Benchmark (JOB), queries 1a, 2a, and 3a  
 **Branch:** `phase1-ui`
 
+> Historical Phase 1 baseline: this report uses the original comma-style SQL and artifacts preserved under `data/results/baseline_phase1/`. The repository now displays explicit `JOIN ... ON` syntax and regenerated traces; see [`DEMO_RUN.md`](DEMO_RUN.md) for current six-query results.
+
 ## Abstract
 
 This project compares the logged join-search behavior of PostgreSQL and Apache Calcite on three small JOB queries. PostgreSQL's dynamic-programming search maintains path alternatives for relation sets and removes locally dominated paths. Calcite's Volcano planner registers equivalent expressions in memo groups and can avoid duplicate productions while retaining a best expression for each trait subset. We instrumented both engines to write JSON Lines events to files, then analyzed those files and the selected plans. The result CSVs show a higher within-definition pruning ratio for PostgreSQL on each query. These ratios are not directly comparable: PostgreSQL retention counts surviving pathlist entries across DP levels, while Calcite retention counts best-per-subset expressions and its logged pruning includes duplicate memo productions. PostgreSQL and Calcite also choose different join orders on all three queries. The experiments do not identify a single cause for those differences or establish which engine produces the faster execution plan.

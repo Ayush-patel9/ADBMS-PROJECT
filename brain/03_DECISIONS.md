@@ -143,3 +143,10 @@
 - Query IDs are discovered from SQL plus complete PG/Calcite artifacts rather than fixed to `1a`/`2a`/`3a`. The added demo sample is seeded from the canonical JOB corpus and documented separately from the baseline report.
 - Preserve full raw JSONL traces for replay/audit. The interactive event timeline is deterministically sampled to 12,000 records per query, and Calcite memo detail displays up to 16 representative entries per relation-set group. Exact memo/duplicate totals and all analytical CSVs continue to be computed from full logs. The UI labels these sampled lists explicitly to keep large query runs usable in a browser.
 - The Phase 1 report remains scoped to its original 3 queries; its CSV references now point to `data/results/baseline_phase1/`. New random-sample numbers live in `report/DEMO_RUN.md` and the current top-level results.
+
+
+## 2026-11-17 — Use explicit inner-join syntax in all JOB SQL
+
+- Rewrote the six workload statements from comma-separated `FROM` lists into explicit `INNER JOIN ... ON` expressions, keeping the same equality predicates and single-table filters.
+- Reason: the research and UI demonstrate join-order choices; visible join operators and predicates make the workload understandable to a reviewer without relying on implicit SQL semantics.
+- Validation: old vs new result values match for all six. PostgreSQL plan/cost changes and Calcite plan selections were refreshed from the new SQL instead of reusing stale traces.

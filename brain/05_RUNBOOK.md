@@ -16,7 +16,7 @@ The sample cluster uses port 5433. Avoid starting the JOB cluster on that port. 
 
 ## JOB workload
 
-Canonical query SQL lives in `queries/job/*.sql`. The stats exporter discovers relation names from these SQL files, and the analysis/UI discover IDs from completed artifacts; adding a query does not require editing a fixed query list. The SQL files quote lowercase identifiers for Calcite's case-sensitive JDBC schema. `src/main/resources/model.json` points at `jdbc:postgresql://localhost:5434/job`, user `ayushpatel`, schema `public`, with an empty password.
+Canonical query SQL lives in `queries/job/*.sql`. The stats exporter discovers relation names from these SQL files, and the analysis/UI discover IDs from completed artifacts; adding a query does not require editing a fixed query list. The SQL files quote lowercase identifiers for Calcite's case-sensitive JDBC schema. All six checked-in JOB queries express inner joins as explicit `JOIN ... ON` clauses; keep equality predicates in `ON` and selection filters in `WHERE`. `src/main/resources/model.json` points at `jdbc:postgresql://localhost:5434/job`, user `ayushpatel`, schema `public`, with an empty password.
 
 ## Captured PostgreSQL experiments
 

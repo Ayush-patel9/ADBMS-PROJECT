@@ -2,7 +2,7 @@
 
 The project compares PostgreSQL's dynamic-programming join search with Calcite Volcano using structured JSONL optimizer logs. The eight-view presentation and analysis pipeline discover completed query artifacts instead of assuming only `1a`/`2a`/`3a`. The additional reproducible demo sample is `3b`, `5b`, and `6f`; see [the demo results and presentation guide](report/DEMO_RUN.md). The original Phase 1 report remains scoped to `1a`/`2a`/`3a` and its source CSVs are preserved under `data/results/baseline_phase1/`.
 
-The JOB PostgreSQL database is `job` on localhost port 5434. Shared log format and validation are in [docs/log_schema.md](docs/log_schema.md) and [analysis/validate_log.py](analysis/validate_log.py). Query discovery and reproducible run commands are documented in [brain/05_RUNBOOK.md](brain/05_RUNBOOK.md). Calcite's row-count provider injects PostgreSQL estimates for matched scan/filter/join-set keys; this is calibration, not a PostgreSQL selectivity implementation.
+Each of the six JOB SQL files uses explicit `JOIN ... ON` syntax, with filters in `WHERE`. The JOB PostgreSQL database is `job` on localhost port 5434. Shared log format and validation are in [docs/log_schema.md](docs/log_schema.md) and [analysis/validate_log.py](analysis/validate_log.py). Query discovery and reproducible run commands are documented in [brain/05_RUNBOOK.md](brain/05_RUNBOOK.md). Calcite's row-count provider injects PostgreSQL estimates for matched scan/filter/join-set keys; this is calibration, not a PostgreSQL selectivity implementation.
 
 ## 🔬 Research Objectives
 

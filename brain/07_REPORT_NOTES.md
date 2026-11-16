@@ -27,3 +27,8 @@ The complete WP11 report is [`report/REPORT.md`](../../report/REPORT.md). Its nu
 ## 2026-11-16 — Randomized demo run
 
 See [report/DEMO_RUN.md](../report/DEMO_RUN.md) for the seeded sample method, exact generated/retained/pruned counts, PG level table, alignment coverage, chosen order/operator comparison, interpretation caveats, run commands, and professor demo sequence. This is separate from the baseline report. The baseline report now cites preserved CSVs under `data/results/baseline_phase1/`; the regenerated top-level CSVs cover all six completed query IDs.
+
+
+## 2026-11-17 — Explicit-join SQL for presentation
+
+All six current query files use explicit inner joins with predicates in `ON`; filters remain in `WHERE`. Old/new execution results matched for all six, but planner costs and some Calcite orders changed, so current report/demo numbers must come from regenerated logs and the current top-level CSVs. See `report/DEMO_RUN.md`; `report/REPORT.md` retains the historical baseline table and explicitly labels it.
