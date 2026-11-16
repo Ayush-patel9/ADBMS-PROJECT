@@ -50,7 +50,7 @@ PostgreSQL statistics are estimates and may omit cross-column correlation; Postg
 
 ### Estimate alignment results
 
-The table below groups the rows in `data/results/estimates_alignment.csv` by query and match status. “Unknown” means no Calcite event with the exact query, alias set, and node category was logged. It does **not** prove that Calcite never represented that relation set. The matched values are injected, so exact agreement is expected and is not an independent estimator-accuracy result.
+The table below groups the rows in `data/results/baseline_phase1/estimates_alignment.csv` by query and match status. “Unknown” means no Calcite event with the exact query, alias set, and node category was logged. It does **not** prove that Calcite never represented that relation set. The matched values are injected, so exact agreement is expected and is not an independent estimator-accuracy result.
 
 | Query | Matched scan/filter/join rows | Matched within 10% | Unknown PG rows | Maximum matched difference |
 |---|---:|---:|---:|---:|
@@ -76,7 +76,7 @@ These definitions are frozen in [`docs/log_schema.md`](../docs/log_schema.md). P
 
 ### 6.1 PostgreSQL per-level search
 
-The table is transcribed from `data/results/pg_per_level.csv`. Each query has one DP level per relation in the query's join list, including base path level 1.
+The table is transcribed from `data/results/baseline_phase1/pg_per_level.csv`. Each query has one DP level per relation in the query's join list, including base path level 1.
 
 | Query | DP level | Generated | Retained | Pruned |
 |---|---:|---:|---:|---:|
@@ -97,7 +97,7 @@ The table is transcribed from `data/results/pg_per_level.csv`. Each query has on
 
 ### 6.2 Candidate counts by engine and Calcite mode
 
-The counts and ratios come from `data/results/pruning_summary.csv` and `data/results/calcite_topdown_summary.csv`. The ratio is the CSV's `prune_ratio` formatted as a percentage.
+The counts and ratios come from `data/results/baseline_phase1/pruning_summary.csv` and `data/results/baseline_phase1/calcite_topdown_summary.csv`. The ratio is the CSV's `prune_ratio` formatted as a percentage.
 
 | Query | Engine/mode | Generated | Retained | Pruned | Prune ratio |
 |---|---|---:|---:|---:|---:|
@@ -113,11 +113,11 @@ The counts and ratios come from `data/results/pruning_summary.csv` and `data/res
 
 Calcite's top-down `cost_bound` count is zero for each query in `calcite_topdown_summary.csv`; the recorded top-down pruned counts are duplicate productions. PostgreSQL's ratio is higher in each row comparison under these definitions. The Calcite number includes memo duplicates and its retained denominator counts best-per-subset expressions, while PostgreSQL's retained value counts DP pathlist survivors across levels. This result supports a within-definition observation only. It does not establish a like-for-like share of all join plans discarded.
 
-Calcite rule-attempt and production details are in `data/results/calcite_per_rule.csv`; PostgreSQL per-level details are in `data/results/pg_per_level.csv`. The UI provides interactive views for these records. The rule table is omitted here because it has one row per query and rule and is more useful as a browsable artifact than a report-sized summary.
+Calcite rule-attempt and production details are in `data/results/baseline_phase1/calcite_per_rule.csv`; PostgreSQL per-level details are in `data/results/baseline_phase1/pg_per_level.csv`. The UI provides interactive views for these records. The rule table is omitted here because it has one row per query and rule and is more useful as a browsable artifact than a report-sized summary.
 
 ### 6.3 Selected join orders and operators
 
-The following values come from `data/results/join_order_comparison.csv`. `same_join_order` is false for every selected query. The cost columns are the optimizers' native estimates and are intentionally not interpreted as cross-engine performance comparisons.
+The following values come from `data/results/baseline_phase1/join_order_comparison.csv`. `same_join_order` is false for every selected query. The cost columns are the optimizers' native estimates and are intentionally not interpreted as cross-engine performance comparisons.
 
 | Query | PostgreSQL selected order | PG selected join op | PG estimated cost / rows | Calcite selected order | Calcite selected join op | Calcite estimated cost / rows | Same order |
 |---|---|---|---:|---|---|---:|---|
@@ -181,4 +181,4 @@ The offline dashboard at [`optimizer_studio_offline.html`](optimizer_studio_offl
 
 ---
 
-**Reproducibility note:** all reported experimental counts, ratios, estimates, plan-order strings, and costs above are drawn from CSV artifacts in `data/results/`. The CSV generation scripts and source JSONL/plans are retained in the repository. No raw optimizer log or plan was changed for this report.
+**Reproducibility note:** all reported Phase 1 experimental counts, ratios, estimates, plan-order strings, and costs above are drawn from the preserved original CSV artifacts in `data/results/baseline_phase1/`. Additional randomized demonstration runs are documented separately in [`DEMO_RUN.md`](DEMO_RUN.md). The CSV generation scripts and source JSONL/plans are retained in the repository. No raw optimizer log or plan was changed for this report.

@@ -57,3 +57,62 @@ query,alias_set,node,pg_estimated_rows,calcite_estimated_rows,percent_difference
 3a,"{mi,mk}",join,1687404,,,unknown,No matching Calcite relation set appears in this query's log.,No exact query + alias-set + node-category estimate was logged by Calcite. Rule-driven exploration may follow a different intermediate combination; this absence does not prove the set was never represented.
 3a,"{mi,t}",join,55407.0,55407.0,0.0,no,,
 3a,"{mk,t}",join,1822450.0,,,unknown,No matching Calcite relation set appears in this query's log.,No exact query + alias-set + node-category estimate was logged by Calcite. Rule-driven exploration may follow a different intermediate combination; this absence does not prove the set was never represented.
+3b,{k},base,134170,134170.0,0.0,no,,
+3b,{mi},base,14850677,14850677.0,0.0,no,,
+3b,{mk},base,4523930,4523930.0,0.0,no,,
+3b,{t},base,2528764,2528764.0,0.0,no,,
+3b,{k},filtered,1355,1355.0,0.0,no,,
+3b,{mi},filtered,380,380.0,0.0,no,,
+3b,{t},filtered,394546,394546.0,0.0,no,,
+3b,"{k,mi,mk,t}",join,3,3.0,0.0,no,,
+3b,"{k,mi,mk}",join,47,47.0,0.0,no,,
+3b,"{k,mk,t}",join,2970,,,unknown,No matching Calcite relation set appears in this query's log.,No exact query + alias-set + node-category estimate was logged by Calcite. Rule-driven exploration may follow a different intermediate combination; this absence does not prove the set was never represented.
+3b,"{k,mk}",join,19037,,,unknown,No matching Calcite relation set appears in this query's log.,No exact query + alias-set + node-category estimate was logged by Calcite. Rule-driven exploration may follow a different intermediate combination; this absence does not prove the set was never represented.
+3b,"{mi,mk,t}",join,727,,,unknown,No matching Calcite relation set appears in this query's log.,No exact query + alias-set + node-category estimate was logged by Calcite. Rule-driven exploration may follow a different intermediate combination; this absence does not prove the set was never represented.
+3b,"{mi,mk}",join,4662,,,unknown,No matching Calcite relation set appears in this query's log.,No exact query + alias-set + node-category estimate was logged by Calcite. Rule-driven exploration may follow a different intermediate combination; this absence does not prove the set was never represented.
+3b,"{mi,t}",join,59.0,59.0,0.0,no,,
+3b,"{mk,t}",join,705838.0,,,unknown,No matching Calcite relation set appears in this query's log.,No exact query + alias-set + node-category estimate was logged by Calcite. Rule-driven exploration may follow a different intermediate combination; this absence does not prove the set was never represented.
+5b,{ct},base,4,4.0,0.0,no,,
+5b,{it},base,113,113.0,0.0,no,,
+5b,{mc},base,2609129,2609129.0,0.0,no,,
+5b,{mi},base,14850677,14850677.0,0.0,no,,
+5b,{t},base,2528764,2528764.0,0.0,no,,
+5b,{ct},filtered,1,1.0,0.0,no,,
+5b,{mc},filtered,62,62.0,0.0,no,,
+5b,{mi},filtered,541935,541935.0,0.0,no,,
+5b,{t},filtered,394546,394546.0,0.0,no,,
+5b,"{ct,it,mc,mi,t}",join,1,1.0,0.0,no,,
+5b,"{ct,it,mc,mi}",join,17,17.0,0.0,no,,
+5b,"{ct,mc,mi,t}",join,1,1.0,0.0,no,,
+5b,"{ct,mc,mi}",join,17.0,17.0,0.0,no,,
+5b,"{ct,mc,t}",join,1,,,unknown,No matching Calcite relation set appears in this query's log.,No exact query + alias-set + node-category estimate was logged by Calcite. Rule-driven exploration may follow a different intermediate combination; this absence does not prove the set was never represented.
+5b,"{ct,mc}",join,7,7.0,0.0,no,,
+5b,"{it,mc,mi,t}",join,10,10.0,0.0,no,,
+5b,"{it,mc,mi}",join,67,67.0,0.0,no,,
+5b,"{it,mi,t}",join,84554.0,84554.0,0.0,no,,
+5b,"{it,mi}",join,541935,541935.0,0.0,no,,
+5b,"{mc,mi,t}",join,10,10.0,0.0,no,,
+5b,"{mc,mi}",join,67.0,67.0,0.0,no,,
+5b,"{mc,t}",join,10.0,,,unknown,No matching Calcite relation set appears in this query's log.,No exact query + alias-set + node-category estimate was logged by Calcite. Rule-driven exploration may follow a different intermediate combination; this absence does not prove the set was never represented.
+5b,"{mi,t}",join,84554,84554.0,0.0,no,,
+6f,{ci},base,36225516,36225516.0,0.0,no,,
+6f,{k},base,134170,134170.0,0.0,no,,
+6f,{mk},base,4523930,4523930.0,0.0,no,,
+6f,{n},base,4167876,4167876.0,0.0,no,,
+6f,{t},base,2528764,2528764.0,0.0,no,,
+6f,{k},filtered,8,8.0,0.0,no,,
+6f,{t},filtered,1382905,1382905.0,0.0,no,,
+6f,"{ci,k,mk,n,t}",join,5260,5260.0,0.0,no,,
+6f,"{ci,k,mk,n}",join,9618,9618.0,0.0,no,,
+6f,"{ci,k,mk,t}",join,5260,5260.0,0.0,no,,
+6f,"{ci,k,mk}",join,9618.0,9618.0,0.0,no,,
+6f,"{ci,mk,n,t}",join,88208781.0,,,unknown,No matching Calcite relation set appears in this query's log.,No exact query + alias-set + node-category estimate was logged by Calcite. Rule-driven exploration may follow a different intermediate combination; this absence does not prove the set was never represented.
+6f,"{ci,mk,n}",join,161297551,,,unknown,No matching Calcite relation set appears in this query's log.,No exact query + alias-set + node-category estimate was logged by Calcite. Rule-driven exploration may follow a different intermediate combination; this absence does not prove the set was never represented.
+6f,"{ci,mk,t}",join,88208781.0,88208781.0,0.0,no,,
+6f,"{ci,mk}",join,161297551.0,,,unknown,No matching Calcite relation set appears in this query's log.,No exact query + alias-set + node-category estimate was logged by Calcite. Rule-driven exploration may follow a different intermediate combination; this absence does not prove the set was never represented.
+6f,"{ci,n,t}",join,19810646.0,,,unknown,No matching Calcite relation set appears in this query's log.,No exact query + alias-set + node-category estimate was logged by Calcite. Rule-driven exploration may follow a different intermediate combination; this absence does not prove the set was never represented.
+6f,"{ci,n}",join,36225516.0,,,unknown,No matching Calcite relation set appears in this query's log.,No exact query + alias-set + node-category estimate was logged by Calcite. Rule-driven exploration may follow a different intermediate combination; this absence does not prove the set was never represented.
+6f,"{ci,t}",join,19810646,,,unknown,No matching Calcite relation set appears in this query's log.,No exact query + alias-set + node-category estimate was logged by Calcite. Rule-driven exploration may follow a different intermediate combination; this absence does not prove the set was never represented.
+6f,"{k,mk,t}",join,148,148.0,0.0,no,,
+6f,"{k,mk}",join,270,270.0,0.0,no,,
+6f,"{mk,t}",join,2474001.0,2474001.0,0.0,no,,

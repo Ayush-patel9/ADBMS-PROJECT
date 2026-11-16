@@ -2,9 +2,10 @@
 """Compare optimizer JSONL cardinalities, using PG EXPLAIN for chosen join sets."""
 import csv, json, statistics
 from pathlib import Path
+from query_catalog import discover_query_ids
 
 ROOT = Path(__file__).resolve().parents[1]
-QUERIES = ("1a", "2a", "3a")
+QUERIES = discover_query_ids(ROOT)
 
 
 def load(path): return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
@@ -30,6 +31,8 @@ def explain_join_estimates(query):
 
 
 def main():
+    if not QUERIES:
+        raise SystemExit("no complete query runs found for estimate alignment")
     rows=[]
     for q in QUERIES:
         pg, ca = load(ROOT/"data/logs"/f"pg_{q}.jsonl"), load(ROOT/"data/logs"/f"calcite_{q}.jsonl")

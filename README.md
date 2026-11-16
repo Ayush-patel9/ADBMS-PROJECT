@@ -1,12 +1,8 @@
 # ADBMS Project: PostgreSQL (System-R) vs Apache Calcite (Volcano) Search-Space Pruning
 
-This project studies how relational database query optimizers explore and prune candidate plan search spaces by comparing **PostgreSQL** (which uses a bottom-up System-R dynamic programming approach with dominance pruning) and **Apache Calcite** (which explores a memoized space of equivalent expressions using transformation rules and equivalence classes).
+The project compares PostgreSQL's dynamic-programming join search with Calcite Volcano using structured JSONL optimizer logs. The eight-view presentation and analysis pipeline discover completed query artifacts instead of assuming only `1a`/`2a`/`3a`. The additional reproducible demo sample is `3b`, `5b`, and `6f`; see [the demo results and presentation guide](report/DEMO_RUN.md). The original Phase 1 report remains scoped to `1a`/`2a`/`3a` and its source CSVs are preserved under `data/results/baseline_phase1/`.
 
-### Phase 1 status
-
-Steps 1–3 are complete, and Step 4 produced validated Calcite JSONL logs and memo dumps for 1a/2a/3a. The IMDb JOB database is `job` in the separate cluster at `/opt/homebrew/var/postgresql@16`, running on port 5434 as `ayushpatel`. Shared schema and validator are in `docs/log_schema.md` and `analysis/validate_log.py`; PG and Calcite logs are in `data/logs/`. Calcite base row estimates use PostgreSQL `reltuples`, but its filtered selectivity remains Calcite's heuristic rather than PostgreSQL eqsel/eqjoinsel and histogram behavior. Step 5 analysis and the Streamlit frontend remain to be implemented. See [`brain/01_STATE.md`](brain/01_STATE.md), [`brain/05_RUNBOOK.md`](brain/05_RUNBOOK.md), and [`docs/calcite_stats.md`](docs/calcite_stats.md) for current status and limitations.
-
----
+The JOB PostgreSQL database is `job` on localhost port 5434. Shared log format and validation are in [docs/log_schema.md](docs/log_schema.md) and [analysis/validate_log.py](analysis/validate_log.py). Query discovery and reproducible run commands are documented in [brain/05_RUNBOOK.md](brain/05_RUNBOOK.md). Calcite's row-count provider injects PostgreSQL estimates for matched scan/filter/join-set keys; this is calibration, not a PostgreSQL selectivity implementation.
 
 ## 🔬 Research Objectives
 

@@ -16,7 +16,7 @@ The sample cluster uses port 5433. Avoid starting the JOB cluster on that port. 
 
 ## JOB workload
 
-Canonical SQL files: `queries/job/1a.sql`, `queries/job/2a.sql`, `queries/job/3a.sql`. The files quote lowercase identifiers for Calcite's JDBC schema. `src/main/resources/model.json` points at `jdbc:postgresql://localhost:5434/job`, user `ayushpatel`, schema `public`, with an empty password.
+Canonical query SQL lives in `queries/job/*.sql`. The stats exporter discovers relation names from these SQL files, and the analysis/UI discover IDs from completed artifacts; adding a query does not require editing a fixed query list. The SQL files quote lowercase identifiers for Calcite's case-sensitive JDBC schema. `src/main/resources/model.json` points at `jdbc:postgresql://localhost:5434/job`, user `ayushpatel`, schema `public`, with an empty password.
 
 ## Captured PostgreSQL experiments
 
@@ -55,25 +55,24 @@ postgres-debug-install/bin/pg_ctl -D /opt/homebrew/var/postgresql@16 \
 python3 analysis/run_pg_instrumented.py
 ```
 
-The runner executes each `queries/job/{1a,2a,3a}.sql` using `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)`, with `application_name` set to the query identifier, `geqo=off`, `join_collapse_limit=20`, `from_collapse_limit=20`, and `pg_prune_log=on`. It extracts only JSON records emitted after that query begins into `data/logs/pg_<query>.jsonl`. Each file begins with a `RunHeader` event containing the settings. `PG_SERVER_LOG` can override the default `/tmp/adbms-candidate-job.log` path.
+The runner executes each selected `queries/job/<query>.sql` using `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)`, with `application_name` set to the query identifier, `geqo=off`, `join_collapse_limit=20`, `from_collapse_limit=20`, and `pg_prune_log=on`. It extracts only JSON records emitted after that query begins into `data/logs/pg_<query>.jsonl`. Each file begins with a `RunHeader` event containing the settings. `PG_SERVER_LOG` can override the default `/tmp/adbms-candidate-job.log` path.
 
 Validate the extracted files:
 
 ```sh
-python3 analysis/validate_log.py data/logs/pg_1a.jsonl
-python3 analysis/validate_log.py data/logs/pg_2a.jsonl
-python3 analysis/validate_log.py data/logs/pg_3a.jsonl
+python3 analysis/validate_log.py data/logs/pg_3b.jsonl
+python3 analysis/validate_log.py data/logs/pg_5b.jsonl
+python3 analysis/validate_log.py data/logs/pg_6f.jsonl
 ```
 
 ## Calcite
 
-Maven project uses Calcite 1.38.0, PostgreSQL JDBC 42.7.5, and Java release 21 in `pom.xml`. Build and run the Volcano listener for all selected queries:
+Maven project uses Calcite 1.38.0, PostgreSQL JDBC 42.7.5, and Java release 21 in `pom.xml`. Build and run the Volcano listener for any query ID with a matching SQL file:
 
 ```sh
 mvn -q -DskipTests package
-mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args=1a
-mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args=2a
-mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args=3a
+mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args=3b
+mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args='3b topdown'
 ```
 
 `StatsJdbcSchemaFactory` loads the PostgreSQL table row counts and column-statistics JSON. Calcite's `Statistic` interface receives `reltuples`; the JSON column metadata is retained by the table wrapper, but the current listener/planner does not yet apply PostgreSQL `eqsel`, `eqjoinsel`, MCV-frequency, or histogram calculations to filters and joins. Calcite currently uses its built-in selectivity heuristics for these nodes. This is visible in `data/results/estimates_alignment.csv`; base table estimates match, while filtered estimates may not.
@@ -83,9 +82,7 @@ The chosen planner mode is **Volcano bottom-up** (`setTopDownOpt(false)`). It em
 An optional top-down run uses the runner's `topdown` argument and writes separate `_topdown` artifacts:
 
 ```sh
-mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args='1a topdown'
-mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args='2a topdown'
-mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args='3a topdown'
+mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args='3b topdown'
 ```
 
 `PgEstimateMetadataProvider` chains before Calcite's default row-count provider and invalidates the cluster metadata query. It loads base/filtered path estimates from PG JSONL and chosen join-set rows from PostgreSQL EXPLAIN; alternative join sets use logged path estimates. The provider unwraps `RelSubset` and `HepRelVertex`; `PG_ROWCOUNT_PROVIDER_CALLED` on stderr confirms dispatch. Every missing estimate key is logged as `pg_rowcount_fallback`. This is calibration by injection, not an `eqsel`/`eqjoinsel` port. See `docs/calcite_stats.md`. The listener records duplicate production and memo snapshot counters; `relDiscarded` is `not_pruned` because Calcite does not expose the cause. The current top-down logs contain no known `cost_bound` events.
@@ -102,7 +99,7 @@ python -m pip install -r requirements.txt
 streamlit run ui/app.py
 ```
 
-`analysis/build_viz_data.py` prepares `ui/data/{1a,2a,3a}.json` from the optimizer logs, plan artifacts, results CSVs, and the SQL files needed for the `meta.sql` field. The presentation frontend reads only these prepared JSON files and locally vendored D3; it does not access a CDN. Use the same generated files to open `ui/viz/index.html?q=1a` from a local static HTTP server. `python3 analysis/export_static.py` writes a self-contained offline HTML presentation. See `report/SCREENSHOT_GUIDE.md` for browser launch and capture steps.
+`analysis/build_viz_data.py` prepares one `ui/data/<query>.json` file per fully recorded query from the optimizer logs, plan artifacts, results CSVs, and the SQL files needed for the `meta.sql` field. The presentation frontend reads only these prepared JSON files and locally vendored D3; it does not access a CDN. Use the same generated files to open `ui/viz/index.html?q=1a` from a local static HTTP server. `python3 analysis/export_static.py` writes a self-contained offline HTML presentation. See `report/SCREENSHOT_GUIDE.md` for browser launch and capture steps.
 
 The dashboard reports PostgreSQL path counts separately from Calcite memo production/deduplication counts. No cross-engine winner is inferred from cost values because their cost units are not calibrated to one another.
 
@@ -142,3 +139,10 @@ python3 analysis/capture_ui_screenshots.py
 ```
 
 Screenshot filenames and manual presentation steps are in `report/SCREENSHOT_GUIDE.md`. UI inputs remain the prepared `ui/data/*.json`; re-run the builder when source evidence changes.
+
+
+## Additional randomized demo sample (2026-11-16)
+
+A seeded sample (`random.Random(20261116)`) selected `3b`, `5b`, and `6f` from the local pool of 20 JOB queries with 3–5 relations, excluding the original Phase 1 three. Recreate their PostgreSQL and Calcite data with the exact commands in [report/DEMO_RUN.md](../report/DEMO_RUN.md). The instrumented PG runner defaults to missing artifacts only; use explicit IDs and `--overwrite` only when intentionally replacing existing PG output. The current `data/stats/pg_stats.json` covers all relations found in `queries/job/*.sql`.
+
+For a clean presentation launch, activate `.venv` and run `streamlit run ui/app.py`. The sidebar currently discovers six completed query IDs. The playback timeline and high-cardinality Calcite memo detail are deterministic samples for browser performance; displayed aggregate counts and raw files remain based on complete JSONL traces.

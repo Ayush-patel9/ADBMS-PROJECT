@@ -23,3 +23,7 @@ The presentation review added SQL from canonical query files, a data-driven opti
 ## Phase D report
 
 The complete WP11 report is [`report/REPORT.md`](../../report/REPORT.md). Its numeric results are drawn from the result CSVs; it includes role-based team split (individual names are not present in the project notes), the shared schema and engine-specific counter definitions, all PostgreSQL levels, bottom-up/top-down counts, the matched/unknown estimate table, chosen join-order table, UI figures, limitations, and Phase 2 plan. References link to System R, Cascades, JOB, PostgreSQL documentation, and Calcite documentation.
+
+## 2026-11-16 — Randomized demo run
+
+See [report/DEMO_RUN.md](../report/DEMO_RUN.md) for the seeded sample method, exact generated/retained/pruned counts, PG level table, alignment coverage, chosen order/operator comparison, interpretation caveats, run commands, and professor demo sequence. This is separate from the baseline report. The baseline report now cites preserved CSVs under `data/results/baseline_phase1/`; the regenerated top-level CSVs cover all six completed query IDs.

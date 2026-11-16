@@ -6,16 +6,25 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
 
-QUERY_RELATIONS = {
-    "1a": ["company_type", "info_type", "movie_companies", "movie_info_idx", "title"],
-    "2a": ["company_name", "keyword", "movie_companies", "movie_keyword", "title"],
-    "3a": ["keyword", "movie_info", "movie_keyword", "title"],
-}
+def discover_query_relations(query_dir: Path) -> dict[str, list[str]]:
+    """Read relation names from every SQL file so new JOB queries need no code edits."""
+    queries: dict[str, list[str]] = {}
+    table_pattern = re.compile(
+        r'(?im)(?:\bFROM\s+|,\s*)(?:"([a-zA-Z0-9_]+)"|([a-zA-Z][a-zA-Z0-9_]*))\s+(?:AS\s+)?[a-zA-Z][a-zA-Z0-9_]*'
+    )
+    for sql_path in sorted(query_dir.glob("*.sql")):
+        sql = sql_path.read_text()
+        relations = sorted({(match.group(1) or match.group(2)).lower()
+                            for match in table_pattern.finditer(sql)})
+        if relations:
+            queries[sql_path.stem] = relations
+    return queries
 
 COST_SETTINGS = [
     "seq_page_cost", "random_page_cost", "cpu_tuple_cost",
@@ -48,10 +57,14 @@ def main() -> None:
     parser.add_argument("--database", default=os.environ.get("PGDATABASE", "job"))
     parser.add_argument("--schema", default="public")
     parser.add_argument("--output-dir", type=Path, default=Path("data/stats"))
+    parser.add_argument("--query-dir", type=Path, default=Path("queries/job"))
     parser.add_argument("--psql", default="psql")
     args = parser.parse_args()
 
-    relations = sorted({name for names in QUERY_RELATIONS.values() for name in names})
+    query_relations = discover_query_relations(args.query_dir)
+    if not query_relations:
+        raise SystemExit(f"no SQL query files found in {args.query_dir}")
+    relations = sorted({name for names in query_relations.values() for name in names})
     relation_sql = ", ".join("'" + name.replace("'", "''") + "'" for name in relations)
     schema_literal = "'" + args.schema.replace("'", "''") + "'"
     stats_sql = f"""
@@ -59,7 +72,7 @@ def main() -> None:
         'database', current_database(),
         'schema', {schema_literal},
         'captured_at', clock_timestamp(),
-        'queries', '{json.dumps(QUERY_RELATIONS)}'::jsonb,
+        'queries', '{json.dumps(query_relations)}'::jsonb,
         'relations', COALESCE((
           SELECT jsonb_agg(jsonb_build_object(
             'table', c.relname,

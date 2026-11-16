@@ -4,11 +4,12 @@ import csv
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
+from query_catalog import discover_query_ids
 
 ROOT = Path(__file__).resolve().parents[1]
 LOGS = ROOT / "data/logs"
 OUT = ROOT / "data/results"
-QUERIES = ("1a", "2a", "3a")
+QUERIES = discover_query_ids(ROOT, require_topdown=True)
 
 
 def read(path):
@@ -48,6 +49,8 @@ def calcite_topdown_counts(records):
 
 
 def main():
+    if not QUERIES:
+        raise SystemExit("no complete query runs found; expected SQL, PG/Calcite logs, plans, and Calcite top-down artifacts")
     OUT.mkdir(parents=True, exist_ok=True)
     summary, topdown_summary, levels, rules, orders = [], [], [], [], []
     for q in QUERIES:
@@ -111,7 +114,9 @@ def main():
             "",
             "The traces show the mechanism difference: PostgreSQL applies prechecks and dominance comparisons within relation-set pathlists throughout dynamic programming, including removing paths accepted earlier. Calcite's counted discards here are memo duplicate productions; `relDiscarded` is not treated as pruning, and the top-down trace records no cost-bound events. Calcite's retained value is selected expressions per trait subset, whereas PostgreSQL's retained value aggregates survivors across DP levels.",
             "",
-            f"The selected join orders differ: PostgreSQL `{order['pg_join_order']}` ({order['pg_operators']}; estimated rows {order['pg_rows']}) and Calcite `{order['calcite_join_order']}` ({order['calcite_operators']}; estimated rows {order['calcite_rows']}). This difference is observed in the plans; the logs do not isolate whether it is caused by search strategy, native cost/operator differences, or remaining estimate coverage. Cost values are engine-native and not compared numerically.", ""])
+            (f"The selected join orders match: PostgreSQL `{order['pg_join_order']}` ({order['pg_operators']}; estimated rows {order['pg_rows']}) and Calcite `{order['calcite_join_order']}` ({order['calcite_operators']}; estimated rows {order['calcite_rows']}). The physical operators differ. The plans establish this outcome but do not isolate whether it is caused by search strategy, native cost/operator differences, or remaining estimate coverage. Cost values are engine-native and not compared numerically."
+             if str(order.get("same_join_order", "")).lower() == "true" else
+             f"The selected join orders differ: PostgreSQL `{order['pg_join_order']}` ({order['pg_operators']}; estimated rows {order['pg_rows']}) and Calcite `{order['calcite_join_order']}` ({order['calcite_operators']}; estimated rows {order['calcite_rows']}). The plans establish this outcome but do not isolate whether it is caused by search strategy, native cost/operator differences, or remaining estimate coverage. Cost values are engine-native and not compared numerically."), ""])
     (OUT / "pruning_findings.md").write_text("\n".join(findings) + "\n")
     print(f"wrote 5 CSVs and per-query pruning_findings.md under {OUT}")
 

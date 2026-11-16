@@ -38,12 +38,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plans-dir", type=Path, default=Path("data/plans"))
     parser.add_argument("--output-dir", type=Path, default=Path("data/results"))
-    parser.add_argument("queries", nargs="*", default=["1a", "2a", "3a"])
+    parser.add_argument("queries", nargs="*", help="query IDs; default: SQL queries with captured PG plans")
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
     root_rows, node_rows = [], []
-    for query in args.queries:
+    query_ids = args.queries or sorted(
+        path.stem for path in Path("queries/job").glob("*.sql")
+        if (args.plans_dir / f"pg_{path.stem}.json").exists()
+    )
+    if not query_ids:
+        raise SystemExit("no captured PostgreSQL plans found for the available SQL queries")
+    for query in query_ids:
         plan = json.loads((args.plans_dir / f"pg_{query}.json").read_text())[0]
         root = plan["Plan"]
         root_rows.append({
@@ -58,7 +64,7 @@ def main() -> None:
 
     for filename, rows in (("pg_plan_summary.csv", root_rows), ("pg_node_estimates.csv", node_rows)):
         with (args.output_dir / filename).open("w", newline="") as handle:
-            writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+            writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
         print(f"wrote {args.output_dir / filename} ({len(rows)} rows)")

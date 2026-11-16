@@ -7,11 +7,12 @@ import json
 import re
 from collections import defaultdict
 from pathlib import Path
+from query_catalog import discover_query_ids
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 OUT = ROOT / "ui" / "data"
-QUERIES = ("1a", "2a", "3a")
+QUERIES = discover_query_ids(ROOT, require_topdown=True)
 
 
 def read_jsonl(path: Path) -> list[dict]:
@@ -215,10 +216,38 @@ def build_calcite_memo(records: list[dict]) -> dict:
         if r.get("event") == "rule_fired" and extra.get("phase") == "produced":
             group.setdefault("produced_by_rule", []).append({"rule": extra.get("rule"), "node_id": extra.get("node_id"), "seq": r.get("seq"), "op": r.get("op")})
     snapshot = next((r for r in reversed(records) if (r.get("extra") or {}).get("source") == "memo_snapshot"), None)
+    duplicate_count = sum(len(x["duplicates"]) for x in sets.values())
+    for group in sets.values():
+        group["logged_node_count"] = len(group["nodes"])
+        group["logged_duplicate_count"] = len(group["duplicates"])
+        group["logged_subset_counts"] = {name: len(nodes) for name, nodes in group["subsets"].items()}
+        # Preserve exact totals and the selected expression, while keeping presentation
+        # payloads usable for traces with millions of memo events.
+        group["nodes"] = compact_items(group["nodes"], 16, keep_best=True)
+        group["duplicates"] = compact_items(group["duplicates"], 16)
+        group["subsets"] = {
+            name: compact_items(nodes, 16, keep_best=True)
+            for name, nodes in group["subsets"].items()
+        }
+        group["produced_by_rule"] = compact_items(group.get("produced_by_rule", []), 16)
     return {"sets": sorted(sets.values(), key=lambda x: x["relation_set"]),
             "snapshot": (snapshot or {}).get("extra", {}),
             "best_count": ((snapshot or {}).get("extra", {})).get("best_per_subset_retained"),
-            "duplicate_count": sum(len(x["duplicates"]) for x in sets.values())}
+            "duplicate_count": duplicate_count}
+
+
+def compact_items(items: list[dict], limit: int, *, keep_best: bool = False) -> list[dict]:
+    """Evenly sample display records without changing full-log aggregate counts."""
+    if len(items) <= limit:
+        return items
+    chosen = [item for item in items if keep_best and item.get("best")]
+    remaining = [item for item in items if item not in chosen]
+    slots = max(0, limit - len(chosen))
+    if slots == 0:
+        return chosen[:limit]
+    indexes = sorted({round(i * (len(remaining) - 1) / max(1, slots - 1)) for i in range(slots)})
+    sampled = chosen + [remaining[i] for i in indexes]
+    return sorted(sampled, key=lambda item: item.get("seq", 0))
 
 
 def build_rule_counts(records: list[dict]) -> list[dict]:
@@ -285,8 +314,13 @@ def build_query(query: str, evidence: dict) -> dict:
                 "source", "action", "path_id", "required_outer", "rule", "phase") if key in extra}
         timeline.append(item)
     timeline.sort(key=lambda x: (x.get("seq", 0), x.get("planner_mode", "")))
+    timeline_total = len(timeline)
+    if timeline_total > 12000:
+        stride = (timeline_total - 1) / 11999
+        timeline = [timeline[round(i * stride)] for i in range(12000)]
     return {
-        "meta": {"query": query, "sql": sql, "settings": (pg_header.get("extra") or {}), "calcite_modes": ["bottomup", "topdown"], "evidence": evidence},
+        "meta": {"query": query, "sql": sql, "settings": (pg_header.get("extra") or {}), "calcite_modes": ["bottomup", "topdown"], "evidence": evidence,
+                 "timeline_events_total": timeline_total, "timeline_events_displayed": len(timeline)},
         "pg_dp": build_pg_dp(pg_events), "pg_plan": pg_plan,
         "calcite_memo": {mode: value["memo"] for mode, value in modes.items()},
         "calcite_plan": {mode: value["plan"] for mode, value in modes.items()},
@@ -313,6 +347,8 @@ def evidence_summary() -> dict:
 
 
 def main() -> None:
+    if not QUERIES:
+        raise SystemExit("no complete query runs found for visualization-data generation")
     OUT.mkdir(parents=True, exist_ok=True)
     evidence = evidence_summary()
     for query in QUERIES:

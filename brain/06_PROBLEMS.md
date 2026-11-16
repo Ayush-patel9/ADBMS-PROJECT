@@ -83,3 +83,10 @@ No new report blocker was found. The report retains P-010's 28 unmatched PG esti
 ## 2026-11-16 — Phase E UI verification
 
 The initial clean AppTest passed but surfaced Streamlit's deprecation warning for `components.html`. This was fixed by switching to `st.iframe` and raising the requirements floor to 1.56. AppTest then passed without that warning; the clean server returned healthy and served the app. P-011 remains only the Playwright screenshot re-capture limitation.
+
+## 2026-11-16 — Additional-query demo follow-ups
+
+- **Resolved:** Calcite initially could not resolve 3b's unquoted `keyword` table/column names because the JDBC schema is case-sensitive. Quoted lowercase table and column identifiers in the added SQL files, matching the existing workload style; Calcite then planned successfully.
+- **Resolved:** Calcite's initial 6f run lacked `cast_info` and `name` in the nine-table stats snapshot, so those relations were omitted from its custom schema. Updated `analysis/extract_pg_stats.py` to discover relation names from all query SQL files and refreshed the stats snapshot from the live JOB DB; the snapshot now covers 11 relations and both Calcite modes complete.
+- **Resolved:** 5b generated large raw Calcite traces (1,935,649 bottom-up events; 958,526 top-down). The first visualizer build copied events and memo entries into a 1.3 GB query payload. Added deterministic per-group memo samples and a 12,000-event replay cap while retaining exact counters and untouched raw traces; rebuilt six query payloads to 36 MB total and offline HTML to about 2.5 MB.
+- **Current limits:** The replay timeline's progress counters are sample-local; they are labeled as such. Full-trace aggregate CSV counts and source JSONL remain available. Matched estimate pairs are within 10% because row counts are injected from PG; unmatched sets remain unknown.

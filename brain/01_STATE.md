@@ -2,19 +2,20 @@
 
 Updated: 2026-11-16
 
-## Current review status — 2026-11-16
+## Prior review checkpoint (historic)
 
-- Branch `phase1-ui` is already active and tracks `origin/phase1-ui`.
-- Complete review is on `phase1-ui`. Phases A–E are committed, and the branch was pushed normally to `origin/phase1-ui`. HEAD and origin both point to `6020316`; the working tree is clean.
-- Phase A outputs: all nine JSONL validators passed; analysis and UI data regenerated; log/plan hashes are unchanged; Maven compile passed; CSS formatting preserved its non-whitespace tokens.
-- Phase B: built the eight-view dashboard and offline bundle, populated SQL from canonical query files, included per-query evidence inventory, clarified unmatched estimate explanations, and visually inspected the How It Works / Plans / Replay / Estimates views. Current screenshot artifacts are in `report/figs/`.
-- Phase B re-capture limitation: `analysis/capture_ui_screenshots.py` could not be rerun in the current Python environment because Playwright is not installed and PyPI DNS/network access is unavailable. The existing eight screenshots are present from the prior capture; the offline page was rendered and visually checked through the browser. The guide now gives exact regeneration commands.
-- Phase C: `analysis/compare_join_orders.py` parses all six selected plans into `data/results/join_order_analysis.md`. All three query rows in `join_order_comparison.csv` show different chosen join orders; the first smallest alias sets also differ. No causal claim is made. `summarize.py` and `estimates_alignment.py` were rerun; all 58 estimate rows and per-query findings regenerated.
-- Phase D: `report/REPORT.md` follows WP11, cites primary/official sources, includes PG per-level, both Calcite modes, alignment, order comparison, screenshots, limitations, and Phase 2 plan. Experiment numbers are sourced from `data/results/*.csv`.
-- Phase E: Maven compile passed; all nine JSONL validators passed; summarize, estimates alignment, join-order comparison, UI data build, and offline export regenerated successfully. Streamlit 1.67 clean AppTest returned no exceptions for 1a/2a/3a, and a fresh server on port 8504 returned `ok` from `/_stcore/health` and HTTP 200 for `/`. Replaced deprecated `components.html` with `st.iframe`, and raised the requirements floor to 1.56.
-- Phase E screenshot limitation remains P-011: eight existing screenshots are present; the Playwright helper cannot be rerun here without unavailable Playwright/PyPI access. The offline bundle rendered and was visually inspected in-browser.
-- Next: optionally regenerate the eight screenshots on a host with Playwright/Chromium available; Phase 2 work can then follow the plan in `report/REPORT.md`.
+The earlier Phase A–E review was pushed to `phase1-ui` before this demo expansion. The present status is recorded immediately below; historical details remain in the prior session notes.
 
+
+## Latest status — seeded demo expansion (2026-11-16)
+
+- Current branch is `phase1-ui`. Added canonical JOB demo SQL and complete PG + Calcite bottom-up/top-down traces for `3b`, `5b`, and `6f`; retained original `1a`/`2a`/`3a` raw logs and plans unchanged.
+- Analysis and dashboard now discover all six complete query IDs. Top-level `data/results/*.csv` cover six queries; the original report remains scoped to 1a/2a/3a and points to preserved CSVs in `data/results/baseline_phase1/`.
+- All nine new JSONL logs validate. Estimate alignment: 3b has 10 matched pairs and 5 unknown sets; 5b has 21 matched and 2 unknown; 6f has 15 matched and 6 unknown. All matched pairs are within 10% due to PG row-estimate injection.
+- Three-query demo sample and presenter walkthrough are in `report/DEMO_RUN.md`. UI payloads cover six IDs (36 MB total after deterministic display sampling); offline page is 2,627,976 bytes. AppTest passes on all three new IDs; clean Streamlit server health is `ok`, root is HTTP 200.
+- Exact query counts, per-level table, plan choices and limitations are from `data/results/*.csv`; the demo report explains that PostgreSQL pathlist survivors and Calcite best-per-subset retention are different measures.
+- Commit `3b83a53` contains the demo pipeline, documentation, results, plans, and all eligible artifacts; only the two Calcite 5b JSONL files (710,179,001 and 355,804,754 bytes) are excluded from the GitHub commit due to the per-file limit. They remain preserved locally.
+- Detailed actions, issues, and decisions are in `brain/sessions/2026-11-16_01.md`, `brain/06_PROBLEMS.md`, and `brain/03_DECISIONS.md`.
 
 ## Step 1 — Recon (complete)
 

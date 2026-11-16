@@ -5,9 +5,10 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from query_catalog import discover_query_ids
 
 ROOT = Path(__file__).resolve().parents[1]
-QUERIES = ("1a", "2a", "3a")
+QUERIES = discover_query_ids(ROOT)
 
 
 def pg_aliases(node: dict, mapping: dict[str, str]) -> set[str]:
@@ -119,6 +120,8 @@ def steps_table(joins: list[dict]) -> str:
 
 
 def main() -> None:
+    if not QUERIES:
+        raise SystemExit("no complete query runs found for selected-plan comparison")
     chunks=["# Selected join-order analysis", "",
             "The tables below are parsed from the recorded PostgreSQL EXPLAIN and Calcite chosen-plan files. Steps are ordered by alias-set size; same-size independent joins therefore have no claimed temporal order. The first set is the smallest join relation set visible in each selected tree.", ""]
     for q in QUERIES:

@@ -39,7 +39,7 @@ public final class JobCalciteRunner {
 
     public static void main(String[] args) throws Exception {
         if (args.length < 1 || args.length > 2) {
-            throw new IllegalArgumentException("usage: JobCalciteRunner <query-name: 1a|2a|3a> [topdown]");
+            throw new IllegalArgumentException("usage: JobCalciteRunner <query-name> [topdown]");
         }
         String queryName = args[0];
         boolean topDown = args.length == 2 && args[1].equalsIgnoreCase("topdown");

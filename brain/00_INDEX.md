@@ -17,6 +17,7 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 - [analysis/build_viz_data.py](../analysis/build_viz_data.py) — build per-query interactive visualization data JSON
 - [analysis/compare_join_orders.py](../analysis/compare_join_orders.py) — structured selected-plan comparison by relation set
 - [data/results/join_order_analysis.md](../data/results/join_order_analysis.md) — per-query selected-plan join-step comparison
+- [report/DEMO_RUN.md](../report/DEMO_RUN.md) — seeded 3b/5b/6f run, results, commands, and presenter notes
 - [analysis/export_static.py](../analysis/export_static.py) — make a single-file offline presentation bundle
 - [analysis/capture_ui_screenshots.py](../analysis/capture_ui_screenshots.py) — headless capture of all eight UI views
 - [report/SCREENSHOT_GUIDE.md](../report/SCREENSHOT_GUIDE.md) — launch and presentation guide
@@ -36,8 +37,8 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 - [[sessions/2026-11-15_04]] — provider dispatch fix, refreshed results, and report draft
 - [[sessions/2026-11-15_05]] — presentation dashboard walkthrough and app verification
 - [[sessions/2026-11-15_06]] — offline seven-view UI, data builder, browser verification, and screenshots
-- [[sessions/2026-11-16_01]] — complete project review, Phase A/B fixes, and verification
+- [[sessions/2026-11-16_01]] — project review, dynamic three-query JOB sample, and verification
 
 ## Data locations
 
-Present artifacts: `data/stats/` has PG stats and cost JSON; `data/plans/` has PG EXPLAIN JSON and Calcite chosen plans/memo dumps for 1a/2a/3a; `data/logs/` has validated PG, Calcite bottom-up, and Calcite top-down JSONL. Step 4b provider now dispatches; all 30 matched row comparisons are within 10%, while 28 PG join sets have no exact Calcite estimate match. Step 4c counters, Step 5 CSVs, `ui/app.py`, and `report/REPORT_DRAFT.md` are present. The presentation UI now has eight views and the offline bundle plus screenshots are in `report/`; `analysis/build_viz_data.py` emits per-query JSON and D3 v7.9.2 is vendored locally. Phase A and B are committed; C–E remain.
+Present artifacts: `data/stats/` has PG stats and cost JSON; `data/plans/` and `data/logs/` have PG and Calcite artifacts for 1a/2a/3a/3b/5b/6f; added traces pass the shared JSONL validator. Step 4b provider now dispatches; across six complete queries, 76 row comparisons are matched and within 10%, while 41 PG sets remain unmatched/unknown. Step 4c counters, Step 5 CSVs, `ui/app.py`, and `report/REPORT_DRAFT.md` are present. The presentation UI now has eight views, discovers six completed queries (1a/2a/3a/3b/5b/6f), and has an offline bundle plus screenshots in `report/`; `analysis/build_viz_data.py` emits per-query JSON and D3 v7.9.2 is vendored locally. The original baseline is preserved under `data/results/baseline_phase1/`; the additional randomized demo is documented separately in `report/DEMO_RUN.md`.

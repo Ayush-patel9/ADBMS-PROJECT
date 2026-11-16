@@ -11,7 +11,7 @@ python -m pip install -r requirements.txt
 streamlit run ui/app.py
 ```
 
-Open the Local URL printed by Streamlit (usually `http://localhost:8501`). Choose 1a, 2a, or 3a in the sidebar. The same eight-view interactive dashboard is embedded in a Streamlit iframe. The app renders prepared files in `ui/data/`; rebuild those first only when the source logs, plans, or result CSVs change:
+Open the Local URL printed by Streamlit (usually `http://localhost:8501`). Choose any completed query ID shown in the sidebar (currently 1a, 2a, 3a, 3b, 5b, or 6f). The same eight-view interactive dashboard is embedded in a Streamlit iframe. The app renders prepared files in `ui/data/`; rebuild those first only when the source logs, plans, or result CSVs change:
 
 ```sh
 python analysis/build_viz_data.py
@@ -24,11 +24,11 @@ python analysis/build_viz_data.py
 3. **PostgreSQL DP lattice** — relation sets, log-derived candidates, and dashed possible split edges inferred from disjoint alias sets. These edges are not recorded join events.
 4. **Plan trees** — selected PG and Calcite trees, highlighted join-method differences, dashed shared-set connectors, and a paired node inspector.
 5. **Calcite memo** — relation-set grid, rule attempts/productions, duplicate badges, and memo snapshot counters. Individual RelSubset IDs are not logged. Switch bottom-up/top-down from the top bar.
-6. **Replay / Path Explorer** — choose an engine, move through events, and use play, step, slider, and 1×/2×/4× speed controls. The event JSON is collapsed under Debug.
-7. **Compare** — all three queries’ pruning ratios using the engines’ separately defined measures. Native cost units are not directly comparable.
+6. **Replay / Path Explorer** — choose an engine, move through events, and use play, step, slider, and 1×/2×/4× speed controls. The replay uses a deterministic event sample for large traces; original JSONL sequence IDs and complete logs remain available in `data/logs/`. Sample-local playback counters are labeled.
+7. **Compare** — all completed queries’ pruning ratios using the engines’ separately defined measures. Native cost units are not directly comparable.
 8. **Estimates** — matched PG/Calcite row estimates, ±10% reference band, and unmatched rows shown in a separate strip, not assigned invented Calcite values.
 
-For a manual capture in the standalone bundle: (1) open `report/optimizer_studio_offline.html`; (2) choose the JOB query in the top bar; (3) choose Calcite bottom-up or top-down if that view uses it; (4) enable **Presentation mode**; (5) click each tab in the numbered order above; (6) use the top-right **PNG** button to download the active view. In Streamlit, first choose the query in the sidebar, then follow the same six steps inside the embedded dashboard. Use the same browser viewport for each capture. Table views also have CSV export buttons.
+For a manual capture in the standalone bundle: (1) open `report/optimizer_studio_offline.html`; (2) choose the JOB query in the top bar (for the random-sample demo, capture 3b, 5b, and 6f separately); (3) choose Calcite bottom-up or top-down if that view uses it; (4) enable **Presentation mode**; (5) click each tab in the numbered order above; (6) use the top-right **PNG** button to download the active view. In Streamlit, first choose the query in the sidebar, then follow the same six steps inside the embedded dashboard. Use the same browser viewport for each capture. Table views also have CSV export buttons.
 
 
 ## Regenerate the included screenshots

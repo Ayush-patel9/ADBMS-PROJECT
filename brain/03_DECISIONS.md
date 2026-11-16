@@ -137,3 +137,9 @@
 - Decision: Embed the trusted, locally generated dashboard with `st.iframe` and require Streamlit 1.56 or newer.
 - Why: The clean AppTest showed the interface runs on Streamlit 1.67, while the older `st.components.v1.html` API emitted a deprecation warning. Streamlit documents `st.iframe` as the supported option for interactive HTML; `st.html` sanitizes/ignores JavaScript by default.
 - Consequence: The iframe continues running the D3 dashboard and avoids a deprecated helper. The iframe content is generated solely from project-owned HTML/JS and prepared local data.
+
+## 2026-11-16 — Dynamic query discovery and presentation bounds
+
+- Query IDs are discovered from SQL plus complete PG/Calcite artifacts rather than fixed to `1a`/`2a`/`3a`. The added demo sample is seeded from the canonical JOB corpus and documented separately from the baseline report.
+- Preserve full raw JSONL traces for replay/audit. The interactive event timeline is deterministically sampled to 12,000 records per query, and Calcite memo detail displays up to 16 representative entries per relation-set group. Exact memo/duplicate totals and all analytical CSVs continue to be computed from full logs. The UI labels these sampled lists explicitly to keep large query runs usable in a browser.
+- The Phase 1 report remains scoped to its original 3 queries; its CSV references now point to `data/results/baseline_phase1/`. New random-sample numbers live in `report/DEMO_RUN.md` and the current top-level results.
