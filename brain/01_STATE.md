@@ -9,7 +9,7 @@ The earlier Phase A–E review was pushed to `phase1-ui` before this demo expans
 
 ## Latest status — explicit JOIN SQL correction (2026-11-17)
 
-- Current work branch: `phase1-explicit-joins`, based on `main`. All six JOB SQL files (`1a`, `2a`, `3a`, `3b`, `5b`, `6f`) now use visible `INNER JOIN ... ON` syntax; all equality predicates were preserved and single-table filters remain in `WHERE`. Copies under `data/queries/job/` match.
+- Current branch: `main`. Explicit-join changes are committed as `ac6e2f8`; local `main` was fast-forwarded from `efc6d79` and awaits the normal push in this session (the content commit has not rewritten history). All six JOB SQL files (`1a`, `2a`, `3a`, `3b`, `5b`, `6f`) now use visible `INNER JOIN ... ON` syntax; all equality predicates were preserved and single-table filters remain in `WHERE`. Copies under `data/queries/job/` match.
 - Old implicit and new explicit query executions returned identical result values for all six queries. PostgreSQL plan tree/cost/root-row comparison shows some optimizer changes after the syntax rewrite, so all six PG runs and all Calcite bottom-up/top-down runs were regenerated. All 18 current logs validate.
 - Summary tables, PG plan summaries, alignment results, UI JSON, and offline presentation were rebuilt from current traces. UI AppTest passes on demo IDs 3b/5b/6f and each payload contains explicit JOIN SQL.
 - Historical oversized 5b logs are preserved locally in `data/logs/archive/implicit_join_syntax/`; current explicit 5b bottom-up/top-down logs are smaller and within GitHub's file limit.
