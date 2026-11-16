@@ -14,7 +14,7 @@ The earlier Phase A–E review was pushed to `phase1-ui` before this demo expans
 - All nine new JSONL logs validate. Estimate alignment: 3b has 10 matched pairs and 5 unknown sets; 5b has 21 matched and 2 unknown; 6f has 15 matched and 6 unknown. All matched pairs are within 10% due to PG row-estimate injection.
 - Three-query demo sample and presenter walkthrough are in `report/DEMO_RUN.md`. UI payloads cover six IDs (36 MB total after deterministic display sampling); offline page is 2,627,976 bytes. AppTest passes on all three new IDs; clean Streamlit server health is `ok`, root is HTTP 200.
 - Exact query counts, per-level table, plan choices and limitations are from `data/results/*.csv`; the demo report explains that PostgreSQL pathlist survivors and Calcite best-per-subset retention are different measures.
-- Commit `3b83a53` contains the demo pipeline, documentation, results, plans, and all eligible artifacts; only the two Calcite 5b JSONL files (710,179,001 and 355,804,754 bytes) are excluded from the GitHub commit due to the per-file limit. They remain preserved locally.
+- Commit `51b7917` was pushed normally to `origin/phase1-ui` and contains the demo pipeline, documentation, results, plans, and all size-eligible artifacts; only the two Calcite 5b JSONL files (710,179,001 and 355,804,754 bytes) are excluded from the GitHub commit due to the 100 MB per-file limit. They remain preserved locally. GitHub accepted the 94.75 MB Calcite 5b top-down plan with a large-file warning.
 - Detailed actions, issues, and decisions are in `brain/sessions/2026-11-16_01.md`, `brain/06_PROBLEMS.md`, and `brain/03_DECISIONS.md`.
 
 ## Step 1 — Recon (complete)
