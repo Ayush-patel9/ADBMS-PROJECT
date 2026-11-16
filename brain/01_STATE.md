@@ -1,42 +1,93 @@
 # Current state
 
-Updated: 2026-11-11
+Updated: 2026-11-16
+
+## Prior review checkpoint (historic)
+
+The earlier Phase A–E review was pushed to `phase1-ui` before this demo expansion. The present status is recorded immediately below; historical details remain in the prior session notes.
+
+
+## Latest status — seeded demo expansion (2026-11-16)
+
+- Current branch is `phase1-ui`. Added canonical JOB demo SQL and complete PG + Calcite bottom-up/top-down traces for `3b`, `5b`, and `6f`; retained original `1a`/`2a`/`3a` raw logs and plans unchanged.
+- Analysis and dashboard now discover all six complete query IDs. Top-level `data/results/*.csv` cover six queries; the original report remains scoped to 1a/2a/3a and points to preserved CSVs in `data/results/baseline_phase1/`.
+- All nine new JSONL logs validate. Estimate alignment: 3b has 10 matched pairs and 5 unknown sets; 5b has 21 matched and 2 unknown; 6f has 15 matched and 6 unknown. All matched pairs are within 10% due to PG row-estimate injection.
+- Three-query demo sample and presenter walkthrough are in `report/DEMO_RUN.md`. UI payloads cover six IDs (36 MB total after deterministic display sampling); offline page is 2,627,976 bytes. AppTest passes on all three new IDs; clean Streamlit server health is `ok`, root is HTTP 200.
+- Exact query counts, per-level table, plan choices and limitations are from `data/results/*.csv`; the demo report explains that PostgreSQL pathlist survivors and Calcite best-per-subset retention are different measures.
+- Commit `51b7917` was pushed normally to `origin/phase1-ui` and contains the demo pipeline, documentation, results, plans, and all size-eligible artifacts; only the two Calcite 5b JSONL files (710,179,001 and 355,804,754 bytes) are excluded from the GitHub commit due to the 100 MB per-file limit. They remain preserved locally. GitHub accepted the 94.75 MB Calcite 5b top-down plan with a large-file warning.
+- Detailed actions, issues, and decisions are in `brain/sessions/2026-11-16_01.md`, `brain/06_PROBLEMS.md`, and `brain/03_DECISIONS.md`.
+
+## Step 1 — Recon (complete)
+
+- The root `agent.md` contains the project plan. It was copied byte-for-byte to `AGENT_PLAN.md` as requested; both now match.
+- Repo includes PostgreSQL 16.15 source (`postgres-src/`), an installed debug build (`postgres-debug-install/`), helper (`pg-debug-setup.sh`), Maven/Calcite 1.38.0 at repo root (`pom.xml`, `src/main/java/`), `.devcontainer/`, `.vscode/`, and `.idea/` project metadata. No CLion-specific configuration was identified.
+- JOB database connection: host `localhost`, port `5434`, user `ayushpatel`, database `job`; data directory `/opt/homebrew/var/postgresql@16`. Verified PostgreSQL 16.15 and 21 public IMDb tables. The cluster was rebuilt/restarted for Step 3 on port 5434; the unrelated sample cluster remains on port 5433.
+- JOB queries selected: `queries/job/1a.sql` (5 tables), `2a.sql` (5 tables), `3a.sql` (4 tables). Query 1a executed successfully and returned one aggregate row; `analysis/capture_pg_plans.py ... 1a` produced a JSON EXPLAIN ANALYZE plan (root Aggregate; estimated total cost 19,537.11; execution 113.97 ms).
+- Existing scripts at reconnaissance: `analysis/extract_pg_stats.py`, `analysis/capture_pg_plans.py`, `analysis/summarize_plans.py`. At that time data included PG stats/cost JSON and plans for 1a/2a/3a; only Calcite 1a plan/log. Steps 3–4 replaced/refreshed logs and plans for all three queries.
+- Step 1 establishes that PG stats/plans exist. It does not establish logging-task completion: no `docs/log_schema.md`, no PG JSONL, no Calcite 2a/3a JSONL/plans, no `analysis/summarize.py`, and no `ui/app.py`.
+- Calcite's preliminary 1a JSONL used `ts` and lacked required shared fields; Step 4 replaced it with validated shared-schema logs. The preliminary plan used default 100-row base scans; Step 4 now matches PG base row counts, while filter selectivity remains approximate.
+- Current branch: `phase1-logging`.
+
+## Step 2 — Shared schema (complete)
+
+- Copied `agent.md` byte-for-byte to root `AGENT_PLAN.md` as requested.
+- Added `docs/log_schema.md` with the user-specified 14 top-level fields, event/reason enums, null handling, and distinct PG/Calcite generated/retained/pruned definitions.
+- Added `analysis/validate_log.py`; it checks exact top-level fields/types/enums, JSON validity, monotonic per-file sequence, and engine/query consistency.
+- Validator smoke record passed. The preliminary Calcite `1a` trace correctly failed (2,015 records, 8,060 validation errors); Step 4 replaced it and validated all three Calcite logs.
+
+## Step 3 — PostgreSQL logging (complete)
+
+- Before any source changes, inspected the nested edits and saved them unchanged as `pg/existing_changes.patch` (77 lines). The only pre-existing edits are tooling changes to `.clangd` and `compile_commands.json`; details are in [[sessions/2026-11-15_02]].
+- Added a default-off `pg_prune_log` SUSET GUC and GUC-gated JSONL logging in `add_path()`, `add_path_precheck()`, `join_search_one_level()`, and `make_join_rel()`. Events include relation aliases, path/operator, join order, pathkeys, costs, rows, rejection/removal reason, dominator ID, and base row count in `extra`.
+- Built and installed PostgreSQL 16.15 to `postgres-debug-install/`, restarted the JOB cluster on port 5434, and ran 1a/2a/3a with `geqo=off`, `join_collapse_limit=20`, `from_collapse_limit=20`. These settings appear in each JSONL RunHeader.
+- Current outputs: `data/logs/pg_1a.jsonl` (3,852 records), `pg_2a.jsonl` (3,883), `pg_3a.jsonl` (1,832), and fresh `data/plans/pg_<query>.json` from `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)`.
+- All three PG JSONL files pass `analysis/validate_log.py`. For levels 1..N, generated >= retained; retained is replayed from accepted path IDs minus paths removed later. At top level each query has one final pathlist snapshot and one chosen path; its join order matches the join subtree in EXPLAIN.
+- Exact nested source changes that predated this work remain preserved in `pg/existing_changes.patch`; the instrument-only change is `pg/pruning_instrumentation.patch`.
+
+## Step 4 — Calcite stats and logging (logging complete; selectivity partial)
+
+- Added `StatsJdbcSchemaFactory` and changed the model to load PG `reltuples` from `data/stats/pg_stats.json`. Calcite base scan estimates in chosen log nodes match the PG base row estimates for all 14 query-table appearances.
+- Calcite listener logs use the shared JSONL fields and record `relEquivalenceFound`, rule attempts/productions, discards, and chosen nodes. Join reorder uses `JOIN_TO_MULTI_JOIN` + `MULTI_JOIN_OPTIMIZE`; mode is Volcano bottom-up. Each query has a text chosen plan plus memo dump in `data/plans/calcite_<query>.txt`.
+- `data/logs/calcite_{1a,2a,3a}.jsonl` all pass the validator. Generated / chosen / pruned counts differ in meaning from PG; chosen is the Calcite retained count, and currently there are no `relDiscarded` events.
+- Step 4b now installs a custom `RelMdRowCount` provider before the default provider, unwraps `RelSubset` and `HepRelVertex`, and invalidates the cluster metadata query. A direct metadata probe and `PG_ROWCOUNT_PROVIDER_CALLED` debug print confirm dispatch. Every missing estimate use is logged as `pg_rowcount_fallback`.
+- Step 4c adds duplicate-production and memo snapshot counters. The `relDiscarded` listener event remains classified `not_pruned`; it is not treated as evidence that Calcite pruned no candidates. Top-down runs were feasible; none emitted a `cost_bound` event.
+- `analysis/estimates_alignment.py` uses PG JSONL plus chosen PG EXPLAIN join-node rows to disambiguate alias-set estimates. The refreshed alignment has 58 rows: 30 matched (14 base, 8 filtered, 8 join sets), all within 10%; 28 other PG join sets have no Calcite node match and remain unknown. Injection is calibration, not an `eqsel`/`eqjoinsel` port.
+
+## Step 5 — Analysis (complete)
+
+- `analysis/summarize.py` reads optimizer JSONL and writes `pruning_summary.csv`, `calcite_topdown_summary.csv`, `pg_per_level.csv`, `calcite_per_rule.csv`, `join_order_comparison.csv`, plus `pruning_findings.md`.
+- Per-query PG/Calcite candidate counts and defined prune ratios are in `data/results/pruning_summary.csv`. Definitions differ by engine; Calcite retained means best-per-subset while PG retained means DP pathlist survivors.
+
+## Step 6 — UI (presentation overhaul complete on phase1-ui)
+
+- The previous dashboard and prepared-data pipeline are retained on `phase1-ui`, created from `phase1-logging`. Preparation is committed as `be2436d`; the completed UI is `2680be2`. During this review, the builder now reads SQL from the canonical `queries/job/*.sql` files as explicitly requested (D-016).
+- `analysis/build_viz_data.py` writes `ui/data/{1a,2a,3a}.json` with settings, PG DP candidate groups, PG plan tree, Calcite memo/plan for both modes, rules, event timeline, alignment, and summary data. The Streamlit and D3 frontends read only these prepared JSON files.
+- Generated PG totals reconcile with `data/results/pruning_summary.csv`: 1a = 1,112 / 63 / 1,049; 2a = 1,154 / 61 / 1,093; 3a = 548 / 37 / 511 (generated / retained / pruned).
+- The presentation UI has eight views: How It Works, Overview, PostgreSQL DP lattice, Plan trees, Calcite memo, Replay, Compare, and Estimates. D3 v7.9.2 and html2canvas are vendored. `report/optimizer_studio_offline.html` is a standalone bundle with all three queries.
+- Eight PNGs are present in `report/figs/` for the current views. The prior headless Playwright capture command cannot be rerun in this Python environment because the dependency is missing and PyPI is unreachable; the offline bundle was rendered in the browser for visual review. See `brain/06_PROBLEMS.md` and `report/SCREENSHOT_GUIDE.md` for the exact regeneration steps.
+- PG left/right DP edge IDs and individual Calcite RelSubset identities are absent from logs; the UI labels these as not logged and does not infer them.
 
 ## Completion audit
 
 | Phase 1 requirement | Status | Evidence / blocker |
 |---|---|---|
-| JOB queries run on PostgreSQL and Calcite | In progress | PostgreSQL queries 1a/2a/3a ran on the discovered `job` database at port 5434; Calcite runs remain. |
-| Aligned statistics and row estimates | In progress | PG stats exported for 9 query relations; Calcite side remains. |
-| PostgreSQL and Calcite plans | In progress | PG JSON EXPLAIN ANALYZE plans captured for all 3 queries; Calcite plans remain. |
-| Generated/retained/pruned counts | Not started | No optimizer instrumentation or `data/logs/` artifacts exist. |
-| Side-by-side comparison | Not started | Depends on plans and logs. |
-| Basic UI and report | Not started | No `ui/`, `data/`, or `report/` implementation exists. |
+| JOB queries run on PostgreSQL and Calcite | Complete | Fresh plans, logs, and Calcite memo dumps exist for 1a/2a/3a. |
+| Aligned statistics and row estimates | Partial | Injection dispatch works; all 30 matched pairs are within 10%, but 28 PG join sets have no Calcite node match. |
+| PostgreSQL and Calcite plans | Complete | EXPLAIN JSON and Calcite plan/memo outputs exist for 1a/2a/3a. |
+| Generated/retained/pruned counts | Complete with definition limits | Calcite duplicates and memo snapshots are recorded; PG and Calcite retention units differ. |
+| Step 5 analysis | Complete | Four requested CSVs and per-query findings generated from logs. |
+| UI | Complete on `phase1-ui` | Eight interactive views, prepared data, standalone offline bundle, Streamlit clean-start and query-switch AppTest, HTTP health and page checks, and eight screenshots present. Headless screenshot recapture remains blocked by missing Playwright in this environment. |
 
-## Done
+## Historical baseline
 
-- Read the full project instructions in [`agent.md`](../agent.md) and inspected the repository layout, PostgreSQL helper script, Calcite Maven project, and model configuration.
-- Created working branch `phase1-recon` as required by `agent.md`.
-- Confirmed PostgreSQL 16.15 and planner settings on the JOB cluster at port 5434: `seq_page_cost=1`, `random_page_cost=4`, `cpu_tuple_cost=0.01`, `cpu_index_tuple_cost=0.005`, `cpu_operator_cost=0.0025`, `effective_cache_size=524288`, `work_mem=4096`, `join_collapse_limit=8`, `from_collapse_limit=8`, `geqo_threshold=12` (GEQO disabled per baseline query).
-- Added canonical JOB queries 1a, 2a, and 3a under `queries/job/`.
-- Created the required `brain/` note structure.
-
-## In progress / blocked
-
-- WP0 is complete after finding and starting the separate Homebrew cluster on port 5434. The `job` database contains the canonical 21-table IMDb schema. The original sample cluster remains on 5433; `model.json` still needs to point to JOB for Calcite.
-- The PostgreSQL data directory reports an existing shared-memory block while a process owns port 5433. Do not kill that process or remove shared memory. Catalog queries were read-only at SQL level, but the debug server wrote log output and PostgreSQL system/cache files changed during the session; preserve those changes.
-- No `brain/` existed at session start, so there was no prior state/session to resume.
-- Existing user changes are present in the nested `postgres-src` checkout (`.clangd` and `compile_commands.json`); preserve them.
-- No optimizer event logs or pruning counts have been produced. Do not claim pruning results until they are generated from JOB data.
-- The helper now defaults to the observed `postgres` database, accepts `ADBMS_ROOT`, `PGUSER`, and `PGDATABASE`, and reports an inactive cluster without aborting status output.
-- The project helper selects `/opt/homebrew/var/postgresql@16` because its `base/16388` directory exists. It is the JOB cluster (database `job`, OID 16388), separate from `postgres-debug-data`; it runs on port 5434 to avoid the active sample cluster on 5433.
-- WP1 complete: analyzed all 21 public tables and exported catalog stats for the 9 relations used by the three queries plus 18 planner settings to `data/stats/`.
-- WP2 complete: captured PostgreSQL JSON EXPLAIN ANALYZE output for all 3 queries to `data/plans/`; `data/results/` contains the root summary and 36 node estimates.
+- The original inspection used branch `phase1-recon`; this task is now on the requested `phase1-logging` branch.
+- The sample cluster on port 5433 and its pre-existing debug/data modifications are preserved. The JOB cluster is distinct and uses port 5434.
+- The inspected nested PostgreSQL instrumentation and its `.clangd`/`compile_commands.json` adjustments were committed inside `postgres-src` as `6685f7c0906`; the root submodule pointer update is tracked with the current phase commit.
 
 ## Next three actions
 
-1. Point Calcite at the JOB database on port 5434 and capture Calcite plans for all three queries.
-2. Implement PostgreSQL and Calcite generated/retained instrumentation with shared JSONL outputs.
-3. Complete cross-engine row-estimate comparison, pruning summary, UI, and report notes from captured artifacts.
+1. Review the WP11 report and the screenshots in `report/figs/`.
+2. Optionally rerun the Playwright screenshot capture on a host with the dependency available.
+3. Begin Phase 2 plan forcing and larger JOB query experiments when ready.
 
 See [[06_PROBLEMS]] and [[05_RUNBOOK]] before attempting database operations. See [[04_EXPERIMENTS]] for command outputs.

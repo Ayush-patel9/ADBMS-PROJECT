@@ -45,6 +45,9 @@ typedef struct SpecialJoinInfo SpecialJoinInfo;
 #define HAVE_SPECIALJOININFO_TYPEDEF 1
 #endif
 
+/* Experimental optimizer-search trace, disabled unless explicitly enabled. */
+extern bool pg_prune_log;
+
 /* It also seems best not to include plannodes.h, params.h, or htup.h here */
 struct PlannedStmt;
 struct ParamListInfoData;

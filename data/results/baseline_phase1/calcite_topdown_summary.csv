@@ -1,0 +1,4 @@
+query,planner_mode,generated,retained,pruned,prune_ratio,duplicate,cost_bound,definition
+1a,topdown,1936,17,630,0.32541322314049587,630,0,unique memo RelNodes + duplicate/cost-bound productions; best per subset
+2a,topdown,1316,17,185,0.1405775075987842,185,0,unique memo RelNodes + duplicate/cost-bound productions; best per subset
+3a,topdown,1377,17,399,0.289760348583878,399,0,unique memo RelNodes + duplicate/cost-bound productions; best per subset

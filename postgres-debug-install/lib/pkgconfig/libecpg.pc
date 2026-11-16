@@ -11,4 +11,4 @@ Requires:
 Requires.private: libpq, libpgtypes
 Cflags: -I${includedir}
 Libs: -L${libdir} -lecpg
-Libs.private: -L/opt/homebrew/opt/icu4c/lib -L/opt/homebrew/opt/libxml2/lib -L/opt/homebrew/opt/openssl@3/lib -L/opt/homebrew/opt/readline/lib -L/opt/homebrew/opt/zlib/lib -lpgcommon -lpgport -lpq -lm
+Libs.private:  -lpgcommon -lpgport -lpq -lm

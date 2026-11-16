@@ -1,4 +1,7 @@
 query,root_node,estimated_cost,estimated_rows,execution_ms,planning_ms
-1a,Aggregate,19537.11,1,250.469,8.068
-2a,Aggregate,3929.75,1,2376.607,5.561
-3a,Aggregate,74402.07,1,1181.914,7.014
+1a,Aggregate,19537.11,1,253.949,136.785
+2a,Aggregate,3929.75,1,2168.71,195.677
+3a,Aggregate,74402.07,1,1018.006,64.525
+3b,Aggregate,65483.07,1,1110.171,90.009
+5b,Aggregate,38912.71,1,320.136,136.646
+6f,Aggregate,15293.84,1,22968.421,127.308

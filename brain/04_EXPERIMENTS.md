@@ -40,3 +40,83 @@
 - Command: `python3 analysis/capture_pg_plans.py --host localhost --port 5434 --user ayushpatel --database job --psql postgres-debug-install/bin/psql`
 - Result: 1a Aggregate cost 19,537.11, 250.469 ms; 2a Aggregate cost 3,929.75, 2,376.607 ms; 3a Aggregate cost 74,402.07, 1,181.914 ms. Plans are saved in `data/plans/pg_{1a,2a,3a}.json`. `analysis/summarize_plans.py` wrote 3 root rows and 36 node estimates into `data/results/`.
 - Interpretation: PG baseline plans and estimated/actual node rows now exist. They do not yet support cross-engine or pruning conclusions.
+
+## E-006 — Logging task Step 1 reconnaissance
+
+- Hypothesis: The previously identified JOB cluster and generated artifacts still exist and can reproduce the first query.
+- Setup: Read `agent.md`, current brain index/state/latest session, inspected repository files, checked candidate server status, started `/opt/homebrew/var/postgresql@16` on port 5434 with `pg_ctl`, and connected as `ayushpatel` to `job`.
+- Output: `SELECT version(), current_database(), current_user` returned PostgreSQL 16.15, `job`, `ayushpatel`; catalog query returned 21 public tables. `psql -f queries/job/1a.sql` returned one aggregate row: `(A Warner Bros.-First National Picture) (presents) | A Clockwork Orange | 1934`. `analysis/capture_pg_plans.py ... 1a` wrote `data/plans/pg_1a.json` with root `Aggregate`, cost `19537.11`, rows `1`, execution `113.97 ms`.
+- Inventory: PG plan/stat/result artifacts cover the three selected queries. Calcite plan and JSONL exist only for 1a. Existing Calcite events have `ts` and omit `seq`, `join_order`, `startup_cost`, and `dominated_by`; base `JdbcTableScan` nodes show 100-row estimates. No `docs/log_schema.md`, PG JSONL, `analysis/summarize.py`, or `ui/app.py` exists.
+- Interpretation: Step 1 is complete and the database blocker is resolved. The remaining work starts with the requested schema; existing Calcite logging and estimates need correction before comparison.
+
+## E-007 — Shared JSONL schema and validator
+
+- Hypothesis: A strict validator can enforce one stable record shape before engine logs feed analysis.
+- Setup: Copied `agent.md` to `AGENT_PLAN.md`; wrote `docs/log_schema.md` and `analysis/validate_log.py` with exact keys, scalar types, event/reason enums, per-file sequence monotonicity, and query/engine consistency.
+- Result: A one-record temporary schema-conforming fixture passed. The current Calcite 1a file failed validation with `invalid: 8060 error(s) across 2015 line(s)`; first line lacked `dominated_by`, `join_order`, `seq`, `startup_cost`, included `ts`, and used an invalid reason value.
+- Interpretation: Step 2 is complete. The old Calcite trace is an input to replace in Step 4, not a valid shared log.
+
+## E-008 — PostgreSQL path and DP-search JSONL instrumentation
+
+- Hypothesis: A default-off GUC can emit path candidate and pruning records during planning without changing normal runs.
+- Setup: Saved pre-existing nested tooling edits to `pg/existing_changes.patch`, instrumented `add_path`, `add_path_precheck`, `join_search_one_level`, and `make_join_rel`, built PostgreSQL 16.15 with debug/assertions, installed it to `postgres-debug-install/`, and restarted JOB on port 5434.
+- Run: `python3 analysis/run_pg_instrumented.py`; each query uses `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` with `geqo=off`, `join_collapse_limit=20`, `from_collapse_limit=20`, and `pg_prune_log=on`.
+- Result: `pg_1a.jsonl` has 3,852 records, `pg_2a.jsonl` 3,883, `pg_3a.jsonl` 1,832. Each validates. Per-level generated/retained/pruned counts are recorded in the final session note and report notes. For each level, generated >= retained. Each final join pathlist has one snapshot and the chosen join order matches the join subtree shown by EXPLAIN.
+- Interpretation: PostgreSQL events distinguish early precheck rejects, add_path rejects, and later removal of a previously accepted path. Final retained counts are replayed by path ID; they are not counts of every intermediate accepted event.
+
+## E-009 — Calcite row counts and Volcano listener logs
+
+- Hypothesis: Wrapping JDBC tables with PG row-count statistics will remove Calcite's default 100-row table estimates and shared-schema listener output can be captured for all queries.
+- Setup: Added `StatsJdbcSchemaFactory`, changed the model, and attached a `RelOptListener`. Used Volcano bottom-up (`setTopDownOpt(false)`) with `JOIN_TO_MULTI_JOIN` and `MULTI_JOIN_OPTIMIZE`; `JOIN_ASSOCIATE` was removed after it threw on enumerable physical nodes.
+- Result: Maven package succeeded. Calcite logs validate: 1a 4,478 records, 2a 1,762, 3a 5,495. Generated/chosen/pruned: 1a 1,274/20/0; 2a 662/22/0; 3a 1,531/17/0. Rule attempts/productions: 1a 1,682/1,502; 2a 608/470; 3a 2,113/1,834. Plans and memo dumps were written for all three queries.
+- Interpretation: Calcite's generated/retained/pruned operational units differ from PostgreSQL's path candidate units. Calcite currently emits no `relDiscarded` events in these runs, so pruned is zero.
+
+## E-010 — Log-only row-estimate alignment
+
+- Setup: `python3 analysis/estimates_alignment.py` reads only the PostgreSQL and Calcite JSONL logs. PG base rows are in path `extra.base_rows`; filtered rows come from level-1 `SeqScan` candidates. Calcite base rows come from chosen `JdbcTableScan`; filtered rows from chosen one-relation Calc/filter nodes.
+- Result: 22 base/filtered rows. All 14 base table appearances align exactly. Seven filtered rows exceed 10%: 1a `it` 1 vs 16.95 (1,595%); 1a `mc` 13,010 vs 163,070.5625 (1,153.4248%); 2a `cn` 9,768 vs 35,249.55 (260.8676%); 2a `k` 1 vs 20,125.5 (2,012,450%); 3a `k` 1,355 vs 33,542.5 (2,375.4613%); 3a `mi` 137,538 vs 3,712,669.25 (2,599.3771%); 3a `t` 1,018,704 vs 1,264,382 (24.1167%).
+- Interpretation: Base counts use shared PG reltuples. Calcite filter estimates still use default heuristics; the per-column stats are loaded but not connected to eqsel/eqjoinsel or histogram selectivity. No alignment values are inferred for missing log events.
+
+## E-011 — Inject PG cardinalities into Calcite (2026-11-15)
+
+- Setup: Implemented a `RelMdRowCount` subclass, chained it before the existing cluster provider, invalidated the metadata query, and unwrapped `RelSubset`/`HepRelVertex`. Loaded base and filtered scan values from PG path logs; selected join-set values from PG EXPLAIN, with PG path logs for other relation sets. Added a metadata probe and one-time debug confirmation.
+- Initial failure: the first custom handler was not dispatched. A direct `cluster.getMetadataQuery().getRowCount(rel)` probe after provider installation and `PG_ROWCOUNT_PROVIDER_CALLED` debug output verified the revised dispatch.
+- Run: Maven package; reran Calcite bottom-up and top-down for all selected queries. Every missing key now emits a `pg_rowcount_fallback` JSONL record.
+- Result: `estimates_alignment.csv` contains 58 pairs: 30 matched and within 10%, 28 unmatched PG join sets unknown. No matched pair exceeds 10%. All nine PG/Calcite JSONL traces validate.
+- Current chosen joins and pruning counts: see `data/results/join_order_comparison.csv`, `pruning_summary.csv`, and `calcite_topdown_summary.csv`. Calcite chosen orders differ from PG on all three queries; the pre-alignment Calcite orders are retained in `join_order_pre_alignment.csv`.
+- UI check: clean `streamlit run ui/app.py` succeeded after activating `.venv` and installing `requirements.txt`; on the first interactive launch, leaving Streamlit's optional email prompt blank starts the server. Host display capture is unavailable, so screenshot steps are in `report/SCREENSHOT_GUIDE.md` and no image is claimed as saved.
+
+## 2026-11-16 — Audit Phase A: analysis and artifact integrity
+
+- **Hypothesis:** The existing optimizer traces validate and remain unchanged while generated analysis adds explanatory findings and unknown-estimate context.
+- **Setup:** On `phase1-ui`, saved SHA-256 hashes for the nine JSONL traces and nine plan artifacts, ran all nine `analysis/validate_log.py` invocations, then `analysis/summarize.py`, `analysis/estimates_alignment.py`, and `analysis/build_viz_data.py` in order.
+- **Result:** Validators passed with PG record counts 3,852 / 3,883 / 1,832; Calcite bottom-up 6,809 / 2,173 / 4,964; Calcite top-down 6,738 / 3,712 / 4,235. Summary wrote five CSVs and a detailed findings report. Alignment wrote 58 comparisons and `alignment_summary.md`: 30 matched, all 30 within 10%, and 28 unmatched. UI data rebuilt for all three queries with SQL populated from `queries/job/*.sql`. All saved log/plan hashes verified unchanged.
+- **Interpretation:** Unknown alignment rows mean no exact alias-set/node-category row was found in the Calcite event trace; they do not prove the optimizer never represented the set. PG and Calcite pruning ratios retain different definitions.
+
+## 2026-11-16 — Java experiment cleanup and CSS formatting
+
+- **Hypothesis:** Five exploratory Java entry points are not needed by the maintained runner and can be removed without breaking compilation; CSS can be formatted without visual rule changes.
+- **Setup:** Searched Maven and Java references; removed `Best.java`, `Main.java`, `NoHep.java`, `NoHepNoJdbc.java`, and `Test.java`; ran `mvn -q compile`. Formatted `ui/viz/style.css` and compared a whitespace/comment-insensitive token stream to the committed source.
+- **Result:** Maven compilation completed successfully. CSS token-preserving comparison returned `True`.
+- **Interpretation:** Main workload code is `JobCalciteRunner`; unreferenced samples were legacy experiments. CSS declarations/selectors remain unchanged.
+
+## 2026-11-16 — Phase C chosen-plan and result summaries
+
+- **Hypothesis:** The six selected-plan artifacts can be paired by alias sets to describe where each optimizer first combines relations without inventing chronological order for independent joins.
+- **Setup:** Ran `analysis/compare_join_orders.py`, `analysis/summarize.py`, and `analysis/estimates_alignment.py`; reviewed the resulting Markdown/CSVs.
+- **Result:** Chosen join-order comparison has `same_join_order=False` for 1a, 2a, and 3a. Smallest selected join sets differ for each query. Alignment retains 58 rows: 30 matching (all within 10%) and 28 unknown.
+- **Interpretation:** The plans establish selected-order divergence but do not isolate causes among search strategy, operators, costs, and remaining estimate coverage. The written findings make this limitation explicit. Cross-engine cost estimates are not numerically compared.
+
+## 2026-11-16 — Phase E end-to-end verification
+
+- **Hypothesis:** The checked-in Phase 1 artifacts and presentation can be rebuilt and served from the active environment without changing raw optimizer evidence.
+- **Setup:** Ran `mvn -q compile`; validated each of the nine PG/Calcite bottom-up/top-down traces; reran summary, alignment, selected-plan comparison, visualization-data build, and offline export. Ran Streamlit AppTest, launched `ui/app.py` on port 8504, checked health and page HTTP responses, and hash-compared all source logs/plans to the pre-review values.
+- **Result:** Compile passed; all nine validators passed; analysis and UI builders succeeded; AppTest had zero exceptions for each query selection; `/_stcore/health` returned `ok`; `/` returned HTTP 200; 18 log/plan hashes were unchanged; eight screenshot files exist.
+- **Interpretation:** Reproduction and service startup work. Automated screenshot recapture is still limited by unavailable Playwright/PyPI, tracked in P-011. The app now uses supported `st.iframe` and requires Streamlit >=1.56.
+
+## 2026-11-16 — Seeded three-query JOB demonstration
+
+- **Hypothesis:** The PG/Calcite logging and analysis pipeline can accept additional 3–5 relation JOB queries without adding query-specific IDs to its logic.
+- **Setup:** Sampled three query IDs with `random.Random(20261116)` from the 20 local canonical JOB queries with 3–5 relations, excluding baseline 1a/2a/3a. Selected 3b (4 relations), 5b (5), 6f (5). Refreshed `data/stats/pg_stats.json` by discovering relations from all SQL files; ran instrumented PG with GEQO off and full join collapse; ran Calcite bottom-up and top-down; validated all nine added logs; regenerated summaries and dashboard payloads.
+- **Result:** Added PG traces with 1,836 / 3,912 / 3,943 records for 3b/5b/6f. Calcite bottom-up records: 4,959 / 1,935,649 / 10,128; top-down: 4,235 / 958,526 / 13,974. Every added JSONL validated. Alignment CSV has 15 / 23 / 21 rows: 10 / 21 / 15 matched pairs respectively, no matched pair over 10%, and 5 / 2 / 6 unmatched. Selected join order differs for 3b and 5b; 6f matches alias order but selected physical join operator differs. Exact count and per-level tables are in `report/DEMO_RUN.md` and generated `data/results/*.csv`.
+- **Interpretation:** Discovery is no longer fixed to the original three IDs. A 5-table Calcite query can produce millions of trace events; raw files remain complete, while UI replay/memo record lists are deterministically sampled and exact aggregates are preserved. PG retained paths and Calcite best-per-subset retained expressions have different meanings.

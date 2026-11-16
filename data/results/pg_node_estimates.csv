@@ -35,3 +35,38 @@ query,node_type,relation,alias,estimated_rows,actual_rows,loops,startup_cost,tot
 3a,Seq Scan,keyword,k,1355,30,3,0.0,2685.12,Hash,45.166666666666664
 3a,Index Scan,title,t,1,0,12951,0.43,0.49,Nested Loop,
 3a,Index Scan,movie_info,mi,1,0,2235,0.43,1.69,Nested Loop,
+3b,Aggregate,,,1,1,1,65483.06,65483.07,,1.0
+3b,Gather,,,2,3,1,65482.85,65483.06,Aggregate,1.5
+3b,Aggregate,,,1,1,3,64482.85,64482.86,Gather,1.0
+3b,Nested Loop,,,3,2,3,2702.93,64482.84,Aggregate,1.5
+3b,Nested Loop,,,2970,135,3,2702.49,60304.26,Nested Loop,22.0
+3b,Hash Join,,,19037,4317,3,2702.06,50979.98,Nested Loop,4.4097753069261065
+3b,Seq Scan,movie_keyword,mk,1884971,1507977,3,0.0,43329.71,Hash Join,1.249999834214978
+3b,Hash,,,1355,30,3,2685.12,2685.12,Hash Join,45.166666666666664
+3b,Seq Scan,keyword,k,1355,30,3,0.0,2685.12,Hash,45.166666666666664
+3b,Index Scan,title,t,1,0,12951,0.43,0.49,Nested Loop,
+3b,Index Scan,movie_info,mi,1,0,405,0.43,1.39,Nested Loop,
+5b,Aggregate,,,1,1,1,38912.7,38912.71,,1.0
+5b,Gather,,,2,3,1,38912.48,38912.69,Aggregate,1.5
+5b,Aggregate,,,1,1,3,37912.48,37912.49,Gather,1.0
+5b,Nested Loop,,,1,0,3,2.07,37912.48,Aggregate,
+5b,Nested Loop,,,1,0,3,1.93,37912.32,Nested Loop,
+5b,Nested Loop,,,1,0,3,1.49,37909.25,Nested Loop,
+5b,Hash Join,,,7,0,3,1.06,37850.1,Nested Loop,
+5b,Seq Scan,movie_companies,mc,26,473,3,0.0,37848.9,Hash Join,18.192307692307693
+5b,Hash,,,1,1,3,1.05,1.05,Hash Join,1.0
+5b,Seq Scan,company_type,ct,1,1,3,0.0,1.05,Hash,1.0
+5b,Index Scan,title,t,1,0,0,0.43,8.45,Nested Loop,
+5b,Index Scan,movie_info,mi,1,0,0,0.43,3.06,Nested Loop,
+5b,Index Only Scan,info_type,it,1,0,0,0.14,0.16,Nested Loop,
+6f,Aggregate,,,1,1,1,15293.83,15293.84,,1.0
+6f,Nested Loop,,,5260,785477,1,8.13,15254.38,Aggregate,149.33022813688214
+6f,Nested Loop,,,5260,785477,1,7.7,12859.49,Nested Loop,149.33022813688214
+6f,Nested Loop,,,148,14165,1,7.26,12596.67,Nested Loop,95.70945945945945
+6f,Nested Loop,,,270,35548,1,6.83,12464.43,Nested Loop,131.65925925925927
+6f,Seq Scan,keyword,k,8,8,1,0.0,3691.4,Nested Loop,1.0
+6f,Bitmap Heap Scan,movie_keyword,mk,309,4444,8,6.83,1093.54,Nested Loop,14.381877022653722
+6f,Bitmap Index Scan,,,309,4444,8,0.0,6.75,Bitmap Heap Scan,14.381877022653722
+6f,Index Scan,title,t,1,0,35548,0.43,0.49,Nested Loop,
+6f,Index Scan,cast_info,ci,36,55,14165,0.44,1.33,Nested Loop,1.5277777777777777
+6f,Index Scan,name,n,1,1,785477,0.43,0.46,Nested Loop,1.0

@@ -34,3 +34,112 @@
 - Decision: Preserve the active sample database on port 5433 and run the separate Homebrew cluster on port 5434 when inspecting it.
 - Why: The active process on 5433 belongs to `postgres-debug-data`; the helper's candidate JOB cluster is `/opt/homebrew/var/postgresql@16`. Starting both on the configured default would fail with address-in-use. No existing process will be terminated.
 - Implementation: Add `PGPORT` override to `pg-debug-setup.sh`; default remains 5433.
+
+## D-006 — Use the requested work branch
+
+- Date: 2026-11-15
+- Decision: Continue on `phase1-logging`, created from the current repository tip.
+- Why: The current task explicitly requires this branch. Existing generated data edits and the untracked screenshot were preserved.
+
+## D-007 — Treat `agent.md` as the repository plan until clarified
+
+- Date: 2026-11-15
+- Decision: Use `agent.md` as the source plan and keep `AGENT_PLAN.md` as a byte-identical copy, per the user's instruction.
+- Why: Both required filenames now exist without diverging instructions.
+
+## D-008 — Freeze the user-provided JSONL schema
+
+- Date: 2026-11-15
+- Decision: Use the 14 top-level fields and enumerations in `docs/log_schema.md`; do not add engine-specific top-level columns.
+- Why: The user requires one schema for both optimizers and will consume files downstream.
+- Nullability: `cost`, `startup_cost`, and `rows` are null only when an event has no corresponding value; zero is not used as a substitute.
+
+## D-009 — Run the PostgreSQL dynamic-programming search
+
+- Date: 2026-11-15
+- Decision: Set `geqo=off`, `join_collapse_limit=20`, and `from_collapse_limit=20` for each JOB query, and include those settings in a JSONL `RunHeader` event.
+- Why: The selected queries have 4–5 relations and must run through PostgreSQL's DP join search for comparable per-level events.
+
+## D-010 — Use Calcite Volcano bottom-up with MultiJoin reorder rules
+
+- Date: 2026-11-15
+- Decision: Set Volcano top-down optimization off and add `JOIN_TO_MULTI_JOIN` plus `MULTI_JOIN_OPTIMIZE`.
+- Why: These logical rules reorder the join before enumerable implementation; direct `JOIN_ASSOCIATE` failed by matching a physical enumerable join.
+
+## D-011 — Preserve Calcite statistics limits explicitly
+
+- Date: 2026-11-15
+- Decision: Supply PG `reltuples` to Calcite table statistics and load the per-column JSON into the schema wrapper, while recording that current selectivity estimation does not yet consume PG MCV/histogram values.
+- Why: `Statistic` accepts row counts and key/collation metadata, but not a PostgreSQL column-statistics payload. Do not describe this as eqsel/eqjoinsel parity.
+- Cost note: Calcite log `cost` stores `cpu + io`; rows/cpu/io components are preserved in `extra.calciteCost`, and `startup_cost` is null.
+
+## D-012 — Calibrate Calcite row counts by PG estimate injection
+
+- Date: 2026-11-15
+- Decision: Chain the custom `RelMdRowCount` provider before Calcite's default provider, invalidate the metadata query, and unwrap `RelSubset`/`HepRelVertex` to derive alias sets.
+- Why: The original provider dispatch attempt did not affect estimates; a direct probe plus a one-time debug line then confirmed custom handler dispatch.
+- Consequence: Matched scan/join-set estimates now align from PG log/EXPLAIN rows. This is calibration by injection, not an eqsel/eqjoinsel port; unmatched relation sets remain unknown.
+
+## D-013 — Keep pruning counts optimizer-specific
+
+- Date: 2026-11-15
+- Decision: Count Calcite duplicate/bound productions as its pruning events and report best-per-subset retained separately; count PG DP pathlist survivors separately.
+- Why: Calcite `relDiscarded` does not expose a cause and cannot support a claim that no pruning happened. Memo expressions and PG paths are different units.
+- Consequence: Per-engine ratios are reported with their definitions and are not described as directly comparable probabilities.
+
+## D-014 — Precompute presentation data before rendering
+
+- Date: 2026-11-15
+- Decision: `analysis/build_viz_data.py` creates one data JSON per JOB query; the Streamlit and standalone frontends consume only these prepared files.
+- Why: The visualization should render offline without parsing 30+ MB of JSONL/plans in the browser, while keeping all presented evidence tied to recorded artifacts.
+- Input boundary: The builder reads optimizer logs, plan files, results CSVs, and the query SQL needed to populate the requested `meta.sql`. The UI itself reads only `ui/data/*.json`.
+- Limits: PG join-search events omit left/right relation-set IDs, so the visualization will not draw inferred DP lattice edges. Calcite logs expose memo totals but not individual RelSubset identities; those will be labeled `not logged`.
+
+
+## D-015 — Keep the presentation UI evidence-bound and offline
+
+- Date: 2026-11-15
+- Decision: Build the frontend from per-query prepared JSON, vendor D3 and html2canvas, and provide a single-file offline HTML export alongside Streamlit.
+- Why: The live UI should read only prepared artifacts under `ui/data/`, work without a CDN, and be easy to present or share offline.
+- Presentation limits: DP transitions and individual Calcite RelSubset membership are labeled not logged if absent from source traces. PG and Calcite costs and retained counts remain engine-native.
+
+## D-016 — Include SQL in prepared UI data from canonical query files
+
+- Date: 2026-11-16
+- Decision: `analysis/build_viz_data.py` reads `queries/job/<query>.sql` to populate `meta.sql`; the browser and Streamlit UI still read only prepared `ui/data/*.json`.
+- Why: The presentation audit explicitly requires displaying SQL, and SQL is not embedded in the optimizer log or plan artifacts. The canonical workload files are the source of truth for query text.
+- Boundary: This is a data-builder input exception; no live database access is added to the UI.
+
+## D-017 — Present inferred optimizer structure as inferred
+
+- Date: 2026-11-16
+- Decision: The DP lattice may show candidate relation-set splits inferred from disjoint alias sets, but every such edge must use a dashed visual and be labeled inferred. Replay positions across engines are normalized within each trace and must not be described as synchronized time.
+- Why: The raw PG event schema does not record left/right relation-set IDs and the two log streams have independent sequence numbers.
+- Consequence: The UI supports an explanatory search-space walkthrough while preserving the distinction between recorded events and derived display structure.
+
+## D-018 — Describe selected join differences without causal claims
+
+- Date: 2026-11-16
+- Decision: The plan comparison groups join nodes by alias-set size and reports the smallest join set as the first visible construction point; same-size joins are not assigned a temporal order. It reports differences without attributing them to a single optimizer mechanism.
+- Why: Chosen plan trees show the outcome, but do not isolate effects from cost models, search strategy, operator alternatives, or estimate coverage.
+- Consequence: Phase C analysis and the paper should treat join-order divergence as an observation and reserve causal claims for controlled plan forcing.
+
+## D-019 — Source report metrics from committed result CSVs
+
+- Date: 2026-11-16
+- Decision: All experimental count, ratio, estimate, selected-order, and cost values in `report/REPORT.md` are transcribed or formatted from `data/results/*.csv`; background claims cite primary papers or official documentation.
+- Why: The report must be independently auditable and must not introduce figures absent from the analysis outputs.
+- Consequence: Detailed per-join plan parsing remains in `join_order_analysis.md`; the main numerical comparison uses `join_order_comparison.csv`.
+
+## D-020 — Use Streamlit's supported iframe API
+
+- Date: 2026-11-16
+- Decision: Embed the trusted, locally generated dashboard with `st.iframe` and require Streamlit 1.56 or newer.
+- Why: The clean AppTest showed the interface runs on Streamlit 1.67, while the older `st.components.v1.html` API emitted a deprecation warning. Streamlit documents `st.iframe` as the supported option for interactive HTML; `st.html` sanitizes/ignores JavaScript by default.
+- Consequence: The iframe continues running the D3 dashboard and avoids a deprecated helper. The iframe content is generated solely from project-owned HTML/JS and prepared local data.
+
+## 2026-11-16 — Dynamic query discovery and presentation bounds
+
+- Query IDs are discovered from SQL plus complete PG/Calcite artifacts rather than fixed to `1a`/`2a`/`3a`. The added demo sample is seeded from the canonical JOB corpus and documented separately from the baseline report.
+- Preserve full raw JSONL traces for replay/audit. The interactive event timeline is deterministically sampled to 12,000 records per query, and Calcite memo detail displays up to 16 representative entries per relation-set group. Exact memo/duplicate totals and all analytical CSVs continue to be computed from full logs. The UI labels these sampled lists explicitly to keep large query runs usable in a browser.
+- The Phase 1 report remains scoped to its original 3 queries; its CSV references now point to `data/results/baseline_phase1/`. New random-sample numbers live in `report/DEMO_RUN.md` and the current top-level results.

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Optimizer Studio · ADBMS</title>
+<link rel="stylesheet" href="style.css">
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/html2canvas.min.js"></script>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <a class="brand" href="#overview" aria-label="Optimizer Studio home"><span class="brand-mark">O</span><span>OPTIMIZER<span class="brand-light">STUDIO</span><small>ADBMS · SEARCH SPACE LAB</small></span></a>
+    <div class="query-control"><label for="querySelect">JOB QUERY</label><select id="querySelect" aria-label="Choose JOB query"><option>1a</option><option>2a</option><option>3a</option></select></div>
+    <div class="control-group"><label class="toggle"><input id="presentationToggle" type="checkbox"><span class="toggle-ui"></span>Presentation mode</label>
+      <label class="mode-select">CALCITE MODE <select id="modeSelect" aria-label="Calcite planner mode"><option value="bottomup">Bottom-up</option><option value="topdown">Top-down</option></select></label>
+      <button class="icon-button" id="pngButton" title="Export current view as PNG" aria-label="Export current view as PNG">↗ PNG</button>
+    </div>
+  </header>
+  <section class="query-banner">
+    <div><div class="eyebrow" id="queryLabel">JOIN ORDER BENCHMARK · QUERY 1A</div><h1>How the optimizer searches</h1><p>See which join alternatives were considered, which survived, and why each optimizer chose its plan.</p></div>
+    <details class="sql-box"><summary>View SQL <span>⌄</span></summary><pre id="sqlText">Loading query…</pre></details>
+  </section>
+  <div class="notice"><span class="notice-icon">i</span><span>Counts are defined differently per engine. <button class="text-link" data-view="compare">See definitions and limits</button></span></div>
+  <nav class="tabs" role="tablist" aria-label="Optimizer views">
+    <button class="tab active" role="tab" aria-selected="true" data-view="how">How It Works <kbd>1</kbd></button>
+    <button class="tab" role="tab" aria-selected="false" data-view="overview">Overview <kbd>2</kbd></button>
+    <button class="tab" role="tab" aria-selected="false" data-view="lattice">PostgreSQL DP lattice <kbd>3</kbd></button>
+    <button class="tab" role="tab" aria-selected="false" data-view="plans">Plan trees <kbd>4</kbd></button>
+    <button class="tab" role="tab" aria-selected="false" data-view="memo">Calcite memo <kbd>5</kbd></button>
+    <button class="tab" role="tab" aria-selected="false" data-view="replay">Replay <kbd>6</kbd></button>
+    <button class="tab" role="tab" aria-selected="false" data-view="compare">Compare <kbd>7</kbd></button>
+    <button class="tab" role="tab" aria-selected="false" data-view="estimates">Estimates <kbd>8</kbd></button>
+  </nav>
+  <main id="mainView" tabindex="-1"><div class="skeleton"><span></span><span></span><span></span></div></main>
+  <footer><span>ADBMS · QUERY OPTIMIZER COMPARISON</span><span>Evidence: <span id="evidenceFooter">loading artifact counts…</span></span></footer>
+</div>
+<script type="application/json" id="embedded-data">__VIZ_DATA__</script>
+<script>window.EMBEDDED_QUERY="__QUERY__";window.EMBEDDED_MODE="__MODE__";window.EMBEDDED_ENCODING="__ENCODING__";</script>
+<script src="viz.js"></script>
+</body></html>

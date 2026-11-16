@@ -1,0 +1,13 @@
+query,engine,generated,retained,pruned,prune_ratio,definition
+1a,pg,1112,63,1049,0.9433453237410072,DP level pathlist survivors; local dominance/precheck
+1a,calcite,1790,17,1114,0.6223463687150838,unique memo RelNodes + duplicate/cost-bound productions; best per subset
+2a,pg,1154,61,1093,0.9471403812824957,DP level pathlist survivors; local dominance/precheck
+2a,calcite,606,17,239,0.3943894389438944,unique memo RelNodes + duplicate/cost-bound productions; best per subset
+3a,pg,548,37,511,0.9324817518248175,DP level pathlist survivors; local dominance/precheck
+3a,calcite,1363,17,769,0.5641966250917094,unique memo RelNodes + duplicate/cost-bound productions; best per subset
+3b,pg,547,36,511,0.9341864716636198,DP level pathlist survivors; local dominance/precheck
+3b,calcite,1367,16,772,0.5647403072421361,unique memo RelNodes + duplicate/cost-bound productions; best per subset
+5b,pg,1074,64,1010,0.9404096834264432,DP level pathlist survivors; local dominance/precheck
+5b,calcite,607797,18,556772,0.9160492730303045,unique memo RelNodes + duplicate/cost-bound productions; best per subset
+6f,pg,1170,62,1108,0.947008547008547,DP level pathlist survivors; local dominance/precheck
+6f,calcite,3191,18,2035,0.637731118771545,unique memo RelNodes + duplicate/cost-bound productions; best per subset

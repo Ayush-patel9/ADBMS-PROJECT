@@ -1,29 +1,29 @@
 # Report notes
 
-## Draft: PostgreSQL baseline results
+The full Phase 1 draft is [REPORT_DRAFT.md](../../report/REPORT_DRAFT.md). It uses result CSV values for the alignment, per-level counts, bottom-up/top-down pruning counters, and chosen join comparison. `join_order_pre_alignment.csv` preserves the prior Calcite chosen orders for the before/after check.
 
-The repository contains a PostgreSQL 16.15 debug build and an Apache Calcite 1.38.0 Maven project. The original debug cluster on port 5433 contains five unrelated sample relations. A separate pre-existing cluster at `/opt/homebrew/var/postgresql@16` contains the IMDb JOB database and runs on port 5434 to avoid disturbing the sample cluster. After analyzing its 21 public relations, PostgreSQL plans were captured for queries 1a, 2a, and 3a with GEQO disabled.
+## Current finding
 
-## Results table (fill only from captured data)
+The revised `RelMdRowCount` provider dispatches in the Volcano planner. In the current `estimates_alignment.csv`, all 30 matching base/filter/join-set pairs are within 10%; 28 PG join sets have no Calcite node match and remain unknown. This is calibration by estimate injection, not an independent implementation of PG selectivity formulas.
 
-| Query | PG estimated cost | PG runtime | Calcite cost | PG generated / retained | Calcite generated / retained | Status |
-|---|---:|---:|---:|---:|---:|---|
-| 1a | 19,537.11 | 250.469 ms | pending | pending | pending | PG baseline captured |
-| 2a | 3,929.75 | 2,376.607 ms | pending | pending | pending | PG baseline captured |
-| 3a | 74,402.07 | 1,181.914 ms | pending | pending | pending | PG baseline captured |
+For each query, PG has a higher defined pruning ratio than Calcite bottom-up in `pruning_summary.csv`. PG counts local `add_path` dominance/precheck outcomes and final DP level pathlist survivors; Calcite counts duplicate/bound memo productions and best-per-subset expressions. These retained values are different measures and the ratios are not direct probabilities.
 
-Plan outputs and node-level estimated/actual rows are in `data/plans/` and `data/results/`. For query 1a, an internal join estimated 5,089 rows vs 83 actual rows (q-error about 61.31). For query 2a, a nested-loop node estimated 7 rows vs 7,834 actual rows (q-error about 1,119.14). For query 3a, the `keyword` scan estimated 1,355 rows vs 30 actual rows (q-error about 45.17). The q-error convention is per-loop node rows, with zero-actual cases left blank; see `analysis/summarize_plans.py`.
+The chosen Calcite join order changed after injection for all selected queries and differs from the PG order for each. Top-down runs contain duplicate-production counts and zero `cost_bound` events in `calcite_topdown_summary.csv`.
 
-## Current limitations
+## UI handoff
 
-- Calcite is not yet pointed at the JOB cluster or instrumented.
-- No aligned Calcite statistics or cost model exists yet; current Calcite examples use the JDBC adapter.
-- No pruning instrumentation or shared JSONL output has been implemented.
-- PostgreSQL and Calcite event definitions differ; future comparisons must preserve the operational definitions in [[08_GLOSSARY]].
-- Existing PostgreSQL process/shared-memory state needs to be resolved safely before any server lifecycle action.
+`ui/app.py` embeds the same eight-view dashboard as `report/optimizer_studio_offline.html` using `st.iframe`. AppTest returned no exceptions on all three query selections; a fresh `streamlit run ui/app.py` on port 8504 reported healthy and served HTTP 200. Eight offline view screenshots are present in `report/figs/`. The current environment could not rerun the Playwright capture helper because the package is unavailable and PyPI DNS resolution failed; `report/SCREENSHOT_GUIDE.md` gives the PNG-button workflow and automated regeneration steps.
 
-## References
+The presentation review added SQL from canonical query files, a data-driven optimizer walkthrough, plan/memo/replay details, and explicit limits around inferred DP edges and unknown alignment. `analysis/compare_join_orders.py` provides the pairwise chosen-plan evidence for the Phase C written comparison.
 
-- [Canonical JOB query repository](https://github.com/gregrahn/join-order-benchmark)
-- [Apache Calcite documentation](https://calcite.apache.org/docs/)
-- [pg_lab](https://github.com/Optimizer-Playground/pg_lab)
+## Phase C selected-plan findings
+
+`data/results/join_order_comparison.csv` reports `same_join_order=False` for 1a, 2a, and 3a. The first smallest alias-set joins also differ: PG `{it, mi_idx}` vs Calcite `{ct, it}` (1a); `{k, mk}` vs `{cn, k}` (2a); `{k, mk}` vs `{mi, t}` (3a), as detailed in `data/results/join_order_analysis.md`. These are observations from chosen plans. They do not show which optimizer mechanism caused the differences. Exact per-step plan costs in the detailed comparison are native to each engine and are not compared across systems.
+
+## Phase D report
+
+The complete WP11 report is [`report/REPORT.md`](../../report/REPORT.md). Its numeric results are drawn from the result CSVs; it includes role-based team split (individual names are not present in the project notes), the shared schema and engine-specific counter definitions, all PostgreSQL levels, bottom-up/top-down counts, the matched/unknown estimate table, chosen join-order table, UI figures, limitations, and Phase 2 plan. References link to System R, Cascades, JOB, PostgreSQL documentation, and Calcite documentation.
+
+## 2026-11-16 — Randomized demo run
+
+See [report/DEMO_RUN.md](../report/DEMO_RUN.md) for the seeded sample method, exact generated/retained/pruned counts, PG level table, alignment coverage, chosen order/operator comparison, interpretation caveats, run commands, and professor demo sequence. This is separate from the baseline report. The baseline report now cites preserved CSVs under `data/results/baseline_phase1/`; the regenerated top-level CSVs cover all six completed query IDs.
