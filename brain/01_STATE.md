@@ -7,6 +7,12 @@ Updated: 2026-11-16
 The earlier Phase A–E review was pushed to `phase1-ui` before this demo expansion. The present status is recorded immediately below; historical details remain in the prior session notes.
 
 
+## Latest status — main integration (2026-11-17)
+
+- Local `main` now fast-forwards to `origin/main` at `e5bedf3`, which merges the complete `phase1-ui` history through `c04dd43` (PR #2). `phase1-ui` is an ancestor of `origin/main`; there was no content divergence. The demo code, reports, six-query UI data, plans, and eligible logs are already on GitHub `main`.
+- The two oversized `5b` Calcite JSONL traces remain in the local workspace and are intentionally not tracked/pushed. Other than those preserved untracked files, local `main` matches `origin/main`.
+- Details: [[sessions/2026-11-17_01]]; prior demo results remain in [report/DEMO_RUN.md](../report/DEMO_RUN.md).
+
 ## Latest status — seeded demo expansion (2026-11-16)
 
 - Current branch is `phase1-ui`. Added canonical JOB demo SQL and complete PG + Calcite bottom-up/top-down traces for `3b`, `5b`, and `6f`; retained original `1a`/`2a`/`3a` raw logs and plans unchanged.

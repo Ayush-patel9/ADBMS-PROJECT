@@ -38,6 +38,7 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 - [[sessions/2026-11-15_05]] — presentation dashboard walkthrough and app verification
 - [[sessions/2026-11-15_06]] — offline seven-view UI, data builder, browser verification, and screenshots
 - [[sessions/2026-11-16_01]] — project review, dynamic three-query JOB sample, and verification
+- [[sessions/2026-11-17_01]] — fast-forward `main` to the merged phase1-ui work
 
 ## Data locations
 

@@ -90,3 +90,8 @@ The initial clean AppTest passed but surfaced Streamlit's deprecation warning fo
 - **Resolved:** Calcite's initial 6f run lacked `cast_info` and `name` in the nine-table stats snapshot, so those relations were omitted from its custom schema. Updated `analysis/extract_pg_stats.py` to discover relation names from all query SQL files and refreshed the stats snapshot from the live JOB DB; the snapshot now covers 11 relations and both Calcite modes complete.
 - **Resolved:** 5b generated large raw Calcite traces (1,935,649 bottom-up events; 958,526 top-down). The first visualizer build copied events and memo entries into a 1.3 GB query payload. Added deterministic per-group memo samples and a 12,000-event replay cap while retaining exact counters and untouched raw traces; rebuilt six query payloads to 36 MB total and offline HTML to about 2.5 MB.
 - **Current limits:** The replay timeline's progress counters are sample-local; they are labeled as such. Full-trace aggregate CSV counts and source JSONL remain available. Matched estimate pairs are within 10% because row counts are injected from PG; unmatched sets remain unknown.
+
+
+## 2026-11-17 — Submodule mapping warning during main sync
+
+- `git submodule status postgres-src` returned `fatal: no submodule mapping found in .gitmodules for path 'postgres-src'`. The root tree does track `postgres-src` as a gitlink, but this checkout has no `.gitmodules` mapping. `git -C postgres-src status --short --branch` showed the nested checkout on `dev-setup` with no reported modifications. No submodule contents were changed; main synchronization completed successfully.
