@@ -1,5 +1,24 @@
 # Optimizer Studio: launch and screenshot guide
 
+## Live arbitrary-SQL demo
+
+The live optimizer is a separate interactive UI from the prepared-data Streamlit dashboard. From a terminal at the repository root, run:
+
+```sh
+./run_live.sh
+```
+
+Wait for “Ready: http://localhost:8000”. Paste a supported SELECT with tables from one schema (or keep the default five-table Faker join) and click **Run query**. The backend plans the request in PostgreSQL and Calcite, then the UI exposes their recorded event sequences. For the presentation, show the top plan comparison, use the bottom timeline's step and play controls to demonstrate candidate generation/pruning and memo registration, then click a PG lattice item or Calcite memo node to inspect its event history and rejection/selection details. The **Skip to end** button reveals final planner state. The footer describes the current cost-model limit; displayed engine-local costs should not be presented as a cross-engine winner score.
+
+To recreate the included live screenshots, leave the app running and in a second terminal run:
+
+```sh
+cd ui/live-app
+npm run screenshots
+```
+
+This writes `report/figs/live-mid-run.png` and `report/figs/live-finished.png`. If the launcher returns but the API is no longer reachable, keep it running in another terminal with `.venv/bin/uvicorn backend.server:app --host 127.0.0.1 --port 8000`, then rerun the screenshot command. Every live request's artifacts are stored under `data/logs/live/`, `data/plans/live/`, and `data/stats/live/` under its run ID.
+
 ## Launch the Streamlit dashboard
 
 From the repository root:

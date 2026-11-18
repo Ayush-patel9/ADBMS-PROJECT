@@ -191,3 +191,9 @@
 - **Why:** Both optimizers must produce structured log files while optimizing, and a query typed into the UI must not resolve to a seeded query's precomputed output.
 - **Cost/cardinality:** Build the Calcite model from the request's current schema and PostgreSQL stats; use PG path/EXPLAIN row estimates keyed by alias set and the existing `pg_scalar_v1` provider. This is an injection/calibration, not complete PostgreSQL costsize parity.
 - **Limit:** The current dynamic JDBC model handles joins from one PostgreSQL schema per request. Cross-schema joins receive a clear 400 response instead of an incomplete comparison.
+
+## D-023 — Keep live replay tied to the current run and show planner-local costs (2026-11-18)
+
+- **Decision:** Replay only the event arrays returned for the current `/optimize` request; retain within-run node/path selection links and show PostgreSQL and Calcite plans side by side.
+- **Why:** The presentation should demonstrate real optimization activity without substituting saved output for arbitrary SQL.
+- **Limit:** Costs use each engine's configured model (including partial `pg_scalar_v1` in Calcite) and are not a cross-engine winner metric. The two engines' retention counters remain separately defined.

@@ -224,3 +224,9 @@ python3 analysis/compare_simulation_estimates.py
 ```
 
 Seed inserts use `ON CONFLICT DO NOTHING`; they do not delete or update records. See [`docs/simulation.md`](../docs/simulation.md) for schema, SQL types, FDs, current results, and limits, and [`docs/cost_model.md`](../docs/cost_model.md) for formulas and unmodeled PostgreSQL path details.
+
+## 2026-11-18 — Live two-engine demo
+
+From the repository root, launch the live service and UI with `./run_live.sh`. It checks/starts the JOB PostgreSQL cluster on port 5434, compiles Calcite and its runtime classpath, starts the FastAPI service on port 8000, then opens the browser. Paste any supported SELECT query from one PostgreSQL schema, or use the built-in Faker and JOB examples, then press **Run query**. Events are collected while PostgreSQL and Calcite plan that request and stored under `data/{logs,plans,stats}/live/<run_id>/`; the UI replays those live events and displays both plans. The API restricts requests to joins within a single schema.
+
+For a capture from the repository's running services, use `npm run screenshots` from `ui/live-app/`. It records the halfway replay as `report/figs/live-mid-run.png` and the completed state as `report/figs/live-finished.png`. If the UI process needs a separate terminal, run `.venv/bin/uvicorn backend.server:app --host 127.0.0.1 --port 8000` from the root, then run the capture command. These screenshots were captured after a fresh Faker demo query; the two engines reported 1,579 PG events and 2,155 Calcite events in that live response.
