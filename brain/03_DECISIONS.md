@@ -179,3 +179,8 @@
 - Decision: Extend the row-count provider to key aggregate estimates by the aggregate node's child alias set and take the chosen PG EXPLAIN `Plan Rows` value.
 - Why: Calcite's default group-count heuristic produced a different root estimate on the synthetic query even when base and join-set rows were aligned.
 - Validation: The simulation root now reports 50 rows in both engines. This remains calibration from an observed plan, not a general group-cardinality estimator.
+# D-019 — Separate the live API event payload from persisted Phase 1 JSONL (2026-11-18)
+
+- **Decision:** Keep the existing persisted JSONL schema unchanged. Add a documented, additive live API event payload with explicit `type`, `status`, `path_id`, child path IDs, relation aliases, and level boundaries.
+- **Why:** The live interface needs reversible event replay and stable within-run path references, while old analysis outputs and their frozen schema must remain valid.
+- **Limit:** PostgreSQL path IDs are process pointers and are valid only within one planning response. Calcite will use memo node/set identifiers from its listener.

@@ -2,6 +2,18 @@
 
 Updated: 2026-11-18
 
+## Latest status — live optimizer Part A (2026-11-18)
+
+- Current branch: `phase1-live`, based on committed cost-model/Faker baseline `942e2f5`. Part A is implemented and ready for its own commit: FastAPI `/optimize` captures PG JSON events via psycopg notices and returns EXPLAIN JSON; Vite/React/D3 UI serves from `ui/live-app/dist` and steps through live PG events.
+- PG instrumentation delta adds child path IDs and level-start events. Source rebuilt and installed; JOB cluster restarted on port 5434. HTTP end-to-end checks passed for the five-table `adbms_sim` join and JOB 1a. `adbms_sim`: 1,583 events, 4 level starts/ends, 323 child-link events; JOB 1a: 3,994 events, 4 level starts/ends, 673 child-link events. Neither reached the event cap. Both returned Aggregate EXPLAIN roots.
+- UI supports arbitrary SELECT/JOIN input, two SQL examples, animated DP relation-set lattice, clicking a set to inspect candidate paths/child references, counters, and final PG EXPLAIN tree. Calcite remains a Part B placeholder; timeline polish, differences, drawer, start script, and screenshots remain Part C.
+
+## Next three actions
+
+1. Implement live Calcite service: load PostgreSQL stats at request time, PG row estimate injection, `pg_scalar_v1` costs, and memo events.
+2. Connect Calcite to `/optimize` and add the memo panel.
+3. Complete replay controls, plan differences, `run_live.sh`, and requested screenshots.
+
 ## Latest status — PostgreSQL-derived costs and Faker simulation (2026-11-18)
 
 - Current branch: `phase1-pg-cost-model`, created from `main` after the latest explicit-join commit. Existing untracked archived 5b logs under `data/logs/archive/` remain preserved.

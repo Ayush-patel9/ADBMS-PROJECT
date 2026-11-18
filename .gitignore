@@ -30,6 +30,12 @@ target/
 /nbdist/
 /.nb-gradle/
 build/
+node_modules/
+__pycache__/
+*.py[cod]
+*.tsbuildinfo
+!ui/live-app/dist/
+!ui/live-app/dist/**
 !**/src/main/**/build/
 !**/src/test/**/build/
 

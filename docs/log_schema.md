@@ -54,3 +54,17 @@ All keys are required on every line. `cost`, `startup_cost`, `rows`, and `domina
 The engines' event units differ. PostgreSQL compares access/join paths per relation set and may remove an earlier path; Calcite registers and deduplicates memo expressions and selects expressions per trait subset. Counts must state the event definition, distinguish final retained snapshots from intermediate acceptance, and avoid claiming the ratios are directly equivalent.
 
 Top-down runs use separate `calcite_<query>_topdown.jsonl` files. Cost-bound pruning is reported only when a `pruned` record has `reason="cost_bound"`; `relDiscarded` alone is not sufficient evidence of that cause.
+
+## Live optimizer API events
+
+`POST /optimize` returns an event array for a single live run. It is deliberately a UI payload, separate from the persisted Phase 1 JSONL envelope above. Each PostgreSQL item uses these fields:
+
+```json
+{"engine":"pg","seq":1,"type":"path_event","status":"generated","path_id":"0x123","op":"HashJoin","relation_set":"{a,b}","level":2,"children":{"outer":"0x111","inner":"0x222"},"startup_cost":1.0,"total_cost":12.3,"rows":10.0,"join_order":"(a,b)","dominated_by":null,"reason":"not_pruned","extra":{}}
+```
+
+`type` is `run_header`, `level_start`, `level_end`, `relation_candidate`, `precheck`, `path_event`, or `context`. `status` for path events is `generated`, `accepted`, `rejected`, `removed`, or `final`; it is null for context records. A pointer-form `path_id` is unique only within that PostgreSQL planning process/run. `children` contains the outer and inner child path IDs for join paths; scans and unavailable children use null/empty values. Set identity uses visible relation aliases. Candidate expansion in the UI follows these IDs and displays “not logged” where no event has exposed a child.
+
+The live UI counters are event/replay counts: generated counts generated events, retained shows current path IDs whose latest status is accepted/final, and pruned counts rejected/removed events. The persisted JSONL counters retain the definitions in the earlier sections. Level-boundary events are context and excluded from candidate totals.
+
+This API shape is additive and does not rewrite existing Phase 1 JSONL data. The live Calcite event payload will use its own `node_id`, `set_id`, input IDs, producing rule, and best-change fields; details are finalized with the Calcite listener implementation.

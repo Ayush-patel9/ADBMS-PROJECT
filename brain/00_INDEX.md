@@ -4,6 +4,7 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 
 ## Notes
 
+- [[sessions/2026-11-18_02]] — live PostgreSQL notice API, DP lattice UI, and Part A verification on branch `phase1-live`
 - [[01_STATE]] — current status and next three actions
 - [[02_CONCEPTS]] — optimizer and pruning concepts
 - [[03_DECISIONS]] — project decisions and rationale

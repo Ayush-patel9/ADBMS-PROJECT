@@ -137,3 +137,10 @@
 - **Result:** PostgreSQL ANALYZE row estimates were department 120, student 150, instructor 120, course 140, enrollment 180. The generated alignment CSV has 19 pairs: 11 represented base/filter/join/aggregate pairs match PG exactly; eight PG join sets have no Calcite generated node and remain unknown. Both selected plans use `((((e,s),c),i),d)` with HashJoin. PG cost 25.57; Calcite PG scalar 26.675 (4.32% higher). The chosen Calcite plan leaves `term` filtering above the join tree, whereas PG applies it during the enrollment scan.
 - **JOB limit:** PG 1a plan cost 19,537.11 vs Calcite `pg_scalar_v1` 209,722.485 because PG uses index scans that Calcite's JDBC physical plan does not offer.
 - **Interpretation:** The common-node PG-derived model gives a close scalar on this synthetic workload, but full JOB plans are not directly comparable due to access-path/physical-operator mismatch and missing PostgreSQL path-specific formulas. Matching row estimates do not eliminate the filter-placement difference. Do not replace the historical six-query Phase 1 results with these test artifacts.
+
+## 2026-11-18 — Live PostgreSQL event API and DP UI (Part A)
+
+- **Hypothesis:** PostgreSQL path events captured directly from planner notices can drive a generic UI for user-supplied joins without reading precomputed per-query result files.
+- **Setup:** Rebuilt/installed the instrumented PG source; restarted the JOB cluster at port 5434; launched FastAPI; issued HTTP `POST /optimize` requests for the five-table `adbms_sim` join and JOB 1a. Built the Vite frontend and tested `/`, `/health`, `/examples`, and `/optimize` routes.
+- **Observed output:** `adbms_sim`: HTTP 200, 1,583 events, 4 level starts + 4 ends, 323 join events with child IDs, not truncated, Aggregate plan root. JOB 1a: HTTP 200, 3,994 events, 4 level starts + 4 ends, 673 child-link events, not truncated, Aggregate plan root. Static root, health, and examples returned HTTP 200.
+- **Interpretation:** psycopg's notice handler provides the live event stream as an in-memory response; no log tailing or precomputed results are involved. This verifies PG only; Calcite service remains Part B.

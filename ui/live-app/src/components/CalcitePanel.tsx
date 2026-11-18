@@ -1,0 +1,1 @@
+export default function CalcitePanel(){return <section className="panel calcite"><header><div><span className="eyebrow">CALCITE · VOLCANO MEMO</span><h2>Waiting for live service</h2></div><span className="pill orange">Part B</span></header><div className="empty">Calcite live events will appear here when the planner service is connected.</div></section>}

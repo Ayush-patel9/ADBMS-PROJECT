@@ -1,5 +1,50 @@
 # Runbook
 
+## Live optimizer demo (Part A: PostgreSQL path events)
+
+Prerequisites: the instrumented PostgreSQL build is installed in `postgres-debug-install/`, the JOB cluster is `/opt/homebrew/var/postgresql@16`, and the `adbms_sim` five-table schema is loaded in database `job`.
+
+Build/install the event instrumentation after source edits:
+
+```bash
+cd postgres-src
+make -j8
+make install
+```
+
+Start the local cluster on port 5434 if it is stopped:
+
+```bash
+postgres-debug-install/bin/pg_ctl -D /opt/homebrew/var/postgresql@16 \
+  -o '-p 5434 -c logging_collector=off' \
+  -l /tmp/adbms-phase1-live.log start
+```
+
+Start the API from the repository root; its root route serves the committed Vite build in `ui/live-app/dist`:
+
+```bash
+.venv/bin/uvicorn backend.server:app --host 127.0.0.1 --port 8000
+```
+
+Open `http://localhost:8000`. Paste any SELECT/JOIN SQL or choose one of the two examples, then Run query. `POST /optimize` sends `EXPLAIN (FORMAT JSON)` inside a read-only transaction with `geqo=off`, `join_collapse_limit=20`, `from_collapse_limit=20`, and `pg_prune_log=on`. JSON events are captured by psycopg's notice handler, not by tailing server logs. The live response includes event/status, path IDs and child IDs, costs, rows, levels, the selected EXPLAIN plan, and a 20,000-event truncation flag. Statement planning times out after 30 seconds.
+
+For frontend development without rebuilding:
+
+```bash
+cd ui/live-app
+npm run dev
+```
+
+Vite proxies `/optimize`, `/examples`, and `/health` to `http://127.0.0.1:8000`. Production/static frontend build:
+
+```bash
+cd ui/live-app
+npm install
+npm run build
+```
+
+Stop the API with Ctrl-C and PostgreSQL with `postgres-debug-install/bin/pg_ctl -D /opt/homebrew/var/postgresql@16 stop -m fast`. The current web UI has the PostgreSQL lattice and plan; Calcite live service and the playback controls are the next work package.
+
 ## Local PostgreSQL debug setup
 
 Repository helper: `./pg-debug-setup.sh {status|start|connect|stop}`. It targets the local debug installation under `postgres-debug-install`, the data directory under `postgres-debug-data` (unless a Homebrew cluster containing the JOB marker OID 16388 is detected), and port 5433 by default. `PGPORT` overrides the port. `ADBMS_ROOT`, `PGUSER`, and `PGDATABASE` may also override helper defaults. The sample cluster remains on 5433; the JOB cluster is `/opt/homebrew/var/postgresql@16` and runs on port 5434.
