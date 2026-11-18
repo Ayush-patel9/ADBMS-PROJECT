@@ -67,4 +67,14 @@ Top-down runs use separate `calcite_<query>_topdown.jsonl` files. Cost-bound pru
 
 The live UI counters are event/replay counts: generated counts generated events, retained shows current path IDs whose latest status is accepted/final, and pruned counts rejected/removed events. The persisted JSONL counters retain the definitions in the earlier sections. Level-boundary events are context and excluded from candidate totals.
 
-This API shape is additive and does not rewrite existing Phase 1 JSONL data. The live Calcite event payload will use its own `node_id`, `set_id`, input IDs, producing rule, and best-change fields; details are finalized with the Calcite listener implementation.
+This API shape is additive and does not rewrite existing Phase 1 JSONL data.
+
+Calcite live items have this engine-specific shape:
+
+```json
+{"engine":"calcite","seq":7,"type":"best_changed","node_id":"a3f1","set_id":"{a,b}","op":"LogicalJoin","input_node_ids":["d1","d2"],"cost":42.0,"rows":100.0,"producing_rule":null,"old_best_node_id":"b47a","new_best_node_id":"a3f1","old_best_cost":45.0,"new_best_cost":42.0,"reason":"best_expression","extra":{}}
+```
+
+Calcite `type` is `node_registered`, `duplicate_dropped`, `rule_fired`, `best_changed`, `memo_snapshot`, or `context`. `set_id` is the sorted alias set used to group expressions in the memo display; `input_node_ids` point to the input relational nodes/subsets known to that event. `producing_rule` is populated for rule attempt/production records and null when the listener did not associate a rule with that node-registration callback. A first `best_changed` event has null old node/cost. Memo counts remain in `extra` and are only available after the planner finishes.
+
+Live Calcite uses each unique registration as `node_registered`, a production already in the memo as `duplicate_dropped`, attempted/successful rule callbacks as `rule_fired`, and `relChosen` as `best_changed`. The UI displays “not logged” where the listener does not supply a value. It does not infer missing IDs or rules.

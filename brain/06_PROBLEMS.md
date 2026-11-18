@@ -109,6 +109,14 @@ The initial clean AppTest passed but surfaced Streamlit's deprecation warning fo
 - **Cause:** Calcite's JOB JDBC physical plan uses full table scans; PostgreSQL selected index scans for two relations. Calcite does not currently model PG index, parameterized, startup, cache/correlation, parallel, or spill details. The synthetic aggregate initially differed (PG 50 vs Calcite 5); aggregate EXPLAIN injection now aligns its output estimate at 50.
 - **Handling:** New traces identify `pg_scalar_v1`; exact parity is not claimed. Historical Phase 1 Calcite logs remain native-cost traces. See [`docs/cost_model.md`](../docs/cost_model.md).
 
+## 2026-11-18 — Live optimizer integration issues (resolved)
+
+- **Unquoted schema casing:** Calcite converted unquoted `adbms_sim` to `ADBMS_SIM` and rejected the schema. Set Calcite JDBC `caseSensitive=false`; verified a fresh unquoted three-table join through HTTP.
+- **Stale PG instrumentation after EXPLAIN:** The per-session logging GUC remained on while the endpoint queried `current_schema()`/stats. One PostgreSQL backend segfaulted on stale `pg_prune_current_root`; the postmaster recovered automatically. The endpoint now sets `pg_prune_log=off` immediately after the target EXPLAIN and before any subsequent metadata SQL. Subsequent JOB 1a and simulation runs completed.
+- **Setup SQL in trace:** Enabling the GUC before `SELECT set_config(application_name,...)` caused setup-path records with empty query and a sequence reset at EXPLAIN. Move the GUC enable to immediately before EXPLAIN; fresh PG logs validate with monotonic seq and one query identity.
+- **Preserved early run artifacts:** Initial per-run logs created before the two fixes are still under `data/logs/live/`; some are invalid due setup events or record Calcite failure. They were preserved. Use the final validated run IDs recorded in [[04_EXPERIMENTS#2026-11-18--live-calcite-integration-and-typed-join-part-b]].
+- **TestClient dependency:** Starlette TestClient required `httpx2`, unavailable in the environment. Actual Uvicorn HTTP routes were exercised directly, so this did not block verification.
+
 ## 2026-11-18 — Calcite retains the synthetic filter above joins
 
 - **Evidence:** `FILTER_INTO_JOIN` is enabled and a filtered `{e}` candidate receives 50 PG-estimated rows, but the chosen Calcite plan still places `EnumerableCalc` above the join tree. PostgreSQL's EXPLAIN applies the same predicate at the enrollment scan.

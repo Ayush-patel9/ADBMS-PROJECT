@@ -1,6 +1,6 @@
 # Runbook
 
-## Live optimizer demo (Part A: PostgreSQL path events)
+## Live optimizer demo (Parts A and B: PostgreSQL + Calcite)
 
 Prerequisites: the instrumented PostgreSQL build is installed in `postgres-debug-install/`, the JOB cluster is `/opt/homebrew/var/postgresql@16`, and the `adbms_sim` five-table schema is loaded in database `job`.
 
@@ -23,10 +23,12 @@ postgres-debug-install/bin/pg_ctl -D /opt/homebrew/var/postgresql@16 \
 Start the API from the repository root; its root route serves the committed Vite build in `ui/live-app/dist`:
 
 ```bash
+.venv/bin/python -m pip install -r requirements.txt
+mvn -q -DskipTests compile dependency:build-classpath -Dmdep.outputFile=target/calcite.classpath
 .venv/bin/uvicorn backend.server:app --host 127.0.0.1 --port 8000
 ```
 
-Open `http://localhost:8000`. Paste any SELECT/JOIN SQL or choose one of the two examples, then Run query. `POST /optimize` sends `EXPLAIN (FORMAT JSON)` inside a read-only transaction with `geqo=off`, `join_collapse_limit=20`, `from_collapse_limit=20`, and `pg_prune_log=on`. JSON events are captured by psycopg's notice handler, not by tailing server logs. The live response includes event/status, path IDs and child IDs, costs, rows, levels, the selected EXPLAIN plan, and a 20,000-event truncation flag. Statement planning times out after 30 seconds.
+Open `http://localhost:8000`. Paste any single-schema SELECT/JOIN SQL or choose one of the two examples, then Run query. `POST /optimize` sends `EXPLAIN (FORMAT JSON)` inside a read-only transaction with `geqo=off`, `join_collapse_limit=20`, `from_collapse_limit=20`, and `pg_prune_log=on` only for the target EXPLAIN. PostgreSQL JSON events are captured by psycopg's notice handler, not by tailing server logs. Immediately after EXPLAIN, the endpoint disables the logging GUC before querying any stats; this avoids reusing planner-local event state. Calcite receives a fresh `pg_class`/`pg_stats`/cost-GUC snapshot and the current request's PG event/EXPLAIN row estimates. Its Volcano run uses the existing `pg_scalar_v1` cost provider and writes memo JSONL plus a plan dump. Each run has a unique ID; generated inputs and outputs are stored under `data/{stats,logs,plans}/live/`. Both engines cap events at 20,000 and the request timeout is 30 seconds. Calcite cross-schema joins are currently rejected with a readable message.
 
 For frontend development without rebuilding:
 

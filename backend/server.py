@@ -3,6 +3,10 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
+import tempfile
+import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +21,9 @@ ROOT = Path(__file__).resolve().parents[1]
 EVENT_LIMIT = 20_000
 TIMEOUT_MS = 30_000
 DIST = ROOT / "ui/live-app/dist"
+LIVE_LOGS = ROOT / "data/logs/live"
+LIVE_PLANS = ROOT / "data/plans/live"
+_CALCITE_CLASSPATH: str | None = None
 
 app = FastAPI(title="ADBMS Live Optimizer", version="0.1.0")
 app.add_middleware(
@@ -118,6 +125,153 @@ def connection_kwargs() -> dict[str, Any]:
     return kwargs
 
 
+def live_schema(statement: str, cur: Any) -> str:
+    explicit = {m.group(1).replace('"', '').lower() for m in re.finditer(
+        r'(?i)(?:from|join)\s+(?:"([^".]+)"|([a-z_][\w$]*))\s*\.', statement)
+        for _ in [0] if m.group(1)}
+    # Include the unquoted schema capture without confusing unqualified table names.
+    for match in re.finditer(r"(?i)(?:from|join)\s+([a-z_][\w$]*)\s*\.", statement):
+        explicit.add(match.group(1).lower())
+    if len(explicit) > 1:
+        raise HTTPException(status_code=400, detail="Live Calcite currently supports joins within one PostgreSQL schema.")
+    if explicit:
+        return next(iter(explicit))
+    cur.execute("SELECT current_schema()")
+    return str(cur.fetchone()[0])
+
+
+def write_live_pg_inputs(cur: Any, schema: str, run_id: str, raw_events: list[dict[str, Any]], plan: dict[str, Any]) -> tuple[Path, Path, Path]:
+    stats_dir = ROOT / "data/stats/live" / run_id
+    stats_dir.mkdir(parents=True, exist_ok=True)
+    LIVE_LOGS.mkdir(parents=True, exist_ok=True)
+    LIVE_PLANS.mkdir(parents=True, exist_ok=True)
+    cur.execute("""
+        SELECT c.relname, c.reltuples::float8, c.relpages::float8
+        FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+        WHERE n.nspname=%s AND c.relkind IN ('r','p') ORDER BY c.relname
+    """, (schema,))
+    relations = [{"table": row[0], "reltuples": row[1], "relpages": row[2], "columns": {}}
+                 for row in cur.fetchall()]
+    by_table = {rel["table"]: rel for rel in relations}
+    cur.execute("""
+        SELECT tablename, attname, null_frac, n_distinct, most_common_vals::text,
+               most_common_freqs, histogram_bounds::text, correlation
+        FROM pg_stats WHERE schemaname=%s ORDER BY tablename, attname
+    """, (schema,))
+    for table, column, null_frac, n_distinct, mcvs, mcfreqs, histogram, correlation in cur.fetchall():
+        if table in by_table:
+            by_table[table]["columns"][column] = {
+                "null_frac": null_frac, "n_distinct": n_distinct,
+                "most_common_vals": mcvs, "most_common_freqs": mcfreqs,
+                "histogram_bounds": histogram, "correlation": correlation,
+            }
+    params = ["seq_page_cost", "random_page_cost", "cpu_tuple_cost", "cpu_index_tuple_cost",
+              "cpu_operator_cost", "effective_cache_size", "work_mem"]
+    cur.execute("SELECT name, setting FROM pg_settings WHERE name = ANY(%s)", (params,))
+    cost_params = {name: float(value) if re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", value) else value
+                   for name, value in cur.fetchall()}
+    stats_file = stats_dir / "pg_stats.json"
+    (stats_dir / "pg_cost_params.json").write_text(json.dumps({"parameters": cost_params}, indent=2))
+    stats_file.write_text(json.dumps({"relations": relations}, indent=2, default=str))
+    pg_log = LIVE_LOGS / f"pg_{run_id}.jsonl"
+    pg_log.write_text("".join(json.dumps(event, separators=(",", ":"), default=str) + "\n" for event in raw_events))
+    pg_plan = LIVE_PLANS / f"pg_{run_id}.json"
+    pg_plan.write_text(json.dumps({"Plan": plan}, indent=2))
+    model = {
+        "version": "1.0", "defaultSchema": schema,
+        "schemas": [{"name": schema, "type": "custom", "factory": "org.example.StatsJdbcSchemaFactory",
+                     "operand": {"jdbcDriver": "org.postgresql.Driver",
+                                 "jdbcUrl": f"jdbc:postgresql://{os.environ.get('PGHOST','localhost')}:{os.environ.get('PGPORT','5434')}/{os.environ.get('PGDATABASE','job')}",
+                                 "jdbcUser": os.environ.get("PGUSER", "ayushpatel"),
+                                 "jdbcPassword": os.environ.get("PGPASSWORD", ""),
+                                 "jdbcSchema": schema, "statsFile": str(stats_file)}}]
+    }
+    model_file = stats_dir / "model.json"
+    model_file.write_text(json.dumps(model, indent=2))
+    return stats_dir, pg_log, pg_plan
+
+
+def calcite_classpath() -> str:
+    global _CALCITE_CLASSPATH
+    if _CALCITE_CLASSPATH is not None:
+        return _CALCITE_CLASSPATH
+    classpath_file = ROOT / "target/calcite.classpath"
+    if not classpath_file.exists():
+        try:
+            subprocess.run(["mvn", "-q", "-DskipTests", "compile", "dependency:build-classpath",
+                            f"-Dmdep.outputFile={classpath_file}"], cwd=ROOT, check=True,
+                           capture_output=True, text=True, timeout=TIMEOUT_MS / 1000)
+        except subprocess.TimeoutExpired:
+            raise HTTPException(status_code=503, detail="Calcite is not built yet; run the Maven compile/classpath command first.")
+        except subprocess.CalledProcessError as exc:
+            detail = (exc.stderr or exc.stdout or "Maven failed")[-1200:]
+            raise HTTPException(status_code=503, detail=f"Could not build the Calcite runner: {detail}")
+    dependencies = classpath_file.read_text().strip()
+    _CALCITE_CLASSPATH = os.pathsep.join([str(ROOT / "target/classes"), dependencies])
+    return _CALCITE_CLASSPATH
+
+
+def run_calcite_live(sql_text: str, run_id: str, stats_dir: Path, pg_log: Path, pg_plan: Path,
+                     remaining_seconds: float) -> tuple[list[dict[str, Any]], str, bool, bool]:
+    with tempfile.TemporaryDirectory(prefix="adbms-live-") as tmp:
+        sql_dir = Path(tmp)
+        (sql_dir / f"{run_id}.sql").write_text(sql_text)
+        calcite_log = LIVE_LOGS / f"calcite_{run_id}.jsonl"
+        calcite_plan = LIVE_PLANS / f"calcite_{run_id}.txt"
+        env = os.environ.copy()
+        env.update({"ADBMS_QUERY_DIR": str(sql_dir), "ADBMS_STATS_DIR": str(stats_dir),
+                    "ADBMS_CALCITE_MODEL": str(stats_dir / "model.json"),
+                    "ADBMS_LIVE_PG_LOG": str(pg_log), "ADBMS_LIVE_PG_PLAN": str(pg_plan),
+                    "ADBMS_LIVE_CALCITE_LOG": str(calcite_log), "ADBMS_PLAN_DIR": str(LIVE_PLANS),
+                    "ADBMS_LOG_DIR": str(LIVE_LOGS)})
+        try:
+            proc = subprocess.run(["java", "-cp", calcite_classpath(), "org.example.JobCalciteRunner", run_id, "live"],
+                                  cwd=ROOT, env=env, capture_output=True, text=True,
+                                  timeout=max(1, remaining_seconds))
+        except subprocess.TimeoutExpired:
+            raise HTTPException(status_code=408, detail="Calcite planning exceeded the 30 second request limit.")
+        if proc.returncode != 0:
+            error_text = (proc.stderr or proc.stdout or "Calcite could not plan the query.").strip()
+            (LIVE_LOGS / f"calcite_{run_id}.error.log").write_text(error_text + "\n")
+            message = error_text.splitlines()
+            detail = next((line for line in reversed(message)
+                           if "Caused by:" in line or "Exception" in line or "Error:" in line),
+                          next((line for line in message if line.strip()), "Calcite could not plan the query."))
+            raise HTTPException(status_code=400, detail=f"Calcite could not plan this query: {detail[-500:]}")
+        debug_lines = [line for line in (proc.stderr or "").splitlines()
+                       if "PG_ROWCOUNT_PROVIDER_" in line or "PG_COST_PROVIDER_" in line]
+        (stats_dir / "calcite_debug.log").write_text("\n".join(debug_lines) + ("\n" if debug_lines else ""))
+        rowcount_provider_called = any("PG_ROWCOUNT_PROVIDER_CALLED" in line for line in debug_lines)
+    events: list[dict[str, Any]] = []
+    truncated = False
+    with calcite_log.open() as source:
+        for line in source:
+            if len(events) >= EVENT_LIMIT:
+                truncated = True
+                break
+            record = json.loads(line)
+            extra = record.get("extra") or {}
+            op = record.get("op", "Unknown")
+            event = record.get("event")
+            reason = record.get("reason")
+            event_type = ("node_registered" if event == "generated" else
+                          "rule_fired" if event == "rule_fired" else
+                          "duplicate_dropped" if event == "pruned" and reason == "duplicate" else
+                          "best_changed" if event == "chosen" else
+                          "memo_snapshot" if op == "MemoStats" else "context")
+            events.append({"engine": "calcite", "seq": record.get("seq"), "type": event_type,
+                           "node_id": extra.get("node_id"), "set_id": extra.get("set_id", record.get("set")),
+                           "op": op, "input_node_ids": extra.get("input_node_ids", []),
+                           "cost": record.get("cost"), "rows": record.get("rows"),
+                           "producing_rule": extra.get("rule"),
+                           "old_best_node_id": extra.get("old_best_node_id"),
+                           "new_best_node_id": extra.get("new_best_node_id"),
+                           "old_best_cost": extra.get("old_best_cost"),
+                           "new_best_cost": extra.get("new_best_cost"),
+                           "reason": reason, "extra": extra})
+    return events, calcite_plan.read_text() if calcite_plan.exists() else "", truncated, rowcount_provider_called
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -136,8 +290,14 @@ def examples() -> list[dict[str, str]]:
 @app.post("/optimize")
 def optimize(request: OptimizeRequest) -> dict[str, Any]:
     query = validate_select(request.sql)
+    started = time.monotonic()
+    run_id = uuid.uuid4().hex[:12]
     raw_events: list[dict[str, Any]] = []
     truncated = False
+    stats_dir: Path | None = None
+    pg_log: Path | None = None
+    pg_plan_file: Path | None = None
+    schema = ""
 
     def on_notice(diag: Any) -> None:
         nonlocal truncated
@@ -163,9 +323,11 @@ def optimize(request: OptimizeRequest) -> dict[str, Any]:
                 cur.execute("SET LOCAL geqo = off")
                 cur.execute("SET LOCAL join_collapse_limit = 20")
                 cur.execute("SET LOCAL from_collapse_limit = 20")
-                cur.execute("SET LOCAL pg_prune_log = on")
                 cur.execute("SET LOCAL client_min_messages = log")
-                cur.execute("SELECT set_config('application_name', %s, true)", ("adbms-live",))
+                cur.execute("SELECT set_config('application_name', %s, true)", (f"adbms-live-{run_id}",))
+                # Enable only for the actual query plan: even a SELECT used for
+                # setup would otherwise enter instrumentation with stale planner state.
+                cur.execute("SET LOCAL pg_prune_log = on")
                 cur.execute(sql.SQL("EXPLAIN (FORMAT JSON) {} ").format(sql.SQL(query)))
                 explain_row = cur.fetchone()
                 pg_plan = explain_row[0]
@@ -173,6 +335,11 @@ def optimize(request: OptimizeRequest) -> dict[str, Any]:
                     pg_plan = json.loads(pg_plan)
                 if isinstance(pg_plan, list):
                     pg_plan = pg_plan[0].get("Plan", pg_plan[0])
+                # The instrumentation keeps planner-local pointers for event IDs;
+                # disable it before issuing metadata queries on this connection.
+                cur.execute("SET LOCAL pg_prune_log = off")
+                schema = live_schema(query, cur)
+                stats_dir, pg_log, pg_plan_file = write_live_pg_inputs(cur, schema, run_id, raw_events, pg_plan)
     except psycopg.errors.QueryCanceled:
         raise HTTPException(status_code=408, detail="Query planning exceeded the 30 second limit.")
     except psycopg.errors.SyntaxError as exc:
@@ -182,8 +349,13 @@ def optimize(request: OptimizeRequest) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail=f"PostgreSQL could not plan this query: {message}")
 
     events = [normalize_pg_event(event) for event in raw_events]
-    return {"pg_events": events, "calcite_events": [], "pg_plan": pg_plan,
-            "truncated": truncated, "calcite_status": "Calcite live execution is not enabled yet."}
+    assert stats_dir is not None and pg_log is not None and pg_plan_file is not None
+    calcite_events, calcite_plan, calcite_truncated, rowcount_provider_called = run_calcite_live(
+        query, run_id, stats_dir, pg_log, pg_plan_file, TIMEOUT_MS / 1000 - (time.monotonic() - started))
+    return {"run_id": run_id, "pg_events": events, "calcite_events": calcite_events,
+            "pg_plan": pg_plan, "calcite_plan": calcite_plan,
+            "truncated": truncated or calcite_truncated, "calcite_status": "complete",
+            "schema": schema, "calcite_rowcount_provider_called": rowcount_provider_called}
 
 
 if DIST.exists():

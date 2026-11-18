@@ -37,7 +37,8 @@ final class PgEstimateMetadataProvider {
     private static Map<String, Double> load(String query) throws IOException {
         ObjectMapper mapper = new ObjectMapper();
         Map<String, Map<Double, Integer>> candidates = new HashMap<>();
-        Path file = Path.of("data/logs", "pg_" + query + ".jsonl");
+        Path file = Path.of(System.getenv().getOrDefault("ADBMS_LIVE_PG_LOG",
+                Path.of("data/logs", "pg_" + query + ".jsonl").toString()));
         for (String line : Files.readAllLines(file)) {
             JsonNode row = mapper.readTree(line);
             String event = row.path("event").asText();
@@ -47,11 +48,10 @@ final class PgEstimateMetadataProvider {
             if (!Double.isFinite(rows)) continue;
             int level = row.path("level").asInt();
             if (level == 1) {
-                if (row.path("op").asText().equals("SeqScan")) {
-                    double base = row.path("extra").path("base_rows").asDouble(Double.NaN);
-                    if (Double.isFinite(base)) add(candidates, "base:" + set, base);
-                    if (rows < base) add(candidates, "filtered:" + set, rows);
-                }
+                double base = row.path("extra").path("base_rows").asDouble(Double.NaN);
+                if (Double.isFinite(base)) add(candidates, "base:" + set, base);
+                if (Double.isFinite(base) && rows >= 0 && rows < base)
+                    add(candidates, "filtered:" + set, rows);
             } else {
                 add(candidates, "join:" + set, rows);
             }
@@ -63,7 +63,8 @@ final class PgEstimateMetadataProvider {
         // Chosen-plan EXPLAIN rows disambiguate the same relation set when PG applies
         // clauses at different levels for alternative paths. Keep standalone filter
         // estimates from SeqScan path logs; EXPLAIN scans may be parameterized.
-        Path explain = Path.of("data/plans", "pg_" + query + ".json");
+        Path explain = Path.of(System.getenv().getOrDefault("ADBMS_LIVE_PG_PLAN",
+                Path.of("data/plans", "pg_" + query + ".json").toString()));
         if (Files.exists(explain)) collectExplainJoins(mapper.readTree(explain.toFile()), result);
         return result;
     }

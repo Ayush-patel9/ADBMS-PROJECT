@@ -46,7 +46,9 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 - [[sessions/2026-11-17_01]] — fast-forward `main` to the merged phase1-ui work
 - [[sessions/2026-11-17_02]] — convert implicit JOB SQL to explicit joins and regenerate traces
 - [[sessions/2026-11-18_01]] — add PG-derived Calcite costs and Faker simulation with paired optimizer logs
+- [[sessions/2026-11-18_02]] — live PostgreSQL notice API, DP lattice UI, Part A verification
+- [[sessions/2026-11-18_03]] — live Calcite stats/estimate injection, Volcano memo events, typed-query validation, Part B
 
 ## Data locations
 
-Present artifacts: `data/stats/` has PG JOB stats/cost JSON; `data/simulation/stats/` has fresh stats for the isolated Faker schema. Phase 1 traces and results remain intact. New `pg_scalar_v1` Calcite cost events and plans exist for JOB 1a and the five-table simulation. The simulation's estimate CSV has 19 pairs: 11 represented base/filter/join/aggregate pairs match PG exactly and eight PG join sets are absent from Calcite logs. Chosen join order/operators match; root cost is 4.32% higher and filter placement differs. The cost implementation is PostgreSQL-derived for common nodes, not a complete costsize.c port; see [[docs/cost_model]] and [[docs/simulation]].
+Present artifacts: `data/stats/` has the seeded PG JOB stats/cost JSON and `data/simulation/stats/` has the isolated Faker snapshot. Phase 1 results remain intact. The `phase1-live` branch writes fresh per-request PG/Calcite logs, plans, and PG stats under `data/{logs,plans,stats}/live/`; the live UI does not read seeded per-query outputs. The cost model remains a partial PostgreSQL-derived scalar; see [[docs/cost_model]], [[docs/log_schema]], and [[sessions/2026-11-18_03]].

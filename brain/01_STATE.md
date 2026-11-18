@@ -2,17 +2,18 @@
 
 Updated: 2026-11-18
 
-## Latest status — live optimizer Part A (2026-11-18)
+## Latest status — live two-optimizer demo (2026-11-18)
 
-- Current branch: `phase1-live`, based on committed cost-model/Faker baseline `942e2f5`. Part A is implemented and ready for its own commit: FastAPI `/optimize` captures PG JSON events via psycopg notices and returns EXPLAIN JSON; Vite/React/D3 UI serves from `ui/live-app/dist` and steps through live PG events.
-- PG instrumentation delta adds child path IDs and level-start events. Source rebuilt and installed; JOB cluster restarted on port 5434. HTTP end-to-end checks passed for the five-table `adbms_sim` join and JOB 1a. `adbms_sim`: 1,583 events, 4 level starts/ends, 323 child-link events; JOB 1a: 3,994 events, 4 level starts/ends, 673 child-link events. Neither reached the event cap. Both returned Aggregate EXPLAIN roots.
-- UI supports arbitrary SELECT/JOIN input, two SQL examples, animated DP relation-set lattice, clicking a set to inspect candidate paths/child references, counters, and final PG EXPLAIN tree. Calcite remains a Part B placeholder; timeline polish, differences, drawer, start script, and screenshots remain Part C.
+- Current branch: `phase1-live`, based on `942e2f5`. Part A is committed as `f117c62`; the nested PG source delta is `72d5ff89f21` and parent gitlink/patch are included in the Part A commit. FastAPI captures PG planner events through psycopg notices and returns the PG EXPLAIN plan.
+- Part B implementation is complete and ready to commit. Each request writes a unique PG and Calcite JSONL pair plus plans and a live PG stats snapshot under `data/{logs,plans,stats}/live/`. The existing Calcite Volcano runner uses live `pg_class`, `pg_stats`, cost GUCs, and the current request's PG path/EXPLAIN estimates. `pg_scalar_v1` is the cost provider; it remains partial parity, not a full PostgreSQL costsize port.
+- HTTP checks passed for simulation 5-way, JOB 1a, and a newly typed unquoted 3-way join. Latest example runs: simulation PG/Calcite = 1,579 / 2,155 events; JOB 1a = 3,990 / 17,001; both have complete level boundaries, injected row-count provider debug confirmation, and Aggregate PG plan roots. All four JSONL files pass the shared validator. The typed join returned 345 / 1,655 events and both passed validation.
+- UI now has a DP lattice with clickable relation-set candidates/child references and a Calcite memo-set view with rules, duplicates, best changes, node links, and memo stats. Scroll layouts support the full sets. Still to do: synchronized playback controls, event detail drawer, plan-difference highlights, `run_live.sh`, screenshots, and Part C commit.
 
 ## Next three actions
 
-1. Implement live Calcite service: load PostgreSQL stats at request time, PG row estimate injection, `pg_scalar_v1` costs, and memo events.
-2. Connect Calcite to `/optimize` and add the memo panel.
-3. Complete replay controls, plan differences, `run_live.sh`, and requested screenshots.
+1. Commit Part B source, UI, schema docs, and brain updates on `phase1-live`.
+2. Complete synchronized replay controls, event drawer, and chosen-plan comparison view.
+3. Add `run_live.sh`, capture the requested screenshots, validate a clean start, and commit Part C.
 
 ## Latest status — PostgreSQL-derived costs and Faker simulation (2026-11-18)
 

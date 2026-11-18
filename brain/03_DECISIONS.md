@@ -183,4 +183,11 @@
 
 - **Decision:** Keep the existing persisted JSONL schema unchanged. Add a documented, additive live API event payload with explicit `type`, `status`, `path_id`, child path IDs, relation aliases, and level boundaries.
 - **Why:** The live interface needs reversible event replay and stable within-run path references, while old analysis outputs and their frozen schema must remain valid.
-- **Limit:** PostgreSQL path IDs are process pointers and are valid only within one planning response. Calcite will use memo node/set identifiers from its listener.
+- **Limit:** PostgreSQL path IDs are process pointers and are valid only within one planning response. Calcite uses memo node/set identifiers from its listener; its event payload is documented in `docs/log_schema.md`.
+
+## D-022 — Keep live request artifacts separate from seeded Phase 1 runs (2026-11-18)
+
+- **Decision:** Assign every live request a short unique run ID and persist its current PG/Calcite JSONL logs, plans, and live PG stats snapshot under `data/{logs,plans,stats}/live/`.
+- **Why:** Both optimizers must produce structured log files while optimizing, and a query typed into the UI must not resolve to a seeded query's precomputed output.
+- **Cost/cardinality:** Build the Calcite model from the request's current schema and PostgreSQL stats; use PG path/EXPLAIN row estimates keyed by alias set and the existing `pg_scalar_v1` provider. This is an injection/calibration, not complete PostgreSQL costsize parity.
+- **Limit:** The current dynamic JDBC model handles joins from one PostgreSQL schema per request. Cross-schema joins receive a clear 400 response instead of an incomplete comparison.
