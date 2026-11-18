@@ -1,0 +1,12 @@
+query,calcite_operator,pg_equivalent,gap_type,status,details
+1a,EnumerableCalc,Qual / Projection Targetlist,unsupported_hint_syntax,absorbed,Calcite separates calculation/filtering into explicit EnumerableCalc nodes; PostgreSQL embeds expressions directly into scan/join filter qualifiers and targetlists without standalone Calc nodes or hints.
+1a,EnumerableSort,Sort,implicit_in_join_operator,implicit,Calcite emits explicit physical EnumerableSort nodes on both inputs to EnumerableMergeJoin; pg_lab provides no Sort() operator hint because sorting is induced implicitly by MergeJoin requirements.
+1a,EnumerableAggregate,Aggregate,unsupported_hint_syntax,unforced,Root scalar aggregation (MIN) is planned as EnumerableAggregate; pg_lab has no hint for aggregation execution strategy (HashAggregate vs Plain/SortAggregate).
+1a,JdbcTableScan,SeqScan (vs IndexScan/IndexOnlyScan),missing_calcite_index_paths,degraded_to_seqscan,"Calcite JDBC adapter only exposes sequential table scans; Calcite never explores index paths, forcing PG into SeqScan even where PG native chooses highly selective Index / Index-Only Scans."
+2a,EnumerableCalc,Qual / Projection Targetlist,unsupported_hint_syntax,absorbed,Single-table filters on keyword and company_name are placed in EnumerableCalc nodes; PG applies these directly within relation scans.
+2a,EnumerableAggregate,Aggregate,unsupported_hint_syntax,unforced,Root scalar aggregation (MIN) has no operator-level forcing hint in pg_lab.
+2a,JdbcTableScan,SeqScan (vs IndexScan/IndexOnlyScan),missing_calcite_index_paths,degraded_to_seqscan,Calcite JDBC scan forces SeqScan on all relations; PG native relies on Index Scan on title_pkey and movie_keyword.
+3a,EnumerableCalc,Qual / Projection Targetlist,unsupported_hint_syntax,absorbed,"Filters on keyword LIKE '%sequel%', movie_info IN (...), and title.production_year > 2005 are planned in EnumerableCalc nodes; PG absorbs them as scan filter predicates."
+3a,EnumerableSort,Sort,implicit_in_join_operator,implicit,Explicit EnumerableSort nodes on (k mk) and mi inputs to EnumerableMergeJoin cannot be individually hinted; sorting is inferred by MergeJoin.
+3a,EnumerableAggregate,Aggregate,unsupported_hint_syntax,unforced,Root scalar aggregation has no operator-level forcing hint in pg_lab.
+3a,JdbcTableScan,SeqScan (vs IndexScan/IndexOnlyScan),missing_calcite_index_paths,degraded_to_seqscan,Calcite JDBC scan forces SeqScan on movie_info (14.8M rows) and title; PG native chooses Bitmap Index Scan / Index Scan on selective filters.
