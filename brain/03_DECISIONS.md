@@ -197,3 +197,9 @@
 - **Decision:** Replay only the event arrays returned for the current `/optimize` request; retain within-run node/path selection links and show PostgreSQL and Calcite plans side by side.
 - **Why:** The presentation should demonstrate real optimization activity without substituting saved output for arbitrary SQL.
 - **Limit:** Costs use each engine's configured model (including partial `pg_scalar_v1` in Calcite) and are not a cross-engine winner metric. The two engines' retention counters remain separately defined.
+
+## D-024 — Derive live relation-set edges from existing node references (2026-11-18)
+
+- **Decision:** Build PG DP edges by resolving the already logged outer/inner child path IDs to their relation sets; build Calcite graph edges by resolving input node IDs to memo set IDs.
+- **Why:** The current payload contains the identity links needed for a faithful visual graph, avoiding extra C/Java instrumentation and keeping the shared persisted schema frozen.
+- **Limit:** Edges are absent if a referenced child node was not included in the captured 20k-event prefix. The UI marks unresolved child IDs rather than inventing a set.
