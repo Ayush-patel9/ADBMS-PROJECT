@@ -87,6 +87,13 @@ CALCITE_SPECS = {
                 "status": "degraded_to_seqscan",
                 "details": "Calcite JDBC adapter only exposes sequential table scans; Calcite never explores index paths, forcing PG into SeqScan even where PG native chooses highly selective Index / Index-Only Scans."
             },
+            {
+                "calcite_operator": "EnumerableMergeJoin+EnumerableHashJoin",
+                "pg_equivalent": "HashJoin (via GUC fallback)",
+                "gap_type": "guc_forcing_granularity",
+                "status": "partial_coarse_steering",
+                "details": "Fallback GUC mechanism operates query-wide (enable_nestloop=off, enable_hashjoin=on). PostgreSQL cannot be forced to use MergeJoin for one branch while using HashJoin for others without native pg_lab extension hooks."
+            },
         ]
     },
     "2a": {
@@ -169,6 +176,13 @@ CALCITE_SPECS = {
                 "gap_type": "missing_calcite_index_paths",
                 "status": "degraded_to_seqscan",
                 "details": "Calcite JDBC scan forces SeqScan on movie_info (14.8M rows) and title; PG native chooses Bitmap Index Scan / Index Scan on selective filters."
+            },
+            {
+                "calcite_operator": "EnumerableMergeJoin+EnumerableHashJoin",
+                "pg_equivalent": "HashJoin (via GUC fallback)",
+                "gap_type": "guc_forcing_granularity",
+                "status": "partial_coarse_steering",
+                "details": "Fallback GUC mechanism steers all joins globally (enable_nestloop=off); PG selects HashJoin for movie_info join instead of Calcite's EnumerableMergeJoin, because GUCs cannot set operators per individual join."
             },
         ]
     },

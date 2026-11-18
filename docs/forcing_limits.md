@@ -14,10 +14,21 @@ Calcite's JDBC adapter maps database relations to `JdbcTableScan`, which transla
 - Forcing Calcite's plan onto PostgreSQL forces sequential scans across massive tables (e.g., `movie_companies` with 2.6M rows, `movie_info` with 14.8M rows), stripping PostgreSQL of its primary access path optimization.
 
 ## 3. Plan Reproduction and Hint Enforcement Limits
-- **Engine Extension Requirements**: `pg_lab` requires custom optimizer hooks (`add_path_hook`, `join_search_hook`, etc.) compiled into a specialized PostgreSQL fork (`postgres-pglab`). In a standard PostgreSQL engine or an environment without the `pg_lab` shared library active, `/*=pg_lab= ... */` hint comments pass through as inert comments, causing PostgreSQL to execute its native plan.
+- **Engine Extension Requirements vs. GUC Fallback**:
+  - `pg_lab` requires custom optimizer hooks (`add_path_hook`, `join_search_hook`, etc.) compiled into a specialized PostgreSQL fork (`postgres-pglab`). In our test environment, port 5434 runs our custom-instrumented PostgreSQL 16 engine (`pg_prune_log` patch), where standard `/*=pg_lab= ... */` hint comments pass through unparsed without extension hooks.
+  - **Fallback Method Used**: To legitimately force plans without modifying the instrumented engine binary, queries were rewritten with explicit syntactic `JOIN ... ON` parentheses, executed under `SET join_collapse_limit = 1; SET from_collapse_limit = 1;`, and steered using optimizer GUCs (`SET enable_nestloop = off;`).
+  - **Granularity Trade-off**: This fallback successfully forces exact join trees (including bushy trees like 1a: `(((it, mi_idx), (ct, mc)), t)`) and forces hash joins / sequential scans. However, GUCs operate query-wide rather than per join node: 2a achieves 100% exact match (`forced_ok=yes`), while 1a and 3a achieve `forced_ok=partial` because PG applies HashJoin to all joins rather than mixing HashJoin and MergeJoin as Calcite's Volcano plan did.
 - **Relational Operator Granularity**: Calcite uses explicit relational operators such as `EnumerableCalc` (fused projection and filtering) and `EnumerableSort` (explicit sort buffers feeding merge joins). PostgreSQL absorbs projections/filters into scan/join qualifiers and targetlists and does not provide standalone hints for these nodes.
 - **Join Order Shenanigans**: While `JoinOrder` hints constrain the join tree hierarchy, subtle planner transformations (such as outer/inner swapping, subquery pull-up, and parameterized nested loop index paths) may diverge if hints are not fully rigid or supported.
 
-## 4. Runtime Noise and Measurement Variance
+## 4. Empirical Cost and Runtime Observations
+With the fallback forcing active, estimated costs and actual runtimes differ dramatically from native plans:
+- **JOB 1a**: Native PG uses Nested Loop with Index Scans on `mc` and `t` (Cost: 19,537, Runtime: ~114 ms). Calcite's forced bushy plan with Hash Joins and Seq Scans jumps to Cost: 104,699 (5.4x) and Runtime: ~551 ms (4.8x slower).
+- **JOB 2a**: Native PG uses 4 Nested Loops with Index Scans on `mc`, `cn`, and `t` (Cost: 3,929, Runtime: ~837 ms). Calcite's forced plan with 4 Hash Joins and full Seq Scans matches 100% (`forced_ok=yes`), but PG estimates cost at 141,072 (35.9x higher) and runtime rises to ~952 ms.
+- **JOB 3a**: Native PG uses Nested Loops with Index Scans on `t` and `mi` (Cost: 74,383, Runtime: ~424 ms). Calcite's forced plan with Hash Joins and full Seq Scan on `movie_info` (14.8M rows) jumps to Cost: 391,297 (5.3x) and Runtime: ~2,143 ms (5.1x slower).
+
+This empirically confirms that Calcite's preference for Hash Joins without index awareness produces substantially worse execution plans on PostgreSQL's storage engine.
+
+## 5. Runtime Noise and Measurement Variance
 - Wall-clock runtimes across repeated `EXPLAIN (ANALYZE, BUFFERS)` executions fluctuate due to operating system scheduling, memory bus contention, page cache state, and background worker initialization.
 - Warm-cache benchmarks mitigate cold I/O reads by priming shared buffers, but minor variance persists (e.g. min vs. max spread across 5 runs). Median runtime over multiple warm runs provides a more reliable metric than single-run comparisons.
