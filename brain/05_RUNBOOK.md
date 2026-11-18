@@ -230,3 +230,15 @@ Seed inserts use `ON CONFLICT DO NOTHING`; they do not delete or update records.
 From the repository root, launch the live service and UI with `./run_live.sh`. It checks/starts the JOB PostgreSQL cluster on port 5434, compiles Calcite and its runtime classpath, starts the FastAPI service on port 8000, then opens the browser. Paste any supported SELECT query from one PostgreSQL schema, or use the built-in Faker and JOB examples, then press **Run query**. Events are collected while PostgreSQL and Calcite plan that request and stored under `data/{logs,plans,stats}/live/<run_id>/`; the UI replays those live events and displays both plans. The API restricts requests to joins within a single schema.
 
 For a capture from the repository's running services, use `npm run screenshots` from `ui/live-app/`. It records the halfway replay as `report/figs/live-mid-run.png` and the completed state as `report/figs/live-finished.png`. If the UI process needs a separate terminal, run `.venv/bin/uvicorn backend.server:app --host 127.0.0.1 --port 8000` from the root, then run the capture command. These screenshots were captured after a fresh Faker demo query; the two engines reported 1,579 PG events and 2,155 Calcite events in that live response.
+
+## Live UI visualizer and screenshots (phase1-live)
+
+Start from the repository root with `./run_live.sh`. The live page plans the entered SQL in both engines and replays those request-specific event streams. For a fresh Faker midpoint and JOB 1a final comparison capture, keep the API available at port 8000, then run:
+
+```sh
+cd ui/live-app
+npm run build
+npm run screenshots
+```
+
+This checks the Faker replay graph and selected `{e,s}` candidate-method panel, checks JOB 1a HTTP success and event counts, skips to the end to verify both final plan trees, and writes `report/figs/live-tree-replay-midpoint.png` and `report/figs/live-job1a-final-comparison.png`. If Chromium cannot launch under the workspace sandbox on macOS, run the capture in a permitted host context; the failure is the browser process permission, not the UI build. `report/SCREENSHOT_GUIDE.md` has manual launch/presentation instructions.

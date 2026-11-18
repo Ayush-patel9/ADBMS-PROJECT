@@ -209,3 +209,9 @@
 - **Decision:** Emit `input_set_ids` alongside `input_node_ids` in live Calcite event extras and normalized UI events.
 - **Why:** RelNode inputs often resolve to `RelSubset` identities whose direct logged set was `{}`; recursively collecting underlying table aliases gives the visualizer accurate RelSet edges and best-tree children.
 - **Limit:** This is additive to the live API payload only. Persisted JSONL schema remains frozen; missing fields in older events produce no graph edge.
+
+## D-026 — Normalize PG path pointers into unique live candidates (2026-11-18)
+
+- **Decision:** For live API responses, assign a request-local `candidate_id` to each PG candidate-generating event and resolve child/dominator pointers to candidate IDs. Preserve the original raw pointer as `path_id`.
+- **Why:** PostgreSQL reuses path addresses across candidate lifetimes; using raw pointers as candidate identities collapsed distinct join methods and gave incorrect generated/retained UI counts.
+- **Limit:** This normalization is for the live API/UI only. Captured server JSONL and the frozen shared schema are unchanged.

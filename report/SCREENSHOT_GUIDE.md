@@ -17,7 +17,7 @@ cd ui/live-app
 npm run screenshots
 ```
 
-This writes `report/figs/live-mid-run.png` and `report/figs/live-finished.png`. If the launcher returns but the API is no longer reachable, keep it running in another terminal with `.venv/bin/uvicorn backend.server:app --host 127.0.0.1 --port 8000`, then rerun the screenshot command. Every live request's artifacts are stored under `data/logs/live/`, `data/plans/live/`, and `data/stats/live/` under its run ID.
+This writes `report/figs/live-tree-replay-midpoint.png` (candidate generation and pruning) and `report/figs/live-job1a-final-comparison.png` (JOB 1a final plan comparison). It also runs JOB 1a and checks that both engines return event streams and final trees. If the launcher returns but the API is no longer reachable, keep it running in another terminal with `.venv/bin/uvicorn backend.server:app --host 127.0.0.1 --port 8000`, then rerun the screenshot command. Every live request's artifacts are stored under `data/logs/live/`, `data/plans/live/`, and `data/stats/live/` under its run ID.
 
 ## Launch the Streamlit dashboard
 

@@ -67,6 +67,8 @@ Top-down runs use separate `calcite_<query>_topdown.jsonl` files. Cost-bound pru
 
 The live UI counters are event/replay counts: generated counts generated events, retained shows current path IDs whose latest status is accepted/final, and pruned counts rejected/removed events. The persisted JSONL counters retain the definitions in the earlier sections. Level-boundary events are context and excluded from candidate totals.
 
+Each normalized PG live path event also receives a request-local `candidate_id`. PostgreSQL's logged path pointer can be reused for distinct candidates, so the normalizer assigns a fresh candidate ID on each `add_path` considered event and resolves later status/dominator events to that ID. `child_candidate_ids` resolves the existing child pointer pair to the most recent candidate identities at the time the parent was logged. The UI uses candidate IDs for candidate counts and trees while retaining raw `path_id` pointers for reference. These additions apply to the live API only and do not alter the persisted shared JSONL format.
+
 This API shape is additive and does not rewrite existing Phase 1 JSONL data.
 
 Calcite live items have this engine-specific shape:

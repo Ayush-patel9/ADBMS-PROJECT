@@ -112,6 +112,36 @@ def normalize_pg_event(record: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def normalize_pg_events(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Resolve reused PostgreSQL path pointers into unique per-run candidate IDs."""
+    candidates_by_pointer: dict[str, str] = {}
+    next_candidate = 0
+    normalized: list[dict[str, Any]] = []
+    for record in records:
+        event = normalize_pg_event(record)
+        extra = record.get("extra") or {}
+        pointer = extra.get("path_id")
+        action = extra.get("action")
+        is_precheck_reject = event["type"] == "path_event" and event["reason"] == "precheck_reject"
+        if event["type"] == "path_event" and ((pointer and action == "considered") or is_precheck_reject):
+            next_candidate += 1
+            candidate_id = f"pg-{next_candidate}"
+            if pointer:
+                candidates_by_pointer[str(pointer)] = candidate_id
+        else:
+            candidate_id = candidates_by_pointer.get(str(pointer)) if pointer else None
+        children = extra.get("children") if isinstance(extra.get("children"), dict) else {}
+        child_ids = [candidates_by_pointer.get(str(children.get(side))) if children.get(side) else None
+                     for side in ("outer", "inner")]
+        dominated_pointer = record.get("dominated_by")
+        event["candidate_id"] = candidate_id
+        event["child_candidate_ids"] = child_ids if children else []
+        event["dominated_by_candidate_id"] = (candidates_by_pointer.get(str(dominated_pointer))
+                                                if dominated_pointer else None)
+        normalized.append(event)
+    return normalized
+
+
 def connection_kwargs() -> dict[str, Any]:
     kwargs: dict[str, Any] = {
         "host": os.environ.get("PGHOST", "localhost"),
@@ -351,7 +381,7 @@ def optimize(request: OptimizeRequest) -> dict[str, Any]:
         message = getattr(exc.diag, "message_primary", None) or str(exc).splitlines()[0]
         raise HTTPException(status_code=400, detail=f"PostgreSQL could not plan this query: {message}")
 
-    events = [normalize_pg_event(event) for event in raw_events]
+    events = normalize_pg_events(raw_events)
     assert stats_dir is not None and pg_log is not None and pg_plan_file is not None
     calcite_events, calcite_plan, calcite_truncated, rowcount_provider_called = run_calcite_live(
         query, run_id, stats_dir, pg_log, pg_plan_file, TIMEOUT_MS / 1000 - (time.monotonic() - started))

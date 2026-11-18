@@ -132,3 +132,8 @@ The initial clean AppTest passed but surfaced Streamlit's deprecation warning fo
 
 - **Evidence:** Early Calcite log events contained native join row counts (e.g. 4,050) despite the provider debug probe returning PG estimates. Provider setup and listener timing preceded/overlapped optimizer registration.
 - **Resolution:** Install and invalidate both providers before root registration and attach the listener after providers are installed. Rebuild and regenerate simulation artifacts; four represented join sets show the PG estimate 50 and no row-count fallback records appear.
+
+## 2026-11-18 — Live PG path pointer reuse (resolved)
+
+- **Evidence:** Distinct `add_path()` candidate generations reused raw path pointer values within a request, causing the UI to merge candidates and undercount join-method alternatives.
+- **Resolution:** The live API assigns unique request-local `candidate_id` values and maps child/dominator references to those IDs while preserving `path_id`. The candidate view now displays distinct methods and pruning reasons. The persistent event schema remains unchanged.

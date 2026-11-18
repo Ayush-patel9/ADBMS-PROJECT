@@ -324,10 +324,7 @@ public final class JobCalciteRunner {
                 for (int i = 0; i < rel.getInputs().size(); i++) {
                     if (i > 0) { inputs.append(','); inputSets.append(','); }
                     inputs.append(quote(nodeId(rel.getInput(i))));
-                    Set<String> inputRelations = new TreeSet<>();
-                    collectRelations(rel.getInput(i), inputRelations,
-                            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
-                    inputSets.append(quote("{" + String.join(",", inputRelations) + "}"));
+                    inputSets.append(inputSetId(rel.getInput(i)));
                 }
             }
             inputs.append(']');
@@ -365,6 +362,20 @@ public final class JobCalciteRunner {
             }
             if (rel.getInputs().size() == 1) return joinOrder(rel.getInput(0));
             return "";
+        }
+
+        private String inputSetId(RelNode input) {
+            Set<String> relations = new TreeSet<>();
+            collectRelations(input, relations,
+                    java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+            if (relations.isEmpty()) {
+                Set<String> orderAliases = new java.util.HashSet<>(java.util.Arrays.asList(
+                        joinOrder(input).toLowerCase().split("[^a-z0-9_$]+")));
+                for (String alias : aliases.values()) {
+                    if (orderAliases.contains(alias.toLowerCase())) relations.add(alias);
+                }
+            }
+            return relations.isEmpty() ? "null" : quote("{" + String.join(",", relations) + "}");
         }
 
         private void collectRelations(RelNode rel, Set<String> relations, Set<RelNode> seen) {

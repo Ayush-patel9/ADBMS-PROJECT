@@ -53,5 +53,5 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 
 Present artifacts: `data/stats/` has the seeded PG JOB stats/cost JSON and `data/simulation/stats/` has the isolated Faker snapshot. Phase 1 results remain intact. The `phase1-live` branch writes fresh per-request PG/Calcite logs, plans, and PG stats under `data/{logs,plans,stats}/live/`; the live UI does not read seeded per-query outputs. The cost model remains a partial PostgreSQL-derived scalar; see [[docs/cost_model]], [[docs/log_schema]], and [[sessions/2026-11-18_03]].
 - [[sessions/2026-11-18_04]] — live two-engine replay UI, browser fixes, and screenshot capture on `phase1-live`
-- [`report/figs/live-mid-run.png`](../report/figs/live-mid-run.png) and [`report/figs/live-finished.png`](../report/figs/live-finished.png) — live optimizer replay screenshots
-- [[sessions/2026-11-18_05]] — live PG derivation tree and candidate animation; Calcite graph and sync in progress
+- [`report/figs/live-tree-replay-midpoint.png`](../report/figs/live-tree-replay-midpoint.png) and [`report/figs/live-job1a-final-comparison.png`](../report/figs/live-job1a-final-comparison.png) — live optimizer replay and JOB 1a final comparison screenshots
+- [[sessions/2026-11-18_05]] — live PG derivation tree, Calcite RelSet graph, final extraction/compare, and Faker/JOB 1a verification
