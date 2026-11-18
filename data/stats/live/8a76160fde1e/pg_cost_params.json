@@ -1,0 +1,11 @@
+{
+  "parameters": {
+    "cpu_index_tuple_cost": 0.005,
+    "cpu_operator_cost": 0.0025,
+    "cpu_tuple_cost": 0.01,
+    "effective_cache_size": 524288.0,
+    "random_page_cost": 4.0,
+    "seq_page_cost": 1.0,
+    "work_mem": 4096.0
+  }
+}

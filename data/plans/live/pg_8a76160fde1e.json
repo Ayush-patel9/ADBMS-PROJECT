@@ -1,0 +1,189 @@
+{
+  "Plan": {
+    "Node Type": "Aggregate",
+    "Strategy": "Hashed",
+    "Partial Mode": "Simple",
+    "Parallel Aware": false,
+    "Async Capable": false,
+    "Startup Cost": 25.07,
+    "Total Cost": 25.57,
+    "Plan Rows": 50,
+    "Plan Width": 46,
+    "Group Key": [
+      "d.department_name",
+      "c.course_code"
+    ],
+    "Planned Partitions": 0,
+    "Plans": [
+      {
+        "Node Type": "Hash Join",
+        "Parent Relationship": "Outer",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Join Type": "Inner",
+        "Startup Cost": 19.93,
+        "Total Cost": 24.7,
+        "Plan Rows": 50,
+        "Plan Width": 38,
+        "Inner Unique": true,
+        "Hash Cond": "(c.department_id = d.department_id)",
+        "Plans": [
+          {
+            "Node Type": "Hash Join",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Join Type": "Inner",
+            "Startup Cost": 15.23,
+            "Total Cost": 19.87,
+            "Plan Rows": 50,
+            "Plan Width": 11,
+            "Inner Unique": true,
+            "Hash Cond": "(c.instructor_id = i.instructor_id)",
+            "Plans": [
+              {
+                "Node Type": "Hash Join",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Join Type": "Inner",
+                "Startup Cost": 10.53,
+                "Total Cost": 15.04,
+                "Plan Rows": 50,
+                "Plan Width": 15,
+                "Inner Unique": true,
+                "Hash Cond": "(e.course_id = c.course_id)",
+                "Plans": [
+                  {
+                    "Node Type": "Hash Join",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Join Type": "Inner",
+                    "Startup Cost": 5.38,
+                    "Total Cost": 9.76,
+                    "Plan Rows": 50,
+                    "Plan Width": 4,
+                    "Inner Unique": true,
+                    "Hash Cond": "(e.student_id = s.student_id)",
+                    "Plans": [
+                      {
+                        "Node Type": "Seq Scan",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Relation Name": "enrollment",
+                        "Alias": "e",
+                        "Startup Cost": 0.0,
+                        "Total Cost": 4.25,
+                        "Plan Rows": 50,
+                        "Plan Width": 8,
+                        "Filter": "(term = '2026FA'::bpchar)"
+                      },
+                      {
+                        "Node Type": "Hash",
+                        "Parent Relationship": "Inner",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Startup Cost": 3.5,
+                        "Total Cost": 3.5,
+                        "Plan Rows": 150,
+                        "Plan Width": 4,
+                        "Plans": [
+                          {
+                            "Node Type": "Seq Scan",
+                            "Parent Relationship": "Outer",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Relation Name": "student",
+                            "Alias": "s",
+                            "Startup Cost": 0.0,
+                            "Total Cost": 3.5,
+                            "Plan Rows": 150,
+                            "Plan Width": 4
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Node Type": "Hash",
+                    "Parent Relationship": "Inner",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Startup Cost": 3.4,
+                    "Total Cost": 3.4,
+                    "Plan Rows": 140,
+                    "Plan Width": 19,
+                    "Plans": [
+                      {
+                        "Node Type": "Seq Scan",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Relation Name": "course",
+                        "Alias": "c",
+                        "Startup Cost": 0.0,
+                        "Total Cost": 3.4,
+                        "Plan Rows": 140,
+                        "Plan Width": 19
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "Node Type": "Hash",
+                "Parent Relationship": "Inner",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Startup Cost": 3.2,
+                "Total Cost": 3.2,
+                "Plan Rows": 120,
+                "Plan Width": 4,
+                "Plans": [
+                  {
+                    "Node Type": "Seq Scan",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Relation Name": "instructor",
+                    "Alias": "i",
+                    "Startup Cost": 0.0,
+                    "Total Cost": 3.2,
+                    "Plan Rows": 120,
+                    "Plan Width": 4
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "Node Type": "Hash",
+            "Parent Relationship": "Inner",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 3.2,
+            "Total Cost": 3.2,
+            "Plan Rows": 120,
+            "Plan Width": 35,
+            "Plans": [
+              {
+                "Node Type": "Seq Scan",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Relation Name": "department",
+                "Alias": "d",
+                "Startup Cost": 0.0,
+                "Total Cost": 3.2,
+                "Plan Rows": 120,
+                "Plan Width": 35
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
