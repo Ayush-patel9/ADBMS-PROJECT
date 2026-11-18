@@ -165,13 +165,24 @@ The offline dashboard at [`optimizer_studio_offline.html`](optimizer_studio_offl
 8. **Statistics limits.** Injecting selected row counts does not align all statistics or model correlations. The fallback paths and unmatched keys remain relevant to other plan estimates.
 9. **Search algorithm scope.** GEQO was disabled for these small selected queries to study DP. No conclusion is made about PostgreSQL's genetic search behavior on larger join counts.
 
-## 9. Phase 2 plan
+## 9. Phase 2 Plan & Empirical Forcing Results
 
-1. Use [pg_lab](https://github.com/Optimizer-Playground/pg_lab) or an equivalent plan-forcing harness to replay Calcite's selected join order, join algorithms, and scan choices in PostgreSQL. Compare forced plans under one execution engine so runtime and actual row counts can be measured without treating native planner costs as common units.
-2. Expand the workload to larger JOB queries and multiple join counts. Record when PostgreSQL switches from DP to GEQO, and compare search growth across the expanded query set.
-3. Improve cardinality alignment beyond injection: load relevant MCVs, histograms, distinct counts, and correlation information into Calcite metadata, then validate against held-out PG estimates and actual rows.
-4. Add instrumentation identifiers for exact memo subset membership and PG join operands, so event transitions can be drawn from logged identities rather than inferred partitions.
-5. Pre-register common counter definitions or introduce a normalized semantic-candidate measure before making any cross-engine “share pruned” claim.
+### 9.1 Physical Plan Forcing Execution
+To evaluate Calcite's chosen physical plans under a common physical execution engine without cross-engine cost scale confusion, Calcite's Volcano-selected plans for JOB queries 1a, 2a, and 3a were forced onto PostgreSQL 16.
+- **Forcing Mechanism**: Queries were rewritten with explicit syntactic `JOIN ... ON` grouping ([`1a_forced.sql`](../data/queries/job/1a_forced.sql), [`2a_forced.sql`](../data/queries/job/2a_forced.sql), [`3a_forced.sql`](../data/queries/job/3a_forced.sql)), executed under `SET join_collapse_limit = 1; SET from_collapse_limit = 1;`, and steered into Calcite's hash joins / sequential scans via `SET enable_nestloop = off;`.
+- **Forcing Status**: Query 2a achieved exact physical reproduction (`forced_ok: yes`), while 1a and 3a achieved `partial` match because query-wide GUCs enforce HashJoin across all nodes rather than mixing HashJoin and MergeJoin within a single query.
+- **5-Run Warm Cache Benchmark Summary** (from [`data/results/forcing_comparison.csv`](../data/results/forcing_comparison.csv)):
+  - **JOB 1a**: Native PG cost 19,537.11, median runtime 113.85 ms $\rightarrow$ Forced bushy plan cost 104,698.77 (5.4x), median runtime 550.56 ms (4.8x slower).
+  - **JOB 2a**: Native PG cost 3,928.86, median runtime 837.07 ms $\rightarrow$ Forced left-deep hash plan cost 141,071.78 (35.9x), median runtime 951.91 ms (1.14x slower).
+  - **JOB 3a**: Native PG cost 74,382.90, median runtime 424.05 ms $\rightarrow$ Forced hash plan cost 391,296.60 (5.3x), median runtime 2,143.07 ms (5.1x slower).
+
+**Key Takeaway**: When Calcite's plans are evaluated under PostgreSQL's real execution engine, costs increase by 5.3x to 35.9x and runtimes degrade by up to 5.1x. This confirms empirically that Calcite's absence of index path modeling and preference for large hash joins and full table scans creates suboptimal plans on storage engines that support selective index access paths. Full documentation of gaps and methodology is detailed in [`docs/forcing_limits.md`](../docs/forcing_limits.md).
+
+### 9.2 Future Phase 2 Roadmap
+1. Expand the workload to larger JOB queries and multiple join counts. Record when PostgreSQL switches from DP to GEQO, and compare search growth across the expanded query set.
+2. Improve cardinality alignment beyond injection: load relevant MCVs, histograms, distinct counts, and correlation information into Calcite metadata, then validate against held-out PG estimates and actual rows.
+3. Add instrumentation identifiers for exact memo subset membership and PG join operands, so event transitions can be drawn from logged identities rather than inferred partitions.
+4. Pre-register common counter definitions or introduce a normalized semantic-candidate measure before making any cross-engine “share pruned” claim.
 
 ## 10. References
 
