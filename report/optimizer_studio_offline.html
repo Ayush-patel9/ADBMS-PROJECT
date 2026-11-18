@@ -1573,9 +1573,9 @@ footer {
     document.getElementById('playBtn').onclick=()=>toggleReplay();
   }
   const forcedMap = {
-    '1a': { runtime: '126.14 ms', ok: 'no', target: '(((it,mi_idx),(ct,mc)),t)' },
-    '2a': { runtime: '939.04 ms', ok: 'no', target: '((((k,mk),t),mc),cn)' },
-    '3a': { runtime: '463.21 ms', ok: 'no', target: '((((k,mk),mi),t))' }
+    '1a': { runtime: '550.56 ms (cost: 104698.77)', ok: 'partial', target: '(((it,mi_idx),(ct,mc)),t)' },
+    '2a': { runtime: '951.91 ms (cost: 141071.78)', ok: 'yes', target: '((((k,mk),t),mc),cn)' },
+    '3a': { runtime: '2143.07 ms (cost: 391296.60)', ok: 'partial', target: '(((k,mk),mi),t)' }
   };
   function renderCompare(){
     const definitions=statsRows();
