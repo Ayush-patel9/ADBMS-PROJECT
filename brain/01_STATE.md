@@ -151,4 +151,12 @@ See [[06_PROBLEMS]] and [[05_RUNBOOK]] before attempting database operations. Se
 - Relation-set nodes show current kept/generated path counts and use neutral/green/grey states rather than blanket red. Click or hover a set to view candidate mini-trees; rejected/removed candidates animate red with the logged cost and dominator path where available, accepted paths pulse green.
 - Added a reusable D3 tree renderer with node boxes, child edges sized by estimated rows, cost/row labels, animated top-down extraction, and a PG plan-node click into candidate alternatives. The final-plan comparison exposes “Build final plans” and automatically expands at the end of the shared replay.
 - `npm run build` passed: 66 modules transformed; output JS 222.05 kB and CSS 18.35 kB. `git diff --check` passed. Live query replays for `adbms_sim` and JOB 1a remain in the required final verification.
-- Checkpoint is committed as `PENDING` (replace after commit); Calcite memo graph and synchronized phase labels are next.
+- Checkpoint A committed as `845cc9b`; Calcite memo graph and synchronized phase labels are next.
+
+
+## 2026-11-18 — Calcite RelSet graph, checkpoint B (phase1-live)
+
+- Replaced Calcite's memo cards with a filtered RelSet graph, dependency edges, selectable expressions, current best stars, duplicate ghost styling, and a `Show internals` toggle for RelSubset/converter/MultiJoin nodes. Added a live best-plan tree that rebuilds from each best-change event and a final extraction control.
+- The listener now emits additive `input_set_ids` resolved through input RelSubsets; event normalization passes the field to the UI. `input_node_ids` remain present. Frozen persisted shared JSONL remains unchanged. Updated the live payload documentation.
+- Verification: `mvn -q -DskipTests compile` passed; `npm run build` passed (66 modules transformed; JS 226.57 kB, CSS 20.95 kB); `git diff --check` passed. End-to-end Faker and JOB 1a browser runs remain in checkpoint C.
+- Next: shared per-engine phase labels, final comparison summary, then actual live runs for adbms_sim and JOB 1a and fresh screenshots.

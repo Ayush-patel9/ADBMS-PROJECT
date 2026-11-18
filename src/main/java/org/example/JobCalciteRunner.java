@@ -319,15 +319,22 @@ public final class JobCalciteRunner {
             String body = extra.substring(0, extra.length() - 1);
             if (!body.equals("{")) body += ",";
             StringBuilder inputs = new StringBuilder("[");
+            StringBuilder inputSets = new StringBuilder("[");
             if (rel != null) {
                 for (int i = 0; i < rel.getInputs().size(); i++) {
-                    if (i > 0) inputs.append(',');
+                    if (i > 0) { inputs.append(','); inputSets.append(','); }
                     inputs.append(quote(nodeId(rel.getInput(i))));
+                    Set<String> inputRelations = new TreeSet<>();
+                    collectRelations(rel.getInput(i), inputRelations,
+                            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+                    inputSets.append(quote("{" + String.join(",", inputRelations) + "}"));
                 }
             }
             inputs.append(']');
+            inputSets.append(']');
             return body + "\"node_id\":" + quote(rel == null ? "planner" : nodeId(rel))
                     + ",\"set_id\":" + quote(set) + ",\"input_node_ids\":" + inputs
+                    + ",\"input_set_ids\":" + inputSets
                     + ",\"calciteCost\":{" + "\"rows\":" + number(rows)
                     + ",\"cpu\":" + number(cpu) + ",\"io\":" + number(io)
                     + "},\"cost_model\":\"pg_scalar_v1\"}";

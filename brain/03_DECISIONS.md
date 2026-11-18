@@ -203,3 +203,9 @@
 - **Decision:** Build PG DP edges by resolving the already logged outer/inner child path IDs to their relation sets; build Calcite graph edges by resolving input node IDs to memo set IDs.
 - **Why:** The current payload contains the identity links needed for a faithful visual graph, avoiding extra C/Java instrumentation and keeping the shared persisted schema frozen.
 - **Limit:** Edges are absent if a referenced child node was not included in the captured 20k-event prefix. The UI marks unresolved child IDs rather than inventing a set.
+
+## D-025 — Add Calcite input alias-set IDs to the live payload (2026-11-18)
+
+- **Decision:** Emit `input_set_ids` alongside `input_node_ids` in live Calcite event extras and normalized UI events.
+- **Why:** RelNode inputs often resolve to `RelSubset` identities whose direct logged set was `{}`; recursively collecting underlying table aliases gives the visualizer accurate RelSet edges and best-tree children.
+- **Limit:** This is additive to the live API payload only. Persisted JSONL schema remains frozen; missing fields in older events produce no graph edge.
