@@ -165,7 +165,7 @@ See [[06_PROBLEMS]] and [[05_RUNBOOK]] before attempting database operations. Se
 
 - Checkpoint A `845cc9b`: PG layered derivation graph, candidate alternatives and animated prune/winner states, reusable plan-tree renderer.
 - Checkpoint B `1f08c7c`: Calcite RelSet graph, memo-expression view, best-plan tree, and live-only `input_set_ids` edges.
-- Checkpoint C is staged for commit: shared phases/timeline, final plan comparison/extraction, yellow plan differences, unique per-request PG candidate identity, built production bundle, and fresh captures.
+- Checkpoint C committed as `bd49e7c`: shared phases/timeline, final plan comparison/extraction, yellow plan differences, unique per-request PG candidate identity, built production bundle, and fresh captures.
 - `npm run build` passed. `npm run screenshots` passed against the running API: Faker simulation returned 1,579 PG / 2,155 Calcite events; JOB 1a returned 3,990 PG / 17,001 Calcite events. Captures: `report/figs/live-tree-replay-midpoint.png` and `report/figs/live-job1a-final-comparison.png`.
 - PG raw path pointers can be reused for multiple candidates; the live API assigns request-local candidate IDs for replay/aggregation while keeping raw `path_id` intact. Persisted logs/schema are unchanged. See D-026 and session 05.
 - Screenshot regeneration steps are in `report/SCREENSHOT_GUIDE.md` and the live section of `brain/05_RUNBOOK.md`.
