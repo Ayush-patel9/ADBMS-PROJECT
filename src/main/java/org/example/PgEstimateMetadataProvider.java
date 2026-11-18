@@ -94,6 +94,10 @@ final class PgEstimateMetadataProvider {
             String set = "{" + String.join(",", aliases) + "}";
             estimates.put("join:" + set, node.path("Plan Rows").asDouble());
         }
+        if (nodeType.contains("Aggregate") && !aliases.isEmpty() && node.hasNonNull("Plan Rows")) {
+            String set = "{" + String.join(",", aliases) + "}";
+            estimates.put("aggregate:" + set, node.path("Plan Rows").asDouble());
+        }
         return aliases;
     }
 
@@ -120,11 +124,12 @@ final class PgEstimateMetadataProvider {
 
         private Double estimate(RelNode rel) {
             RelNode actual = unwrap(rel);
-            if (actual == null || actual instanceof Aggregate) return null;
+            if (actual == null) return null;
             Set<String> names = new TreeSet<>();
             collect(actual, names, Collections.newSetFromMap(new IdentityHashMap<>()));
             String set = "{" + String.join(",", names) + "}";
-            String kind = actual instanceof TableScan ? "base" :
+            String kind = actual instanceof Aggregate ? "aggregate" :
+                    actual instanceof TableScan ? "base" :
                     (actual instanceof Filter || actual instanceof Calc) && names.size() == 1 ? "filtered" :
                     (actual instanceof Join || names.size() > 1) ? "join" : null;
             Double estimate = kind == null ? null : values.get(kind + ":" + set);
@@ -154,6 +159,10 @@ final class PgEstimateMetadataProvider {
         }
 
         @Override public Double getRowCount(RelNode rel, RelMetadataQuery mq) {
+            Double value = estimate(rel);
+            return value != null ? value : super.getRowCount(rel, mq);
+        }
+        @Override public Double getRowCount(Aggregate rel, RelMetadataQuery mq) {
             Double value = estimate(rel);
             return value != null ? value : super.getRowCount(rel, mq);
         }

@@ -146,3 +146,34 @@ Screenshot filenames and manual presentation steps are in `report/SCREENSHOT_GUI
 A seeded sample (`random.Random(20261116)`) selected `3b`, `5b`, and `6f` from the local pool of 20 JOB queries with 3–5 relations, excluding the original Phase 1 three. Recreate their PostgreSQL and Calcite data with the exact commands in [report/DEMO_RUN.md](../report/DEMO_RUN.md). The instrumented PG runner defaults to missing artifacts only; use explicit IDs and `--overwrite` only when intentionally replacing existing PG output. The current `data/stats/pg_stats.json` covers all relations found in `queries/job/*.sql`.
 
 For a clean presentation launch, activate `.venv` and run `streamlit run ui/app.py`. The sidebar currently discovers six completed query IDs. The playback timeline and high-cardinality Calcite memo detail are deterministic samples for browser performance; displayed aggregate counts and raw files remain based on complete JSONL traces.
+
+## 2026-11-18 — Shared PG scalar model and Faker simulation
+
+The default Calcite runner installs PostgreSQL row-count and `pg_scalar_v1` cost metadata before Volcano root registration. Run a dedicated JOB cost-model trace without replacing Phase 1 files:
+
+```sh
+mvn -q -DskipTests package
+mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args='1a pgcost'
+python3 analysis/validate_log.py data/logs/calcite_1a_pgcost.jsonl
+```
+
+The `pgcost` argument adds a suffix to output filenames; it preserves `calcite_1a.jsonl` and its plan.
+
+The Faker simulation uses a new schema in the existing JOB database and separate PostgreSQL stats:
+
+```sh
+python3 -m pip install -r requirements.txt
+python3 simulation/generate_demo.py
+PGPORT=5434 PGUSER=ayushpatel PGDATABASE=job ./pg-debug-setup.sh start
+PGPORT=5434 PGUSER=ayushpatel PGDATABASE=job postgres-debug-install/bin/psql -h localhost -p 5434 -U ayushpatel -d job -v ON_ERROR_STOP=1 -f data/simulation/seed_data.sql
+PGPORT=5434 PGUSER=ayushpatel PGDATABASE=job postgres-debug-install/bin/psql -h localhost -p 5434 -U ayushpatel -d job -v ON_ERROR_STOP=1 -q -c 'ANALYZE adbms_sim.department; ANALYZE adbms_sim.student; ANALYZE adbms_sim.instructor; ANALYZE adbms_sim.course; ANALYZE adbms_sim.enrollment;'
+PGPORT=5434 PGUSER=ayushpatel PGDATABASE=job python3 analysis/extract_pg_stats.py --schema adbms_sim --output-dir data/simulation/stats --query-dir queries/simulation
+PGPORT=5434 PGUSER=ayushpatel PGDATABASE=job python3 analysis/run_pg_instrumented.py enrollment_path --query-dir queries/simulation --server-log /opt/homebrew/var/postgresql@16/server.log --overwrite
+mvn -q -DskipTests package
+ADBMS_QUERY_DIR=queries/simulation ADBMS_CALCITE_MODEL=src/main/resources/model_simulation.json ADBMS_STATS_DIR=data/simulation/stats mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args=enrollment_path
+python3 analysis/validate_log.py data/logs/pg_enrollment_path.jsonl
+python3 analysis/validate_log.py data/logs/calcite_enrollment_path.jsonl
+python3 analysis/compare_simulation_estimates.py
+```
+
+Seed inserts use `ON CONFLICT DO NOTHING`; they do not delete or update records. See [`docs/simulation.md`](../docs/simulation.md) for schema, SQL types, FDs, current results, and limits, and [`docs/cost_model.md`](../docs/cost_model.md) for formulas and unmodeled PostgreSQL path details.

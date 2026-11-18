@@ -1,5 +1,22 @@
 # Current state
 
+Updated: 2026-11-18
+
+## Latest status — PostgreSQL-derived costs and Faker simulation (2026-11-18)
+
+- Current branch: `phase1-pg-cost-model`, created from `main` after the latest explicit-join commit. Existing untracked archived 5b logs under `data/logs/archive/` remain preserved.
+- Added `PgCostMetadataProvider` and installed it with the row-count provider before Volcano root registration. It uses PostgreSQL seq-page, tuple, and operator costs plus relation page/tuple stats and returns one additive scalar for Volcano. Each Calcite log run header records `cost_model=pg_scalar_v1`; missing table stats fail loudly.
+- Built Calcite and generated `data/logs/calcite_1a_pgcost.jsonl` / plan to preserve Phase 1 files. Provider event costs match PG scan formulas on JOB 1a; chosen cost is 209722.485 vs PG 19537.11 because PG uses index scans that Calcite's JDBC physical plan does not offer.
+- Added deterministic Faker generator and five-table schema/FD manifest. Loaded 120 department, 150 student, 120 instructor, 140 course, and 180 enrollment rows in the new `adbms_sim` schema; PostgreSQL ANALYZE stats and cost settings are in `data/simulation/stats/`.
+- Generated the five-table PostgreSQL and Calcite logs/plans for `enrollment_path`; both JSONL files validate. `data/simulation/estimates_alignment.csv` has 19 pairs: 11 represented base/filter/join/aggregate pairs match PG exactly; eight PG join sets have no Calcite generated node and are unknown. Both chosen orders are `((((e,s),c),i),d)` and use hash joins. Costs: PG 25.57; Calcite 26.675 (4.32% higher). Filter placement still differs: chosen Calcite keeps the filter above joins while PG applies it at the scan.
+- Remaining limit: this is not full PostgreSQL costsize parity. Index, parameterized, startup, cache/correlation, parallel, and spill details are not yet modeled; PG JOB and Calcite operator availability differ. The large JOB 1a mismatch confirms cost comparability still needs work for index-heavy queries. Full details are in [[docs/cost_model]], [[docs/simulation]], and [[sessions/2026-11-18_01]].
+
+## Next three actions
+
+1. Extend/review PG formula coverage and add a matched plan-cost calibration table before claiming cost parity.
+2. Decide whether to add Calcite physical/index operators or constrain PostgreSQL to the common operator set for a controlled pruning comparison.
+3. Use the generated simulation query in the presentation and scale table/query sizes only after preserving this baseline.
+
 Updated: 2026-11-16
 
 ## Prior review checkpoint (historic)

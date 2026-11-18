@@ -150,3 +150,32 @@
 - Rewrote the six workload statements from comma-separated `FROM` lists into explicit `INNER JOIN ... ON` expressions, keeping the same equality predicates and single-table filters.
 - Reason: the research and UI demonstrate join-order choices; visible join operators and predicates make the workload understandable to a reviewer without relying on implicit SQL semantics.
 - Validation: old vs new result values match for all six. PostgreSQL plan/cost changes and Calcite plan selections were refreshed from the new SQL instead of reusing stale traces.
+
+## D-018 — Use one PG-derived scalar cost basis in Calcite (partial parity)
+
+- Date: 2026-11-18
+- Decision: Install a custom `RelMdNonCumulativeCost` provider before Volcano root registration. Use PostgreSQL relation stats and cost GUCs to cost common Calcite scans, filters, joins, projections, and sorts in one additive scalar.
+- Why: PG-derived cardinalities with Calcite-native cost were confounded; the primary experiment should share cardinalities, cost constants, and common-node formulas.
+- Limit: This does not port all `costsize.c` path logic or give Calcite PG index/parameterized/parallel alternatives. Keep the model labeled `pg_scalar_v1`; do not claim exact engine-cost equality. Missing scan stats now fail instead of silently costing as zero.
+- Evidence: final simulation totals differ by 4.32%; JOB 1a remains 10.73x due to index-path availability and costs. See [`docs/cost_model.md`](../docs/cost_model.md).
+
+## D-019 — Keep the Faker workload isolated in its own PostgreSQL schema
+
+- Date: 2026-11-18
+- Decision: Use a deterministic five-table dataset in `adbms_sim`, separate stats directory/model, SQL files, and unique trace IDs; never replace JOB data or `data/stats/`.
+- Why: Keep the synthetic test reproducible and prevent small-table stats from contaminating JOB comparisons.
+- Validation: primary/unique keys and foreign keys passed SQLite in-memory validation; PostgreSQL loaded the same seed, ANALYZE reported the intended row counts, and PG/Calcite logs pass the shared schema validator.
+
+## D-020 — Keep pushed-filter behavior visible in the cost comparison
+
+- Date: 2026-11-18
+- Decision: Enable Calcite `FILTER_INTO_JOIN` and charge filter/Calc predicates against input rows using PG `cpu_operator_cost`, but do not force a scan placement that the planner did not choose.
+- Why: The synthetic trace shows Calcite's chosen plan retains `term` filtering above the joins, while PG applies it during the enrollment scan. Hiding that difference would make the scalar cost comparison misleading.
+- Consequence: Report aggregate output from its injected PG plan value and show filter placement separately; matched row counts do not mean the chosen operators apply predicates at identical locations.
+
+## D-021 — Inject aggregate output rows from PostgreSQL EXPLAIN
+
+- Date: 2026-11-18
+- Decision: Extend the row-count provider to key aggregate estimates by the aggregate node's child alias set and take the chosen PG EXPLAIN `Plan Rows` value.
+- Why: Calcite's default group-count heuristic produced a different root estimate on the synthetic query even when base and join-set rows were aligned.
+- Validation: The simulation root now reports 50 rows in both engines. This remains calibration from an observed plan, not a general group-cardinality estimator.

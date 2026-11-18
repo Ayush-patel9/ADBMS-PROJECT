@@ -28,6 +28,10 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 - [pg/existing_changes.patch](../pg/existing_changes.patch) — preserved nested-source tooling edits
 - [pg/pruning_instrumentation.patch](../pg/pruning_instrumentation.patch) — PostgreSQL path and join-search instrumentation
 - [docs/calcite_stats.md](../docs/calcite_stats.md) — Calcite statistics loading and selectivity limits
+- [docs/cost_model.md](../docs/cost_model.md) — PostgreSQL-derived Calcite cost formulas and measured limits
+- [docs/simulation.md](../docs/simulation.md) — deterministic Faker schema, FDs, and paired five-way join demo
+- [simulation/generate_demo.py](../simulation/generate_demo.py) — generate/validate the 100–200-row dataset
+- [analysis/compare_simulation_estimates.py](../analysis/compare_simulation_estimates.py) — PG vs Calcite estimates on Faker query
 - [[sessions/2026-11-10_01]] — initial reconnaissance
 - [[sessions/2026-11-10_02]] — completion audit and reproducibility fixes
 - [[sessions/2026-11-11_01]] — candidate JOB cluster and port conflict investigation
@@ -40,7 +44,8 @@ This notebook tracks the Phase 1 comparison of PostgreSQL and Apache Calcite on 
 - [[sessions/2026-11-16_01]] — project review, dynamic three-query JOB sample, and verification
 - [[sessions/2026-11-17_01]] — fast-forward `main` to the merged phase1-ui work
 - [[sessions/2026-11-17_02]] — convert implicit JOB SQL to explicit joins and regenerate traces
+- [[sessions/2026-11-18_01]] — add PG-derived Calcite costs and Faker simulation with paired optimizer logs
 
 ## Data locations
 
-Present artifacts: `data/stats/` has PG stats and cost JSON; `data/plans/` and `data/logs/` have PG and Calcite artifacts for 1a/2a/3a/3b/5b/6f; added traces pass the shared JSONL validator. Step 4b provider now dispatches; across six complete queries, 76 row comparisons are matched and within 10%, while 41 PG sets remain unmatched/unknown. Step 4c counters, Step 5 CSVs, `ui/app.py`, and `report/REPORT_DRAFT.md` are present. The presentation UI now has eight views, discovers six completed queries (1a/2a/3a/3b/5b/6f), and has an offline bundle plus screenshots in `report/`; `analysis/build_viz_data.py` emits per-query JSON and D3 v7.9.2 is vendored locally. The original baseline is preserved under `data/results/baseline_phase1/`; the additional randomized demo is documented separately in `report/DEMO_RUN.md`.
+Present artifacts: `data/stats/` has PG JOB stats/cost JSON; `data/simulation/stats/` has fresh stats for the isolated Faker schema. Phase 1 traces and results remain intact. New `pg_scalar_v1` Calcite cost events and plans exist for JOB 1a and the five-table simulation. The simulation's estimate CSV has 19 pairs: 11 represented base/filter/join/aggregate pairs match PG exactly and eight PG join sets are absent from Calcite logs. Chosen join order/operators match; root cost is 4.32% higher and filter placement differs. The cost implementation is PostgreSQL-derived for common nodes, not a complete costsize.c port; see [[docs/cost_model]] and [[docs/simulation]].

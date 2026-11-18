@@ -1,0 +1,1317 @@
+=== CHOSEN PLAN (Volcano bottom-up) ===
+EnumerableAggregate(group=[{0, 1}], ENROLLMENT_COUNT=[COUNT()]): rowcount = 50.0, cumulative cost = {0.0 rows, 26.674999999999997 cpu, 0.0 io}, id = 735
+  EnumerableCalc(expr#0..24=[{inputs}], expr#25=['2026FA'], expr#26=[=($t2, $t25)], department_name=[$t23], course_code=[$t13], $condition=[$t26]): rowcount = 50.0, cumulative cost = {0.0 rows, 26.674999999999997 cpu, 0.0 io}, id = 734
+    EnumerableHashJoin(condition=[=($11, $21)], joinType=[inner]): rowcount = 50.0, cumulative cost = {0.0 rows, 26.549999999999997 cpu, 0.0 io}, id = 733
+      EnumerableHashJoin(condition=[=($12, $16)], joinType=[inner]): rowcount = 50.0, cumulative cost = {0.0 rows, 21.224999999999998 cpu, 0.0 io}, id = 731
+        EnumerableHashJoin(condition=[=($1, $10)], joinType=[inner]): rowcount = 50.0, cumulative cost = {0.0 rows, 15.9 cpu, 0.0 io}, id = 729
+          EnumerableHashJoin(condition=[=($0, $5)], joinType=[inner]): rowcount = 50.0, cumulative cost = {0.0 rows, 10.125 cpu, 0.0 io}, id = 727
+            JdbcToEnumerableConverter: rowcount = 180.0, cumulative cost = {0.0 rows, 3.8 cpu, 0.0 io}, id = 725
+              JdbcTableScan(table=[[adbms_sim, enrollment]]): rowcount = 180.0, cumulative cost = {0.0 rows, 3.8 cpu, 0.0 io}, id = 1
+            JdbcToEnumerableConverter: rowcount = 150.0, cumulative cost = {0.0 rows, 3.5 cpu, 0.0 io}, id = 726
+              JdbcTableScan(table=[[adbms_sim, student]]): rowcount = 150.0, cumulative cost = {0.0 rows, 3.5 cpu, 0.0 io}, id = 3
+          JdbcToEnumerableConverter: rowcount = 140.0, cumulative cost = {0.0 rows, 3.4000000000000004 cpu, 0.0 io}, id = 728
+            JdbcTableScan(table=[[adbms_sim, course]]): rowcount = 140.0, cumulative cost = {0.0 rows, 3.4000000000000004 cpu, 0.0 io}, id = 7
+        JdbcToEnumerableConverter: rowcount = 120.0, cumulative cost = {0.0 rows, 3.2 cpu, 0.0 io}, id = 730
+          JdbcTableScan(table=[[adbms_sim, instructor]]): rowcount = 120.0, cumulative cost = {0.0 rows, 3.2 cpu, 0.0 io}, id = 11
+      JdbcToEnumerableConverter: rowcount = 120.0, cumulative cost = {0.0 rows, 3.2 cpu, 0.0 io}, id = 732
+        JdbcTableScan(table=[[adbms_sim, department]]): rowcount = 120.0, cumulative cost = {0.0 rows, 3.2 cpu, 0.0 io}, id = 15
+
+=== VOLCANO MEMO DUMP ===
+Root: rel#49:RelSubset#11.ENUMERABLE.[]
+Original rel:
+LogicalAggregate(group=[{0, 1}], ENROLLMENT_COUNT=[COUNT()]): rowcount = 50.0, cumulative cost = {0.0 rows, 134.725 cpu, 0.0 io}, id = 22
+  LogicalProject(department_name=[$23], course_code=[$13]): rowcount = 50.0, cumulative cost = {0.0 rows, 134.725 cpu, 0.0 io}, id = 21
+    LogicalFilter(condition=[=($2, '2026FA')]): rowcount = 50.0, cumulative cost = {0.0 rows, 134.225 cpu, 0.0 io}, id = 18
+      LogicalJoin(condition=[=($21, $11)], joinType=[inner]): rowcount = 50.0, cumulative cost = {0.0 rows, 134.1 cpu, 0.0 io}, id = 17
+        LogicalJoin(condition=[=($16, $12)], joinType=[inner]): rowcount = 50.0, cumulative cost = {0.0 rows, 115.4 cpu, 0.0 io}, id = 13
+          LogicalJoin(condition=[=($10, $1)], joinType=[inner]): rowcount = 50.0, cumulative cost = {0.0 rows, 96.7 cpu, 0.0 io}, id = 9
+            LogicalJoin(condition=[=($5, $0)], joinType=[inner]): rowcount = 50.0, cumulative cost = {0.0 rows, 75.3 cpu, 0.0 io}, id = 5
+              JdbcTableScan(table=[[adbms_sim, enrollment]]): rowcount = 180.0, cumulative cost = {0.0 rows, 3.8 cpu, 0.0 io}, id = 1
+              JdbcTableScan(table=[[adbms_sim, student]]): rowcount = 150.0, cumulative cost = {0.0 rows, 3.5 cpu, 0.0 io}, id = 3
+            JdbcTableScan(table=[[adbms_sim, course]]): rowcount = 140.0, cumulative cost = {0.0 rows, 3.4000000000000004 cpu, 0.0 io}, id = 7
+          JdbcTableScan(table=[[adbms_sim, instructor]]): rowcount = 120.0, cumulative cost = {0.0 rows, 3.2 cpu, 0.0 io}, id = 11
+        JdbcTableScan(table=[[adbms_sim, department]]): rowcount = 120.0, cumulative cost = {0.0 rows, 3.2 cpu, 0.0 io}, id = 15
+
+Sets:
+Set#0, type: RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade)
+	rel#23:RelSubset#0.JDBC.adbms_sim_source.[], best=rel#1
+		rel#1:JdbcTableScan.JDBC.adbms_sim_source.[](table=[adbms_sim, enrollment]), rowcount=180.0, cumulative cost={tiny}
+	rel#53:RelSubset#0.ENUMERABLE.[], best=rel#52
+		rel#52:JdbcToEnumerableConverter.ENUMERABLE.[](input=RelSubset#23), rowcount=180.0, cumulative cost={2.0 rows, 2.0 cpu, 0.0 io}
+		rel#65:AbstractConverter.ENUMERABLE.[0](input=RelSubset#53,convention=ENUMERABLE,sort=[0]), rowcount=180.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+		rel#231:EnumerableSort.ENUMERABLE.[0](input=RelSubset#53,sort0=$0,dir0=ASC), rowcount=180.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+	rel#64:RelSubset#0.ENUMERABLE.[0], best=rel#65
+		rel#65:AbstractConverter.ENUMERABLE.[0](input=RelSubset#53,convention=ENUMERABLE,sort=[0]), rowcount=180.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+		rel#231:EnumerableSort.ENUMERABLE.[0](input=RelSubset#53,sort0=$0,dir0=ASC), rowcount=180.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+	rel#145:RelSubset#0.NONE.[0], best=null
+		rel#144:LogicalSort.NONE.[0](input=RelSubset#53,sort0=$0,dir0=ASC), rowcount=180.0, cumulative cost={inf}
+Set#1, type: RecordType(INTEGER student_id, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city)
+	rel#24:RelSubset#1.JDBC.adbms_sim_source.[], best=rel#3
+		rel#3:JdbcTableScan.JDBC.adbms_sim_source.[](table=[adbms_sim, student]), rowcount=150.0, cumulative cost={tiny}
+	rel#56:RelSubset#1.ENUMERABLE.[], best=rel#55
+		rel#55:JdbcToEnumerableConverter.ENUMERABLE.[](input=RelSubset#24), rowcount=150.0, cumulative cost={2.0 rows, 2.0 cpu, 0.0 io}
+		rel#67:AbstractConverter.ENUMERABLE.[0](input=RelSubset#56,convention=ENUMERABLE,sort=[0]), rowcount=150.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+		rel#232:EnumerableSort.ENUMERABLE.[0](input=RelSubset#56,sort0=$0,dir0=ASC), rowcount=150.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+	rel#66:RelSubset#1.ENUMERABLE.[0], best=rel#67
+		rel#67:AbstractConverter.ENUMERABLE.[0](input=RelSubset#56,convention=ENUMERABLE,sort=[0]), rowcount=150.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+		rel#232:EnumerableSort.ENUMERABLE.[0](input=RelSubset#56,sort0=$0,dir0=ASC), rowcount=150.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+	rel#147:RelSubset#1.NONE.[0], best=null
+		rel#146:LogicalSort.NONE.[0](input=RelSubset#56,sort0=$0,dir0=ASC), rowcount=150.0, cumulative cost={inf}
+Set#2, type: RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city)
+	rel#26:RelSubset#2.NONE.[], best=null
+		rel#25:LogicalJoin.NONE.[](left=RelSubset#23,right=RelSubset#24,condition==($5, $0),joinType=inner), rowcount=50.0, cumulative cost={inf}
+		rel#60:LogicalProject.NONE.[](input=RelSubset#59,exprs=[$5, $6, $7, $8, $9, $0, $1, $2, $3, $4]), rowcount=50.0, cumulative cost={inf}
+		rel#143:LogicalCalc.NONE.[](input=RelSubset#59,expr#0..9={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4), rowcount=50.0, cumulative cost={inf}
+		rel#156:LogicalSort.NONE.[1](input=RelSubset#63,sort0=$1,dir0=ASC), rowcount=50.0, cumulative cost={inf}
+		rel#325:LogicalCalc.NONE.[](input=RelSubset#26,expr#0..9={inputs},proj#0..9={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#63:RelSubset#2.ENUMERABLE.[], best=rel#62
+		rel#62:EnumerableHashJoin.ENUMERABLE.[](left=RelSubset#53,right=RelSubset#56,condition==($0, $5),joinType=inner), rowcount=50.0, cumulative cost={5.0 rows, 5.0 cpu, 0.0 io}
+		rel#68:EnumerableMergeJoin.ENUMERABLE.[[0], [5]](left=RelSubset#64,right=RelSubset#66,condition==($0, $5),joinType=inner), rowcount=50.0, cumulative cost={7.0 rows, 7.0 cpu, 0.0 io}
+		rel#80:AbstractConverter.ENUMERABLE.[1](input=RelSubset#63,convention=ENUMERABLE,sort=[1]), rowcount=50.0, cumulative cost={6.0 rows, 6.0 cpu, 0.0 io}
+		rel#230:EnumerableCalc.ENUMERABLE.[](input=RelSubset#141,expr#0..9={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4), rowcount=50.0, cumulative cost={6.0 rows, 6.0 cpu, 0.0 io}
+		rel#235:EnumerableSort.ENUMERABLE.[1](input=RelSubset#63,sort0=$1,dir0=ASC), rowcount=50.0, cumulative cost={6.0 rows, 6.0 cpu, 0.0 io}
+		rel#437:EnumerableCalc.ENUMERABLE.[](input=RelSubset#63,expr#0..9={inputs},proj#0..9={exprs}), rowcount=50.0, cumulative cost={6.0 rows, 6.0 cpu, 0.0 io}
+	rel#79:RelSubset#2.ENUMERABLE.[1], best=rel#80
+		rel#80:AbstractConverter.ENUMERABLE.[1](input=RelSubset#63,convention=ENUMERABLE,sort=[1]), rowcount=50.0, cumulative cost={6.0 rows, 6.0 cpu, 0.0 io}
+		rel#235:EnumerableSort.ENUMERABLE.[1](input=RelSubset#63,sort0=$1,dir0=ASC), rowcount=50.0, cumulative cost={6.0 rows, 6.0 cpu, 0.0 io}
+	rel#157:RelSubset#2.NONE.[1], best=null
+		rel#156:LogicalSort.NONE.[1](input=RelSubset#63,sort0=$1,dir0=ASC), rowcount=50.0, cumulative cost={inf}
+Set#3, type: RecordType(INTEGER course_id, INTEGER department_id, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits)
+	rel#27:RelSubset#3.JDBC.adbms_sim_source.[], best=rel#7
+		rel#7:JdbcTableScan.JDBC.adbms_sim_source.[](table=[adbms_sim, course]), rowcount=140.0, cumulative cost={tiny}
+	rel#71:RelSubset#3.ENUMERABLE.[], best=rel#70
+		rel#70:JdbcToEnumerableConverter.ENUMERABLE.[](input=RelSubset#27), rowcount=140.0, cumulative cost={2.0 rows, 2.0 cpu, 0.0 io}
+		rel#82:AbstractConverter.ENUMERABLE.[0](input=RelSubset#71,convention=ENUMERABLE,sort=[0]), rowcount=140.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+		rel#236:EnumerableSort.ENUMERABLE.[0](input=RelSubset#71,sort0=$0,dir0=ASC), rowcount=140.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+	rel#81:RelSubset#3.ENUMERABLE.[0], best=rel#82
+		rel#82:AbstractConverter.ENUMERABLE.[0](input=RelSubset#71,convention=ENUMERABLE,sort=[0]), rowcount=140.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+		rel#236:EnumerableSort.ENUMERABLE.[0](input=RelSubset#71,sort0=$0,dir0=ASC), rowcount=140.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+	rel#159:RelSubset#3.NONE.[0], best=null
+		rel#158:LogicalSort.NONE.[0](input=RelSubset#71,sort0=$0,dir0=ASC), rowcount=140.0, cumulative cost={inf}
+Set#4, type: RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits)
+	rel#29:RelSubset#4.NONE.[], best=null
+		rel#28:LogicalJoin.NONE.[](left=RelSubset#26,right=RelSubset#27,condition==($10, $1),joinType=inner), rowcount=50.0, cumulative cost={inf}
+		rel#75:LogicalProject.NONE.[](input=RelSubset#74,exprs=[$6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $0, $1, $2, $3, $4, $5]), rowcount=50.0, cumulative cost={inf}
+		rel#155:LogicalCalc.NONE.[](input=RelSubset#74,expr#0..15={inputs},0=$t6,1=$t7,2=$t8,3=$t9,4=$t10,5=$t11,6=$t12,7=$t13,8=$t14,9=$t15,10=$t0,11=$t1,12=$t2,13=$t3,14=$t4,15=$t5), rowcount=50.0, cumulative cost={inf}
+		rel#168:LogicalSort.NONE.[12](input=RelSubset#78,sort0=$12,dir0=ASC), rowcount=50.0, cumulative cost={inf}
+		rel#328:LogicalCalc.NONE.[](input=RelSubset#29,expr#0..15={inputs},proj#0..15={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#78:RelSubset#4.ENUMERABLE.[], best=rel#77
+		rel#77:EnumerableHashJoin.ENUMERABLE.[](left=RelSubset#63,right=RelSubset#71,condition==($1, $10),joinType=inner), rowcount=50.0, cumulative cost={8.0 rows, 8.0 cpu, 0.0 io}
+		rel#83:EnumerableMergeJoin.ENUMERABLE.[[1], [10]](left=RelSubset#79,right=RelSubset#81,condition==($1, $10),joinType=inner), rowcount=50.0, cumulative cost={10.0 rows, 10.0 cpu, 0.0 io}
+		rel#95:AbstractConverter.ENUMERABLE.[12](input=RelSubset#78,convention=ENUMERABLE,sort=[12]), rowcount=50.0, cumulative cost={9.0 rows, 9.0 cpu, 0.0 io}
+		rel#234:EnumerableCalc.ENUMERABLE.[](input=RelSubset#153,expr#0..15={inputs},0=$t6,1=$t7,2=$t8,3=$t9,4=$t10,5=$t11,6=$t12,7=$t13,8=$t14,9=$t15,10=$t0,11=$t1,12=$t2,13=$t3,14=$t4,15=$t5), rowcount=50.0, cumulative cost={9.0 rows, 9.0 cpu, 0.0 io}
+		rel#239:EnumerableSort.ENUMERABLE.[12](input=RelSubset#78,sort0=$12,dir0=ASC), rowcount=50.0, cumulative cost={9.0 rows, 9.0 cpu, 0.0 io}
+		rel#441:EnumerableCalc.ENUMERABLE.[](input=RelSubset#78,expr#0..15={inputs},proj#0..15={exprs}), rowcount=50.0, cumulative cost={9.0 rows, 9.0 cpu, 0.0 io}
+	rel#94:RelSubset#4.ENUMERABLE.[12], best=rel#95
+		rel#95:AbstractConverter.ENUMERABLE.[12](input=RelSubset#78,convention=ENUMERABLE,sort=[12]), rowcount=50.0, cumulative cost={9.0 rows, 9.0 cpu, 0.0 io}
+		rel#239:EnumerableSort.ENUMERABLE.[12](input=RelSubset#78,sort0=$12,dir0=ASC), rowcount=50.0, cumulative cost={9.0 rows, 9.0 cpu, 0.0 io}
+	rel#169:RelSubset#4.NONE.[12], best=null
+		rel#168:LogicalSort.NONE.[12](input=RelSubset#78,sort0=$12,dir0=ASC), rowcount=50.0, cumulative cost={inf}
+Set#5, type: RecordType(INTEGER instructor_id, INTEGER department_id, VARCHAR(100) full_name, VARCHAR(160) email, DATE hired_on)
+	rel#30:RelSubset#5.JDBC.adbms_sim_source.[], best=rel#11
+		rel#11:JdbcTableScan.JDBC.adbms_sim_source.[](table=[adbms_sim, instructor]), rowcount=120.0, cumulative cost={tiny}
+	rel#86:RelSubset#5.ENUMERABLE.[], best=rel#85
+		rel#85:JdbcToEnumerableConverter.ENUMERABLE.[](input=RelSubset#30), rowcount=120.0, cumulative cost={2.0 rows, 2.0 cpu, 0.0 io}
+		rel#97:AbstractConverter.ENUMERABLE.[0](input=RelSubset#86,convention=ENUMERABLE,sort=[0]), rowcount=120.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+		rel#240:EnumerableSort.ENUMERABLE.[0](input=RelSubset#86,sort0=$0,dir0=ASC), rowcount=120.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+	rel#96:RelSubset#5.ENUMERABLE.[0], best=rel#97
+		rel#97:AbstractConverter.ENUMERABLE.[0](input=RelSubset#86,convention=ENUMERABLE,sort=[0]), rowcount=120.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+		rel#240:EnumerableSort.ENUMERABLE.[0](input=RelSubset#86,sort0=$0,dir0=ASC), rowcount=120.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+	rel#171:RelSubset#5.NONE.[0], best=null
+		rel#170:LogicalSort.NONE.[0](input=RelSubset#86,sort0=$0,dir0=ASC), rowcount=120.0, cumulative cost={inf}
+Set#6, type: RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits, INTEGER instructor_id0, INTEGER department_id0, VARCHAR(100) full_name0, VARCHAR(160) email0, DATE hired_on)
+	rel#32:RelSubset#6.NONE.[], best=null
+		rel#31:LogicalJoin.NONE.[](left=RelSubset#29,right=RelSubset#30,condition==($16, $12),joinType=inner), rowcount=50.0, cumulative cost={inf}
+		rel#90:LogicalProject.NONE.[](input=RelSubset#89,exprs=[$5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $0, $1, $2, $3, $4]), rowcount=50.0, cumulative cost={inf}
+		rel#167:LogicalCalc.NONE.[](input=RelSubset#89,expr#0..20={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t10,6=$t11,7=$t12,8=$t13,9=$t14,10=$t15,11=$t16,12=$t17,13=$t18,14=$t19,15=$t20,16=$t0,17=$t1,18=$t2,19=$t3,20=$t4), rowcount=50.0, cumulative cost={inf}
+		rel#184:LogicalSort.NONE.[11](input=RelSubset#93,sort0=$11,dir0=ASC), rowcount=50.0, cumulative cost={inf}
+		rel#331:LogicalCalc.NONE.[](input=RelSubset#32,expr#0..20={inputs},proj#0..20={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#93:RelSubset#6.ENUMERABLE.[], best=rel#92
+		rel#92:EnumerableHashJoin.ENUMERABLE.[](left=RelSubset#78,right=RelSubset#86,condition==($12, $16),joinType=inner), rowcount=50.0, cumulative cost={11.0 rows, 11.0 cpu, 0.0 io}
+		rel#98:EnumerableMergeJoin.ENUMERABLE.[[12], [16]](left=RelSubset#94,right=RelSubset#96,condition==($12, $16),joinType=inner), rowcount=50.0, cumulative cost={13.0 rows, 13.0 cpu, 0.0 io}
+		rel#110:AbstractConverter.ENUMERABLE.[11](input=RelSubset#93,convention=ENUMERABLE,sort=[11]), rowcount=50.0, cumulative cost={12.0 rows, 12.0 cpu, 0.0 io}
+		rel#238:EnumerableCalc.ENUMERABLE.[](input=RelSubset#165,expr#0..20={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t10,6=$t11,7=$t12,8=$t13,9=$t14,10=$t15,11=$t16,12=$t17,13=$t18,14=$t19,15=$t20,16=$t0,17=$t1,18=$t2,19=$t3,20=$t4), rowcount=50.0, cumulative cost={12.0 rows, 12.0 cpu, 0.0 io}
+		rel#257:EnumerableSort.ENUMERABLE.[11](input=RelSubset#93,sort0=$11,dir0=ASC), rowcount=50.0, cumulative cost={12.0 rows, 12.0 cpu, 0.0 io}
+		rel#448:EnumerableCalc.ENUMERABLE.[](input=RelSubset#93,expr#0..20={inputs},proj#0..20={exprs}), rowcount=50.0, cumulative cost={12.0 rows, 12.0 cpu, 0.0 io}
+	rel#109:RelSubset#6.ENUMERABLE.[11], best=rel#110
+		rel#110:AbstractConverter.ENUMERABLE.[11](input=RelSubset#93,convention=ENUMERABLE,sort=[11]), rowcount=50.0, cumulative cost={12.0 rows, 12.0 cpu, 0.0 io}
+		rel#257:EnumerableSort.ENUMERABLE.[11](input=RelSubset#93,sort0=$11,dir0=ASC), rowcount=50.0, cumulative cost={12.0 rows, 12.0 cpu, 0.0 io}
+	rel#185:RelSubset#6.NONE.[11], best=null
+		rel#184:LogicalSort.NONE.[11](input=RelSubset#93,sort0=$11,dir0=ASC), rowcount=50.0, cumulative cost={inf}
+Set#7, type: RecordType(INTEGER department_id, VARCHAR(8) department_code, VARCHAR(80) department_name, VARCHAR(40) campus)
+	rel#33:RelSubset#7.JDBC.adbms_sim_source.[], best=rel#15
+		rel#15:JdbcTableScan.JDBC.adbms_sim_source.[](table=[adbms_sim, department]), rowcount=120.0, cumulative cost={tiny}
+	rel#101:RelSubset#7.ENUMERABLE.[], best=rel#100
+		rel#100:JdbcToEnumerableConverter.ENUMERABLE.[](input=RelSubset#33), rowcount=120.0, cumulative cost={2.0 rows, 2.0 cpu, 0.0 io}
+		rel#112:AbstractConverter.ENUMERABLE.[0](input=RelSubset#101,convention=ENUMERABLE,sort=[0]), rowcount=120.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+		rel#258:EnumerableSort.ENUMERABLE.[0](input=RelSubset#101,sort0=$0,dir0=ASC), rowcount=120.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+	rel#111:RelSubset#7.ENUMERABLE.[0], best=rel#112
+		rel#112:AbstractConverter.ENUMERABLE.[0](input=RelSubset#101,convention=ENUMERABLE,sort=[0]), rowcount=120.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+		rel#258:EnumerableSort.ENUMERABLE.[0](input=RelSubset#101,sort0=$0,dir0=ASC), rowcount=120.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+	rel#187:RelSubset#7.NONE.[0], best=null
+		rel#186:LogicalSort.NONE.[0](input=RelSubset#101,sort0=$0,dir0=ASC), rowcount=120.0, cumulative cost={inf}
+Set#8, type: RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits, INTEGER instructor_id0, INTEGER department_id0, VARCHAR(100) full_name0, VARCHAR(160) email0, DATE hired_on, INTEGER department_id1, VARCHAR(8) department_code, VARCHAR(80) department_name, VARCHAR(40) campus)
+	rel#35:RelSubset#8.NONE.[], best=null
+		rel#34:LogicalJoin.NONE.[](left=RelSubset#32,right=RelSubset#33,condition==($21, $11),joinType=inner), rowcount=50.0, cumulative cost={inf}
+		rel#105:LogicalProject.NONE.[](input=RelSubset#104,exprs=[$4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $0, $1, $2, $3]), rowcount=50.0, cumulative cost={inf}
+		rel#183:LogicalCalc.NONE.[](input=RelSubset#104,expr#0..24={inputs},0=$t4,1=$t5,2=$t6,3=$t7,4=$t8,5=$t9,6=$t10,7=$t11,8=$t12,9=$t13,10=$t14,11=$t15,12=$t16,13=$t17,14=$t18,15=$t19,16=$t20,17=$t21,18=$t22,19=$t23,20=$t24,21=$t0,22=$t1,23=$t2,24=$t3), rowcount=50.0, cumulative cost={inf}
+		rel#334:LogicalCalc.NONE.[](input=RelSubset#35,expr#0..24={inputs},proj#0..24={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#108:RelSubset#8.ENUMERABLE.[], best=rel#107
+		rel#107:EnumerableHashJoin.ENUMERABLE.[](left=RelSubset#93,right=RelSubset#101,condition==($11, $21),joinType=inner), rowcount=50.0, cumulative cost={14.0 rows, 14.0 cpu, 0.0 io}
+		rel#113:EnumerableMergeJoin.ENUMERABLE.[[11], [21]](left=RelSubset#109,right=RelSubset#111,condition==($11, $21),joinType=inner), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#255:EnumerableCalc.ENUMERABLE.[](input=RelSubset#177,expr#0..24={inputs},0=$t4,1=$t5,2=$t6,3=$t7,4=$t8,5=$t9,6=$t10,7=$t11,8=$t12,9=$t13,10=$t14,11=$t15,12=$t16,13=$t17,14=$t18,15=$t19,16=$t20,17=$t21,18=$t22,19=$t23,20=$t24,21=$t0,22=$t1,23=$t2,24=$t3), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+		rel#457:EnumerableCalc.ENUMERABLE.[](input=RelSubset#108,expr#0..24={inputs},proj#0..24={exprs}), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+Set#9, type: RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits, INTEGER instructor_id0, INTEGER department_id0, VARCHAR(100) full_name0, VARCHAR(160) email0, DATE hired_on, INTEGER department_id1, VARCHAR(8) department_code, VARCHAR(80) department_name, VARCHAR(40) campus)
+	rel#37:RelSubset#9.NONE.[], best=null
+		rel#36:LogicalFilter.NONE.[](input=RelSubset#35,condition==($2, '2026FA')), rowcount=50.0, cumulative cost={inf}
+		rel#117:LogicalJoin.NONE.[](left=RelSubset#116,right=RelSubset#33,condition==($21, $11),joinType=inner), rowcount=50.0, cumulative cost={inf}
+		rel#118:LogicalCalc.NONE.[](input=RelSubset#35,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),proj#0..24={exprs},$condition=$t26), rowcount=50.0, cumulative cost={inf}
+		rel#182:LogicalProject.NONE.[](input=RelSubset#181,exprs=[$4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $0, $1, $2, $3]), rowcount=50.0, cumulative cost={inf}
+		rel#254:LogicalCalc.NONE.[](input=RelSubset#181,expr#0..24={inputs},0=$t4,1=$t5,2=$t6,3=$t7,4=$t8,5=$t9,6=$t10,7=$t11,8=$t12,9=$t13,10=$t14,11=$t15,12=$t16,13=$t17,14=$t18,15=$t19,16=$t20,17=$t21,18=$t22,19=$t23,20=$t24,21=$t0,22=$t1,23=$t2,24=$t3), rowcount=50.0, cumulative cost={inf}
+		rel#256:LogicalCalc.NONE.[](input=RelSubset#104,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),0=$t4,1=$t5,2=$t6,3=$t7,4=$t8,5=$t9,6=$t10,7=$t11,8=$t12,9=$t13,10=$t14,11=$t15,12=$t16,13=$t17,14=$t18,15=$t19,16=$t20,17=$t21,18=$t22,19=$t23,20=$t24,21=$t0,22=$t1,23=$t2,24=$t3,$condition=$t26), rowcount=50.0, cumulative cost={inf}
+		rel#467:LogicalCalc.NONE.[](input=RelSubset#37,expr#0..24={inputs},proj#0..24={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#204:RelSubset#9.ENUMERABLE.[], best=rel#207
+		rel#203:EnumerableHashJoin.ENUMERABLE.[](left=RelSubset#202,right=RelSubset#101,condition==($11, $21),joinType=inner), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+		rel#206:EnumerableMergeJoin.ENUMERABLE.[[11], [21]](left=RelSubset#205,right=RelSubset#111,condition==($11, $21),joinType=inner), rowcount=50.0, cumulative cost={17.0 rows, 17.0 cpu, 0.0 io}
+		rel#207:EnumerableCalc.ENUMERABLE.[](input=RelSubset#108,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),proj#0..24={exprs},$condition=$t26), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+		rel#355:EnumerableCalc.ENUMERABLE.[](input=RelSubset#293,expr#0..24={inputs},0=$t4,1=$t5,2=$t6,3=$t7,4=$t8,5=$t9,6=$t10,7=$t11,8=$t12,9=$t13,10=$t14,11=$t15,12=$t16,13=$t17,14=$t18,15=$t19,16=$t20,17=$t21,18=$t22,19=$t23,20=$t24,21=$t0,22=$t1,23=$t2,24=$t3), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#358:EnumerableCalc.ENUMERABLE.[](input=RelSubset#177,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),0=$t4,1=$t5,2=$t6,3=$t7,4=$t8,5=$t9,6=$t10,7=$t11,8=$t12,9=$t13,10=$t14,11=$t15,12=$t16,13=$t17,14=$t18,15=$t19,16=$t20,17=$t21,18=$t22,19=$t23,20=$t24,21=$t0,22=$t1,23=$t2,24=$t3,$condition=$t26), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+		rel#557:EnumerableCalc.ENUMERABLE.[](input=RelSubset#204,expr#0..24={inputs},proj#0..24={exprs}), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+	rel#223:RelSubset#9.JDBC.adbms_sim_source.[], best=null
+Set#10, type: RecordType(VARCHAR(80) department_name, VARCHAR(12) course_code)
+	rel#39:RelSubset#10.NONE.[], best=null
+		rel#38:LogicalProject.NONE.[](input=RelSubset#37,exprs=[$23, $13]), rowcount=50.0, cumulative cost={inf}
+		rel#125:LogicalProject.NONE.[](input=RelSubset#124,exprs=[$2, $1]), rowcount=50.0, cumulative cost={inf}
+		rel#126:LogicalCalc.NONE.[](input=RelSubset#37,expr#0..24={inputs},0=$t23,1=$t13), rowcount=50.0, cumulative cost={inf}
+		rel#218:LogicalCalc.NONE.[](input=RelSubset#124,expr#0..2={inputs},0=$t2,1=$t1), rowcount=50.0, cumulative cost={inf}
+		rel#220:LogicalCalc.NONE.[](input=RelSubset#35,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),0=$t23,1=$t13,$condition=$t26), rowcount=50.0, cumulative cost={inf}
+		rel#253:LogicalProject.NONE.[](input=RelSubset#181,exprs=[$2, $17]), rowcount=50.0, cumulative cost={inf}
+		rel#317:LogicalCalc.NONE.[](input=RelSubset#122,expr#0..2={inputs},expr#3='2026FA',expr#4==($t0, $t3),0=$t2,1=$t1,$condition=$t4), rowcount=50.0, cumulative cost={inf}
+		rel#319:LogicalCalc.NONE.[](input=RelSubset#104,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),0=$t2,1=$t17,$condition=$t26), rowcount=50.0, cumulative cost={inf}
+		rel#353:LogicalProject.NONE.[](input=RelSubset#352,inputs=0,exprs=[$2]), rowcount=50.0, cumulative cost={inf}
+		rel#354:LogicalCalc.NONE.[](input=RelSubset#181,expr#0..24={inputs},0=$t2,1=$t17), rowcount=50.0, cumulative cost={inf}
+		rel#484:LogicalCalc.NONE.[](input=RelSubset#352,expr#0..2={inputs},0=$t0,1=$t2), rowcount=50.0, cumulative cost={inf}
+		rel#589:LogicalCalc.NONE.[](input=RelSubset#350,expr#0..2={inputs},expr#3='2026FA',expr#4==($t1, $t3),0=$t0,1=$t2,$condition=$t4), rowcount=50.0, cumulative cost={inf}
+	rel#131:RelSubset#10.ENUMERABLE.[], best=rel#318
+		rel#219:EnumerableCalc.ENUMERABLE.[](input=RelSubset#204,expr#0..24={inputs},0=$t23,1=$t13), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#316:EnumerableCalc.ENUMERABLE.[](input=RelSubset#310,expr#0..2={inputs},0=$t2,1=$t1), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#318:EnumerableCalc.ENUMERABLE.[](input=RelSubset#108,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),0=$t23,1=$t13,$condition=$t26), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+		rel#430:EnumerableCalc.ENUMERABLE.[](input=RelSubset#301,expr#0..2={inputs},expr#3='2026FA',expr#4==($t0, $t3),0=$t2,1=$t1,$condition=$t4), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#433:EnumerableCalc.ENUMERABLE.[](input=RelSubset#177,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),0=$t2,1=$t17,$condition=$t26), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+		rel#485:EnumerableCalc.ENUMERABLE.[](input=RelSubset#293,expr#0..24={inputs},0=$t2,1=$t17), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#588:EnumerableCalc.ENUMERABLE.[](input=RelSubset#582,expr#0..2={inputs},0=$t0,1=$t2), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#657:EnumerableCalc.ENUMERABLE.[](input=RelSubset#571,expr#0..2={inputs},expr#3='2026FA',expr#4==($t1, $t3),0=$t0,1=$t2,$condition=$t4), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+	rel#133:RelSubset#10.JDBC.adbms_sim_source.[], best=null
+Set#11, type: RecordType(VARCHAR(80) department_name, VARCHAR(12) course_code, BIGINT ENROLLMENT_COUNT)
+	rel#41:RelSubset#11.NONE.[], best=null
+		rel#40:LogicalAggregate.NONE.[](input=RelSubset#39,group={0, 1},ENROLLMENT_COUNT=COUNT()), rowcount=50.0, cumulative cost={inf}
+		rel#130:LogicalProject.NONE.[](input=RelSubset#129,exprs=[$1, $0, $2]), rowcount=50.0, cumulative cost={inf}
+		rel#226:LogicalCalc.NONE.[](input=RelSubset#129,expr#0..2={inputs},0=$t1,1=$t0,2=$t2), rowcount=50.0, cumulative cost={inf}
+		rel#249:LogicalAggregate.NONE.[](input=RelSubset#181,group={2, 17},ENROLLMENT_COUNT=COUNT()), rowcount=50.0, cumulative cost={inf}
+		rel#476:LogicalCalc.NONE.[](input=RelSubset#41,expr#0..2={inputs},proj#0..2={exprs}), rowcount=50.0, cumulative cost={inf}
+		rel#483:LogicalAggregate.NONE.[](input=RelSubset#352,group={0, 2},ENROLLMENT_COUNT=COUNT()), rowcount=50.0, cumulative cost={inf}
+	rel#49:RelSubset#11.ENUMERABLE.[], best=rel#132
+		rel#50:AbstractConverter.ENUMERABLE.[](input=RelSubset#41,convention=ENUMERABLE,sort=[]), rowcount=50.0, cumulative cost={inf}
+		rel#132:EnumerableAggregate.ENUMERABLE.[](input=RelSubset#131,group={0, 1},ENROLLMENT_COUNT=COUNT()), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#228:JdbcToEnumerableConverter.ENUMERABLE.[](input=RelSubset#135), rowcount=50.0, cumulative cost={inf}
+		rel#322:EnumerableCalc.ENUMERABLE.[](input=RelSubset#222,expr#0..2={inputs},0=$t1,1=$t0,2=$t2), rowcount=50.0, cumulative cost={17.0 rows, 17.0 cpu, 0.0 io}
+		rel#341:EnumerableAggregate.ENUMERABLE.[](input=RelSubset#293,group={2, 17},ENROLLMENT_COUNT=COUNT()), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#563:EnumerableCalc.ENUMERABLE.[](input=RelSubset#49,expr#0..2={inputs},proj#0..2={exprs}), rowcount=50.0, cumulative cost={17.0 rows, 17.0 cpu, 0.0 io}
+		rel#585:EnumerableAggregate.ENUMERABLE.[](input=RelSubset#582,group={0, 2},ENROLLMENT_COUNT=COUNT()), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+	rel#135:RelSubset#11.JDBC.adbms_sim_source.[], best=null
+		rel#134:JdbcAggregate.JDBC.adbms_sim_source.[](input=RelSubset#133,group={0, 1},ENROLLMENT_COUNT=COUNT()), rowcount=50.0, cumulative cost={inf}
+		rel#343:JdbcAggregate.JDBC.adbms_sim_source.[](input=RelSubset#342,group={2, 17},ENROLLMENT_COUNT=COUNT()), rowcount=50.0, cumulative cost={inf}
+		rel#587:JdbcAggregate.JDBC.adbms_sim_source.[](input=RelSubset#586,group={0, 2},ENROLLMENT_COUNT=COUNT()), rowcount=50.0, cumulative cost={inf}
+Set#12, type: RecordType(INTEGER student_id, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER student_id0, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade)
+	rel#59:RelSubset#12.NONE.[], best=null
+		rel#57:LogicalJoin.NONE.[](left=RelSubset#24,right=RelSubset#23,condition==($0, $5),joinType=inner), rowcount=50.0, cumulative cost={inf}
+		rel#138:LogicalProject.NONE.[](input=RelSubset#26,exprs=[$5, $6, $7, $8, $9, $0, $1, $2, $3, $4]), rowcount=50.0, cumulative cost={inf}
+		rel#229:LogicalCalc.NONE.[](input=RelSubset#26,expr#0..9={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4), rowcount=50.0, cumulative cost={inf}
+		rel#324:LogicalCalc.NONE.[](input=RelSubset#59,expr#0..9={inputs},proj#0..9={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#141:RelSubset#12.ENUMERABLE.[], best=rel#140
+		rel#140:EnumerableHashJoin.ENUMERABLE.[](left=RelSubset#56,right=RelSubset#53,condition==($0, $5),joinType=inner), rowcount=50.0, cumulative cost={5.0 rows, 5.0 cpu, 0.0 io}
+		rel#142:EnumerableMergeJoin.ENUMERABLE.[[0], [5]](left=RelSubset#66,right=RelSubset#64,condition==($0, $5),joinType=inner), rowcount=50.0, cumulative cost={7.0 rows, 7.0 cpu, 0.0 io}
+		rel#323:EnumerableCalc.ENUMERABLE.[](input=RelSubset#63,expr#0..9={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4), rowcount=50.0, cumulative cost={6.0 rows, 6.0 cpu, 0.0 io}
+		rel#435:EnumerableCalc.ENUMERABLE.[](input=RelSubset#141,expr#0..9={inputs},proj#0..9={exprs}), rowcount=50.0, cumulative cost={6.0 rows, 6.0 cpu, 0.0 io}
+Set#13, type: RecordType(INTEGER course_id, INTEGER department_id, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits, INTEGER student_id, INTEGER course_id0, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city)
+	rel#74:RelSubset#13.NONE.[], best=null
+		rel#72:LogicalJoin.NONE.[](left=RelSubset#27,right=RelSubset#26,condition==($0, $7),joinType=inner), rowcount=50.0, cumulative cost={inf}
+		rel#150:LogicalProject.NONE.[](input=RelSubset#29,exprs=[$10, $11, $12, $13, $14, $15, $0, $1, $2, $3, $4, $5, $6, $7, $8, $9]), rowcount=50.0, cumulative cost={inf}
+		rel#233:LogicalCalc.NONE.[](input=RelSubset#29,expr#0..15={inputs},0=$t10,1=$t11,2=$t12,3=$t13,4=$t14,5=$t15,6=$t0,7=$t1,8=$t2,9=$t3,10=$t4,11=$t5,12=$t6,13=$t7,14=$t8,15=$t9), rowcount=50.0, cumulative cost={inf}
+		rel#327:LogicalCalc.NONE.[](input=RelSubset#74,expr#0..15={inputs},proj#0..15={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#153:RelSubset#13.ENUMERABLE.[], best=rel#152
+		rel#152:EnumerableHashJoin.ENUMERABLE.[](left=RelSubset#71,right=RelSubset#63,condition==($0, $7),joinType=inner), rowcount=50.0, cumulative cost={8.0 rows, 8.0 cpu, 0.0 io}
+		rel#154:EnumerableMergeJoin.ENUMERABLE.[[0], [7]](left=RelSubset#81,right=RelSubset#79,condition==($0, $7),joinType=inner), rowcount=50.0, cumulative cost={10.0 rows, 10.0 cpu, 0.0 io}
+		rel#326:EnumerableCalc.ENUMERABLE.[](input=RelSubset#78,expr#0..15={inputs},0=$t10,1=$t11,2=$t12,3=$t13,4=$t14,5=$t15,6=$t0,7=$t1,8=$t2,9=$t3,10=$t4,11=$t5,12=$t6,13=$t7,14=$t8,15=$t9), rowcount=50.0, cumulative cost={9.0 rows, 9.0 cpu, 0.0 io}
+		rel#439:EnumerableCalc.ENUMERABLE.[](input=RelSubset#153,expr#0..15={inputs},proj#0..15={exprs}), rowcount=50.0, cumulative cost={9.0 rows, 9.0 cpu, 0.0 io}
+Set#14, type: RecordType(INTEGER instructor_id, INTEGER department_id, VARCHAR(100) full_name, VARCHAR(160) email, DATE hired_on, INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name0, VARCHAR(160) email0, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id0, INTEGER instructor_id0, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits)
+	rel#89:RelSubset#14.NONE.[], best=null
+		rel#87:LogicalJoin.NONE.[](left=RelSubset#30,right=RelSubset#29,condition==($0, $17),joinType=inner), rowcount=50.0, cumulative cost={inf}
+		rel#162:LogicalProject.NONE.[](input=RelSubset#32,exprs=[$16, $17, $18, $19, $20, $0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15]), rowcount=50.0, cumulative cost={inf}
+		rel#237:LogicalCalc.NONE.[](input=RelSubset#32,expr#0..20={inputs},0=$t16,1=$t17,2=$t18,3=$t19,4=$t20,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,10=$t5,11=$t6,12=$t7,13=$t8,14=$t9,15=$t10,16=$t11,17=$t12,18=$t13,19=$t14,20=$t15), rowcount=50.0, cumulative cost={inf}
+		rel#330:LogicalCalc.NONE.[](input=RelSubset#89,expr#0..20={inputs},proj#0..20={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#165:RelSubset#14.ENUMERABLE.[], best=rel#164
+		rel#164:EnumerableHashJoin.ENUMERABLE.[](left=RelSubset#86,right=RelSubset#78,condition==($0, $17),joinType=inner), rowcount=50.0, cumulative cost={11.0 rows, 11.0 cpu, 0.0 io}
+		rel#166:EnumerableMergeJoin.ENUMERABLE.[[0], [17]](left=RelSubset#96,right=RelSubset#94,condition==($0, $17),joinType=inner), rowcount=50.0, cumulative cost={13.0 rows, 13.0 cpu, 0.0 io}
+		rel#329:EnumerableCalc.ENUMERABLE.[](input=RelSubset#93,expr#0..20={inputs},0=$t16,1=$t17,2=$t18,3=$t19,4=$t20,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,10=$t5,11=$t6,12=$t7,13=$t8,14=$t9,15=$t10,16=$t11,17=$t12,18=$t13,19=$t14,20=$t15), rowcount=50.0, cumulative cost={12.0 rows, 12.0 cpu, 0.0 io}
+		rel#444:EnumerableCalc.ENUMERABLE.[](input=RelSubset#165,expr#0..20={inputs},proj#0..20={exprs}), rowcount=50.0, cumulative cost={12.0 rows, 12.0 cpu, 0.0 io}
+Set#15, type: RecordType(INTEGER department_id, VARCHAR(8) department_code, VARCHAR(80) department_name, VARCHAR(40) campus, INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id0, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits, INTEGER instructor_id0, INTEGER department_id00, VARCHAR(100) full_name0, VARCHAR(160) email0, DATE hired_on)
+	rel#104:RelSubset#15.NONE.[], best=null
+		rel#102:LogicalJoin.NONE.[](left=RelSubset#33,right=RelSubset#32,condition==($0, $15),joinType=inner), rowcount=50.0, cumulative cost={inf}
+		rel#174:LogicalProject.NONE.[](input=RelSubset#35,exprs=[$21, $22, $23, $24, $0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20]), rowcount=50.0, cumulative cost={inf}
+		rel#241:LogicalCalc.NONE.[](input=RelSubset#35,expr#0..24={inputs},0=$t21,1=$t22,2=$t23,3=$t24,4=$t0,5=$t1,6=$t2,7=$t3,8=$t4,9=$t5,10=$t6,11=$t7,12=$t8,13=$t9,14=$t10,15=$t11,16=$t12,17=$t13,18=$t14,19=$t15,20=$t16,21=$t17,22=$t18,23=$t19,24=$t20), rowcount=50.0, cumulative cost={inf}
+		rel#333:LogicalCalc.NONE.[](input=RelSubset#104,expr#0..24={inputs},proj#0..24={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#177:RelSubset#15.ENUMERABLE.[], best=rel#176
+		rel#176:EnumerableHashJoin.ENUMERABLE.[](left=RelSubset#101,right=RelSubset#93,condition==($0, $15),joinType=inner), rowcount=50.0, cumulative cost={14.0 rows, 14.0 cpu, 0.0 io}
+		rel#178:EnumerableMergeJoin.ENUMERABLE.[[0], [15]](left=RelSubset#111,right=RelSubset#109,condition==($0, $15),joinType=inner), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#332:EnumerableCalc.ENUMERABLE.[](input=RelSubset#108,expr#0..24={inputs},0=$t21,1=$t22,2=$t23,3=$t24,4=$t0,5=$t1,6=$t2,7=$t3,8=$t4,9=$t5,10=$t6,11=$t7,12=$t8,13=$t9,14=$t10,15=$t11,16=$t12,17=$t13,18=$t14,19=$t15,20=$t16,21=$t17,22=$t18,23=$t19,24=$t20), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+		rel#451:EnumerableCalc.ENUMERABLE.[](input=RelSubset#177,expr#0..24={inputs},proj#0..24={exprs}), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+Set#16, type: RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits, INTEGER instructor_id0, INTEGER department_id0, VARCHAR(100) full_name0, VARCHAR(160) email0, DATE hired_on)
+	rel#116:RelSubset#16.NONE.[], best=null
+		rel#114:LogicalFilter.NONE.[](input=RelSubset#32,condition==($2, '2026FA')), rowcount=50.0, cumulative cost={inf}
+		rel#191:LogicalJoin.NONE.[](left=RelSubset#190,right=RelSubset#30,condition==($16, $12),joinType=inner), rowcount=50.0, cumulative cost={inf}
+		rel#195:LogicalProject.NONE.[](input=RelSubset#194,exprs=[$5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $0, $1, $2, $3, $4]), rowcount=50.0, cumulative cost={inf}
+		rel#196:LogicalCalc.NONE.[](input=RelSubset#32,expr#0..20={inputs},expr#21='2026FA',expr#22==($t2, $t21),proj#0..20={exprs},$condition=$t22), rowcount=50.0, cumulative cost={inf}
+		rel#285:LogicalCalc.NONE.[](input=RelSubset#194,expr#0..20={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t10,6=$t11,7=$t12,8=$t13,9=$t14,10=$t15,11=$t16,12=$t17,13=$t18,14=$t19,15=$t20,16=$t0,17=$t1,18=$t2,19=$t3,20=$t4), rowcount=50.0, cumulative cost={inf}
+		rel#287:LogicalCalc.NONE.[](input=RelSubset#89,expr#0..20={inputs},expr#21='2026FA',expr#22==($t7, $t21),0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t10,6=$t11,7=$t12,8=$t13,9=$t14,10=$t15,11=$t16,12=$t17,13=$t18,14=$t19,15=$t20,16=$t0,17=$t1,18=$t2,19=$t3,20=$t4,$condition=$t22), rowcount=50.0, cumulative cost={inf}
+		rel#397:LogicalSort.NONE.[11](input=RelSubset#202,sort0=$11,dir0=ASC), rowcount=50.0, cumulative cost={inf}
+		rel#534:LogicalCalc.NONE.[](input=RelSubset#116,expr#0..20={inputs},proj#0..20={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#202:RelSubset#16.ENUMERABLE.[], best=rel#286
+		rel#275:AbstractConverter.ENUMERABLE.[11](input=RelSubset#202,convention=ENUMERABLE,sort=[11]), rowcount=50.0, cumulative cost={13.0 rows, 13.0 cpu, 0.0 io}
+		rel#274:EnumerableHashJoin.ENUMERABLE.[](left=RelSubset#273,right=RelSubset#86,condition==($12, $16),joinType=inner), rowcount=50.0, cumulative cost={12.0 rows, 12.0 cpu, 0.0 io}
+		rel#277:EnumerableMergeJoin.ENUMERABLE.[[12], [16]](left=RelSubset#276,right=RelSubset#96,condition==($12, $16),joinType=inner), rowcount=50.0, cumulative cost={14.0 rows, 14.0 cpu, 0.0 io}
+		rel#286:EnumerableCalc.ENUMERABLE.[](input=RelSubset#93,expr#0..20={inputs},expr#21='2026FA',expr#22==($t2, $t21),proj#0..20={exprs},$condition=$t22), rowcount=50.0, cumulative cost={12.0 rows, 12.0 cpu, 0.0 io}
+		rel#402:EnumerableCalc.ENUMERABLE.[](input=RelSubset#395,expr#0..20={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t10,6=$t11,7=$t12,8=$t13,9=$t14,10=$t15,11=$t16,12=$t17,13=$t18,14=$t19,15=$t20,16=$t0,17=$t1,18=$t2,19=$t3,20=$t4), rowcount=50.0, cumulative cost={13.0 rows, 13.0 cpu, 0.0 io}
+		rel#404:EnumerableCalc.ENUMERABLE.[](input=RelSubset#165,expr#0..20={inputs},expr#21='2026FA',expr#22==($t7, $t21),0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t10,6=$t11,7=$t12,8=$t13,9=$t14,10=$t15,11=$t16,12=$t17,13=$t18,14=$t19,15=$t20,16=$t0,17=$t1,18=$t2,19=$t3,20=$t4,$condition=$t22), rowcount=50.0, cumulative cost={12.0 rows, 12.0 cpu, 0.0 io}
+		rel#529:EnumerableSort.ENUMERABLE.[11](input=RelSubset#202,sort0=$11,dir0=ASC), rowcount=50.0, cumulative cost={13.0 rows, 13.0 cpu, 0.0 io}
+		rel#622:EnumerableCalc.ENUMERABLE.[](input=RelSubset#202,expr#0..20={inputs},proj#0..20={exprs}), rowcount=50.0, cumulative cost={13.0 rows, 13.0 cpu, 0.0 io}
+	rel#205:RelSubset#16.ENUMERABLE.[11], best=rel#275
+		rel#275:AbstractConverter.ENUMERABLE.[11](input=RelSubset#202,convention=ENUMERABLE,sort=[11]), rowcount=50.0, cumulative cost={13.0 rows, 13.0 cpu, 0.0 io}
+		rel#529:EnumerableSort.ENUMERABLE.[11](input=RelSubset#202,sort0=$11,dir0=ASC), rowcount=50.0, cumulative cost={13.0 rows, 13.0 cpu, 0.0 io}
+	rel#398:RelSubset#16.NONE.[11], best=null
+		rel#397:LogicalSort.NONE.[11](input=RelSubset#202,sort0=$11,dir0=ASC), rowcount=50.0, cumulative cost={inf}
+Set#17, type: RecordType(CHAR(6) term, VARCHAR(12) course_code, VARCHAR(80) department_name)
+	rel#122:RelSubset#17.NONE.[], best=null
+		rel#119:LogicalProject.NONE.[](input=RelSubset#35,exprs=[$2, $13, $23]), rowcount=50.0, cumulative cost={inf}
+		rel#208:LogicalProject.NONE.[](input=RelSubset#104,exprs=[$6, $17, $2]), rowcount=50.0, cumulative cost={inf}
+		rel#209:LogicalCalc.NONE.[](input=RelSubset#35,expr#0..24={inputs},0=$t2,1=$t13,2=$t23), rowcount=50.0, cumulative cost={inf}
+		rel#299:LogicalCalc.NONE.[](input=RelSubset#104,expr#0..24={inputs},0=$t6,1=$t17,2=$t2), rowcount=50.0, cumulative cost={inf}
+	rel#301:RelSubset#17.ENUMERABLE.[], best=rel#300
+		rel#300:EnumerableCalc.ENUMERABLE.[](input=RelSubset#108,expr#0..24={inputs},0=$t2,1=$t13,2=$t23), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+		rel#417:EnumerableCalc.ENUMERABLE.[](input=RelSubset#177,expr#0..24={inputs},0=$t6,1=$t17,2=$t2), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+Set#18, type: RecordType(CHAR(6) term, VARCHAR(12) course_code, VARCHAR(80) department_name)
+	rel#124:RelSubset#18.NONE.[], best=null
+		rel#123:LogicalFilter.NONE.[](input=RelSubset#122,condition==($0, '2026FA')), rowcount=50.0, cumulative cost={inf}
+		rel#212:LogicalProject.NONE.[](input=RelSubset#37,exprs=[$2, $13, $23]), rowcount=50.0, cumulative cost={inf}
+		rel#213:LogicalCalc.NONE.[](input=RelSubset#122,expr#0..2={inputs},expr#3='2026FA',expr#4==($t0, $t3),proj#0..2={exprs},$condition=$t4), rowcount=50.0, cumulative cost={inf}
+		rel#298:LogicalProject.NONE.[](input=RelSubset#181,exprs=[$6, $17, $2]), rowcount=50.0, cumulative cost={inf}
+		rel#308:LogicalCalc.NONE.[](input=RelSubset#37,expr#0..24={inputs},0=$t2,1=$t13,2=$t23), rowcount=50.0, cumulative cost={inf}
+		rel#311:LogicalCalc.NONE.[](input=RelSubset#35,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),0=$t2,1=$t13,2=$t23,$condition=$t26), rowcount=50.0, cumulative cost={inf}
+		rel#415:LogicalProject.NONE.[](input=RelSubset#352,exprs=[$1, $2, $0]), rowcount=50.0, cumulative cost={inf}
+		rel#416:LogicalCalc.NONE.[](input=RelSubset#181,expr#0..24={inputs},0=$t6,1=$t17,2=$t2), rowcount=50.0, cumulative cost={inf}
+		rel#419:LogicalCalc.NONE.[](input=RelSubset#104,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),0=$t6,1=$t17,2=$t2,$condition=$t26), rowcount=50.0, cumulative cost={inf}
+		rel#543:LogicalCalc.NONE.[](input=RelSubset#352,expr#0..2={inputs},0=$t1,1=$t2,2=$t0), rowcount=50.0, cumulative cost={inf}
+		rel#625:LogicalCalc.NONE.[](input=RelSubset#350,expr#0..2={inputs},expr#3='2026FA',expr#4==($t1, $t3),0=$t1,1=$t2,2=$t0,$condition=$t4), rowcount=50.0, cumulative cost={inf}
+		rel#713:LogicalCalc.NONE.[](input=RelSubset#124,expr#0..2={inputs},proj#0..2={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#310:RelSubset#18.ENUMERABLE.[], best=rel#425
+		rel#309:EnumerableCalc.ENUMERABLE.[](input=RelSubset#301,expr#0..2={inputs},expr#3='2026FA',expr#4==($t0, $t3),proj#0..2={exprs},$condition=$t4), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#420:EnumerableCalc.ENUMERABLE.[](input=RelSubset#204,expr#0..24={inputs},0=$t2,1=$t13,2=$t23), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#425:EnumerableCalc.ENUMERABLE.[](input=RelSubset#108,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),0=$t2,1=$t13,2=$t23,$condition=$t26), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+		rel#544:EnumerableCalc.ENUMERABLE.[](input=RelSubset#293,expr#0..24={inputs},0=$t6,1=$t17,2=$t2), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#549:EnumerableCalc.ENUMERABLE.[](input=RelSubset#177,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),0=$t6,1=$t17,2=$t2,$condition=$t26), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+		rel#624:EnumerableCalc.ENUMERABLE.[](input=RelSubset#582,expr#0..2={inputs},0=$t1,1=$t2,2=$t0), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#676:EnumerableCalc.ENUMERABLE.[](input=RelSubset#571,expr#0..2={inputs},expr#3='2026FA',expr#4==($t1, $t3),0=$t1,1=$t2,2=$t0,$condition=$t4), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#722:EnumerableCalc.ENUMERABLE.[](input=RelSubset#310,expr#0..2={inputs},proj#0..2={exprs}), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+	rel#314:RelSubset#18.JDBC.adbms_sim_source.[], best=null
+Set#19, type: RecordType(VARCHAR(12) course_code, VARCHAR(80) department_name, BIGINT ENROLLMENT_COUNT)
+	rel#129:RelSubset#19.NONE.[], best=null
+		rel#127:LogicalAggregate.NONE.[](input=RelSubset#37,group={13, 23},ENROLLMENT_COUNT=COUNT()), rowcount=50.0, cumulative cost={inf}
+		rel#252:LogicalProject.NONE.[](input=RelSubset#41,exprs=[$1, $0, $2]), rowcount=50.0, cumulative cost={inf}
+		rel#214:LogicalAggregate.NONE.[](input=RelSubset#124,group={1, 2},ENROLLMENT_COUNT=COUNT()), rowcount=50.0, cumulative cost={inf}
+		rel#344:LogicalCalc.NONE.[](input=RelSubset#41,expr#0..2={inputs},0=$t1,1=$t0,2=$t2), rowcount=50.0, cumulative cost={inf}
+		rel#475:LogicalCalc.NONE.[](input=RelSubset#129,expr#0..2={inputs},proj#0..2={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#222:RelSubset#19.ENUMERABLE.[], best=rel#221
+		rel#221:EnumerableAggregate.ENUMERABLE.[](input=RelSubset#204,group={13, 23},ENROLLMENT_COUNT=COUNT()), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#313:EnumerableAggregate.ENUMERABLE.[](input=RelSubset#310,group={1, 2},ENROLLMENT_COUNT=COUNT()), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#321:JdbcToEnumerableConverter.ENUMERABLE.[](input=RelSubset#225), rowcount=50.0, cumulative cost={inf}
+		rel#474:EnumerableCalc.ENUMERABLE.[](input=RelSubset#49,expr#0..2={inputs},0=$t1,1=$t0,2=$t2), rowcount=50.0, cumulative cost={17.0 rows, 17.0 cpu, 0.0 io}
+		rel#561:EnumerableCalc.ENUMERABLE.[](input=RelSubset#222,expr#0..2={inputs},proj#0..2={exprs}), rowcount=50.0, cumulative cost={17.0 rows, 17.0 cpu, 0.0 io}
+	rel#225:RelSubset#19.JDBC.adbms_sim_source.[], best=null
+		rel#224:JdbcAggregate.JDBC.adbms_sim_source.[](input=RelSubset#223,group={13, 23},ENROLLMENT_COUNT=COUNT()), rowcount=50.0, cumulative cost={inf}
+		rel#315:JdbcAggregate.JDBC.adbms_sim_source.[](input=RelSubset#314,group={1, 2},ENROLLMENT_COUNT=COUNT()), rowcount=50.0, cumulative cost={inf}
+Set#20, type: RecordType(INTEGER department_id, VARCHAR(8) department_code, VARCHAR(80) department_name, VARCHAR(40) campus, INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id0, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits, INTEGER instructor_id0, INTEGER department_id00, VARCHAR(100) full_name0, VARCHAR(160) email0, DATE hired_on)
+	rel#181:RelSubset#20.NONE.[], best=null
+		rel#179:LogicalFilter.NONE.[](input=RelSubset#104,condition==($6, '2026FA')), rowcount=50.0, cumulative cost={inf}
+		rel#197:LogicalJoin.NONE.[](left=RelSubset#33,right=RelSubset#116,condition==($0, $15),joinType=inner), rowcount=50.0, cumulative cost={inf}
+		rel#247:LogicalProject.NONE.[](input=RelSubset#37,exprs=[$21, $22, $23, $24, $0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20]), rowcount=50.0, cumulative cost={inf}
+		rel#248:LogicalCalc.NONE.[](input=RelSubset#104,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),proj#0..24={exprs},$condition=$t26), rowcount=50.0, cumulative cost={inf}
+		rel#335:LogicalCalc.NONE.[](input=RelSubset#37,expr#0..24={inputs},0=$t21,1=$t22,2=$t23,3=$t24,4=$t0,5=$t1,6=$t2,7=$t3,8=$t4,9=$t5,10=$t6,11=$t7,12=$t8,13=$t9,14=$t10,15=$t11,16=$t12,17=$t13,18=$t14,19=$t15,20=$t16,21=$t17,22=$t18,23=$t19,24=$t20), rowcount=50.0, cumulative cost={inf}
+		rel#337:LogicalCalc.NONE.[](input=RelSubset#35,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),0=$t21,1=$t22,2=$t23,3=$t24,4=$t0,5=$t1,6=$t2,7=$t3,8=$t4,9=$t5,10=$t6,11=$t7,12=$t8,13=$t9,14=$t10,15=$t11,16=$t12,17=$t13,18=$t14,19=$t15,20=$t16,21=$t17,22=$t18,23=$t19,24=$t20,$condition=$t26), rowcount=50.0, cumulative cost={inf}
+		rel#465:LogicalCalc.NONE.[](input=RelSubset#181,expr#0..24={inputs},proj#0..24={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#293:RelSubset#20.ENUMERABLE.[], best=rel#292
+		rel#292:EnumerableHashJoin.ENUMERABLE.[](left=RelSubset#101,right=RelSubset#202,condition==($0, $15),joinType=inner), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+		rel#294:EnumerableMergeJoin.ENUMERABLE.[[0], [15]](left=RelSubset#111,right=RelSubset#205,condition==($0, $15),joinType=inner), rowcount=50.0, cumulative cost={17.0 rows, 17.0 cpu, 0.0 io}
+		rel#336:EnumerableCalc.ENUMERABLE.[](input=RelSubset#177,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),proj#0..24={exprs},$condition=$t26), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+		rel#463:EnumerableCalc.ENUMERABLE.[](input=RelSubset#204,expr#0..24={inputs},0=$t21,1=$t22,2=$t23,3=$t24,4=$t0,5=$t1,6=$t2,7=$t3,8=$t4,9=$t5,10=$t6,11=$t7,12=$t8,13=$t9,14=$t10,15=$t11,16=$t12,17=$t13,18=$t14,19=$t15,20=$t16,21=$t17,22=$t18,23=$t19,24=$t20), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#468:EnumerableCalc.ENUMERABLE.[](input=RelSubset#108,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),0=$t21,1=$t22,2=$t23,3=$t24,4=$t0,5=$t1,6=$t2,7=$t3,8=$t4,9=$t5,10=$t6,11=$t7,12=$t8,13=$t9,14=$t10,15=$t11,16=$t12,17=$t13,18=$t14,19=$t15,20=$t16,21=$t17,22=$t18,23=$t19,24=$t20,$condition=$t26), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+		rel#553:EnumerableCalc.ENUMERABLE.[](input=RelSubset#293,expr#0..24={inputs},proj#0..24={exprs}), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+	rel#342:RelSubset#20.JDBC.adbms_sim_source.[], best=null
+Set#21, type: RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits)
+	rel#190:RelSubset#21.NONE.[], best=null
+		rel#188:LogicalFilter.NONE.[](input=RelSubset#29,condition==($2, '2026FA')), rowcount=50.0, cumulative cost={inf}
+		rel#262:LogicalJoin.NONE.[](left=RelSubset#261,right=RelSubset#27,condition==($10, $1),joinType=inner), rowcount=50.0, cumulative cost={inf}
+		rel#266:LogicalProject.NONE.[](input=RelSubset#265,exprs=[$6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $0, $1, $2, $3, $4, $5]), rowcount=50.0, cumulative cost={inf}
+		rel#267:LogicalCalc.NONE.[](input=RelSubset#29,expr#0..15={inputs},expr#16='2026FA',expr#17==($t2, $t16),proj#0..15={exprs},$condition=$t17), rowcount=50.0, cumulative cost={inf}
+		rel#387:LogicalCalc.NONE.[](input=RelSubset#265,expr#0..15={inputs},0=$t6,1=$t7,2=$t8,3=$t9,4=$t10,5=$t11,6=$t12,7=$t13,8=$t14,9=$t15,10=$t0,11=$t1,12=$t2,13=$t3,14=$t4,15=$t5), rowcount=50.0, cumulative cost={inf}
+		rel#389:LogicalCalc.NONE.[](input=RelSubset#74,expr#0..15={inputs},expr#16='2026FA',expr#17==($t8, $t16),0=$t6,1=$t7,2=$t8,3=$t9,4=$t10,5=$t11,6=$t12,7=$t13,8=$t14,9=$t15,10=$t0,11=$t1,12=$t2,13=$t3,14=$t4,15=$t5,$condition=$t17), rowcount=50.0, cumulative cost={inf}
+		rel#518:LogicalSort.NONE.[12](input=RelSubset#273,sort0=$12,dir0=ASC), rowcount=50.0, cumulative cost={inf}
+		rel#615:LogicalCalc.NONE.[](input=RelSubset#190,expr#0..15={inputs},proj#0..15={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#273:RelSubset#21.ENUMERABLE.[], best=rel#388
+		rel#377:AbstractConverter.ENUMERABLE.[12](input=RelSubset#273,convention=ENUMERABLE,sort=[12]), rowcount=50.0, cumulative cost={10.0 rows, 10.0 cpu, 0.0 io}
+		rel#376:EnumerableHashJoin.ENUMERABLE.[](left=RelSubset#375,right=RelSubset#71,condition==($1, $10),joinType=inner), rowcount=50.0, cumulative cost={9.0 rows, 9.0 cpu, 0.0 io}
+		rel#379:EnumerableMergeJoin.ENUMERABLE.[[1], [10]](left=RelSubset#378,right=RelSubset#81,condition==($1, $10),joinType=inner), rowcount=50.0, cumulative cost={11.0 rows, 11.0 cpu, 0.0 io}
+		rel#388:EnumerableCalc.ENUMERABLE.[](input=RelSubset#78,expr#0..15={inputs},expr#16='2026FA',expr#17==($t2, $t16),proj#0..15={exprs},$condition=$t17), rowcount=50.0, cumulative cost={9.0 rows, 9.0 cpu, 0.0 io}
+		rel#524:EnumerableCalc.ENUMERABLE.[](input=RelSubset#516,expr#0..15={inputs},0=$t6,1=$t7,2=$t8,3=$t9,4=$t10,5=$t11,6=$t12,7=$t13,8=$t14,9=$t15,10=$t0,11=$t1,12=$t2,13=$t3,14=$t4,15=$t5), rowcount=50.0, cumulative cost={10.0 rows, 10.0 cpu, 0.0 io}
+		rel#526:EnumerableCalc.ENUMERABLE.[](input=RelSubset#153,expr#0..15={inputs},expr#16='2026FA',expr#17==($t8, $t16),0=$t6,1=$t7,2=$t8,3=$t9,4=$t10,5=$t11,6=$t12,7=$t13,8=$t14,9=$t15,10=$t0,11=$t1,12=$t2,13=$t3,14=$t4,15=$t5,$condition=$t17), rowcount=50.0, cumulative cost={9.0 rows, 9.0 cpu, 0.0 io}
+		rel#610:EnumerableSort.ENUMERABLE.[12](input=RelSubset#273,sort0=$12,dir0=ASC), rowcount=50.0, cumulative cost={10.0 rows, 10.0 cpu, 0.0 io}
+		rel#674:EnumerableCalc.ENUMERABLE.[](input=RelSubset#273,expr#0..15={inputs},proj#0..15={exprs}), rowcount=50.0, cumulative cost={10.0 rows, 10.0 cpu, 0.0 io}
+	rel#276:RelSubset#21.ENUMERABLE.[12], best=rel#377
+		rel#377:AbstractConverter.ENUMERABLE.[12](input=RelSubset#273,convention=ENUMERABLE,sort=[12]), rowcount=50.0, cumulative cost={10.0 rows, 10.0 cpu, 0.0 io}
+		rel#610:EnumerableSort.ENUMERABLE.[12](input=RelSubset#273,sort0=$12,dir0=ASC), rowcount=50.0, cumulative cost={10.0 rows, 10.0 cpu, 0.0 io}
+	rel#519:RelSubset#21.NONE.[12], best=null
+		rel#518:LogicalSort.NONE.[12](input=RelSubset#273,sort0=$12,dir0=ASC), rowcount=50.0, cumulative cost={inf}
+Set#22, type: RecordType(INTEGER instructor_id, INTEGER department_id, VARCHAR(100) full_name, VARCHAR(160) email, DATE hired_on, INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name0, VARCHAR(160) email0, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id0, INTEGER instructor_id0, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits)
+	rel#194:RelSubset#22.NONE.[], best=null
+		rel#192:LogicalFilter.NONE.[](input=RelSubset#89,condition==($7, '2026FA')), rowcount=50.0, cumulative cost={inf}
+		rel#268:LogicalJoin.NONE.[](left=RelSubset#30,right=RelSubset#190,condition==($0, $17),joinType=inner), rowcount=50.0, cumulative cost={inf}
+		rel#283:LogicalProject.NONE.[](input=RelSubset#116,exprs=[$16, $17, $18, $19, $20, $0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15]), rowcount=50.0, cumulative cost={inf}
+		rel#284:LogicalCalc.NONE.[](input=RelSubset#89,expr#0..20={inputs},expr#21='2026FA',expr#22==($t7, $t21),proj#0..20={exprs},$condition=$t22), rowcount=50.0, cumulative cost={inf}
+		rel#399:LogicalCalc.NONE.[](input=RelSubset#116,expr#0..20={inputs},0=$t16,1=$t17,2=$t18,3=$t19,4=$t20,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,10=$t5,11=$t6,12=$t7,13=$t8,14=$t9,15=$t10,16=$t11,17=$t12,18=$t13,19=$t14,20=$t15), rowcount=50.0, cumulative cost={inf}
+		rel#401:LogicalCalc.NONE.[](input=RelSubset#32,expr#0..20={inputs},expr#21='2026FA',expr#22==($t2, $t21),0=$t16,1=$t17,2=$t18,3=$t19,4=$t20,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,10=$t5,11=$t6,12=$t7,13=$t8,14=$t9,15=$t10,16=$t11,17=$t12,18=$t13,19=$t14,20=$t15,$condition=$t22), rowcount=50.0, cumulative cost={inf}
+		rel#532:LogicalCalc.NONE.[](input=RelSubset#194,expr#0..20={inputs},proj#0..20={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#395:RelSubset#22.ENUMERABLE.[], best=rel#394
+		rel#394:EnumerableHashJoin.ENUMERABLE.[](left=RelSubset#86,right=RelSubset#273,condition==($0, $17),joinType=inner), rowcount=50.0, cumulative cost={12.0 rows, 12.0 cpu, 0.0 io}
+		rel#396:EnumerableMergeJoin.ENUMERABLE.[[0], [17]](left=RelSubset#96,right=RelSubset#276,condition==($0, $17),joinType=inner), rowcount=50.0, cumulative cost={14.0 rows, 14.0 cpu, 0.0 io}
+		rel#400:EnumerableCalc.ENUMERABLE.[](input=RelSubset#165,expr#0..20={inputs},expr#21='2026FA',expr#22==($t7, $t21),proj#0..20={exprs},$condition=$t22), rowcount=50.0, cumulative cost={12.0 rows, 12.0 cpu, 0.0 io}
+		rel#530:EnumerableCalc.ENUMERABLE.[](input=RelSubset#202,expr#0..20={inputs},0=$t16,1=$t17,2=$t18,3=$t19,4=$t20,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,10=$t5,11=$t6,12=$t7,13=$t8,14=$t9,15=$t10,16=$t11,17=$t12,18=$t13,19=$t14,20=$t15), rowcount=50.0, cumulative cost={13.0 rows, 13.0 cpu, 0.0 io}
+		rel#535:EnumerableCalc.ENUMERABLE.[](input=RelSubset#93,expr#0..20={inputs},expr#21='2026FA',expr#22==($t2, $t21),0=$t16,1=$t17,2=$t18,3=$t19,4=$t20,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,10=$t5,11=$t6,12=$t7,13=$t8,14=$t9,15=$t10,16=$t11,17=$t12,18=$t13,19=$t14,20=$t15,$condition=$t22), rowcount=50.0, cumulative cost={12.0 rows, 12.0 cpu, 0.0 io}
+		rel#620:EnumerableCalc.ENUMERABLE.[](input=RelSubset#395,expr#0..20={inputs},proj#0..20={exprs}), rowcount=50.0, cumulative cost={13.0 rows, 13.0 cpu, 0.0 io}
+Set#26, type: RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city)
+	rel#261:RelSubset#26.NONE.[], best=null
+		rel#259:LogicalFilter.NONE.[](input=RelSubset#26,condition==($2, '2026FA')), rowcount=50.0, cumulative cost={inf}
+		rel#364:LogicalJoin.NONE.[](left=RelSubset#363,right=RelSubset#24,condition==($5, $0),joinType=inner), rowcount=50.0, cumulative cost={inf}
+		rel#368:LogicalProject.NONE.[](input=RelSubset#367,exprs=[$5, $6, $7, $8, $9, $0, $1, $2, $3, $4]), rowcount=50.0, cumulative cost={inf}
+		rel#369:LogicalCalc.NONE.[](input=RelSubset#26,expr#0..9={inputs},expr#10='2026FA',expr#11==($t2, $t10),proj#0..9={exprs},$condition=$t11), rowcount=50.0, cumulative cost={inf}
+		rel#507:LogicalCalc.NONE.[](input=RelSubset#367,expr#0..9={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4), rowcount=50.0, cumulative cost={inf}
+		rel#509:LogicalCalc.NONE.[](input=RelSubset#59,expr#0..9={inputs},expr#10='2026FA',expr#11==($t7, $t10),0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,$condition=$t11), rowcount=50.0, cumulative cost={inf}
+		rel#599:LogicalSort.NONE.[1](input=RelSubset#375,sort0=$1,dir0=ASC), rowcount=50.0, cumulative cost={inf}
+		rel#667:LogicalCalc.NONE.[](input=RelSubset#261,expr#0..9={inputs},proj#0..9={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#375:RelSubset#26.ENUMERABLE.[], best=rel#508
+		rel#497:AbstractConverter.ENUMERABLE.[1](input=RelSubset#375,convention=ENUMERABLE,sort=[1]), rowcount=50.0, cumulative cost={7.0 rows, 7.0 cpu, 0.0 io}
+		rel#496:EnumerableHashJoin.ENUMERABLE.[](left=RelSubset#495,right=RelSubset#56,condition==($0, $5),joinType=inner), rowcount=50.0, cumulative cost={6.0 rows, 6.0 cpu, 0.0 io}
+		rel#499:EnumerableMergeJoin.ENUMERABLE.[[0], [5]](left=RelSubset#498,right=RelSubset#66,condition==($0, $5),joinType=inner), rowcount=50.0, cumulative cost={8.0 rows, 8.0 cpu, 0.0 io}
+		rel#508:EnumerableCalc.ENUMERABLE.[](input=RelSubset#63,expr#0..9={inputs},expr#10='2026FA',expr#11==($t2, $t10),proj#0..9={exprs},$condition=$t11), rowcount=50.0, cumulative cost={6.0 rows, 6.0 cpu, 0.0 io}
+		rel#605:EnumerableCalc.ENUMERABLE.[](input=RelSubset#597,expr#0..9={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4), rowcount=50.0, cumulative cost={7.0 rows, 7.0 cpu, 0.0 io}
+		rel#607:EnumerableCalc.ENUMERABLE.[](input=RelSubset#141,expr#0..9={inputs},expr#10='2026FA',expr#11==($t7, $t10),0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,$condition=$t11), rowcount=50.0, cumulative cost={6.0 rows, 6.0 cpu, 0.0 io}
+		rel#662:EnumerableSort.ENUMERABLE.[1](input=RelSubset#375,sort0=$1,dir0=ASC), rowcount=50.0, cumulative cost={7.0 rows, 7.0 cpu, 0.0 io}
+		rel#702:EnumerableCalc.ENUMERABLE.[](input=RelSubset#375,expr#0..9={inputs},proj#0..9={exprs}), rowcount=50.0, cumulative cost={7.0 rows, 7.0 cpu, 0.0 io}
+	rel#378:RelSubset#26.ENUMERABLE.[1], best=rel#497
+		rel#497:AbstractConverter.ENUMERABLE.[1](input=RelSubset#375,convention=ENUMERABLE,sort=[1]), rowcount=50.0, cumulative cost={7.0 rows, 7.0 cpu, 0.0 io}
+		rel#662:EnumerableSort.ENUMERABLE.[1](input=RelSubset#375,sort0=$1,dir0=ASC), rowcount=50.0, cumulative cost={7.0 rows, 7.0 cpu, 0.0 io}
+	rel#600:RelSubset#26.NONE.[1], best=null
+		rel#599:LogicalSort.NONE.[1](input=RelSubset#375,sort0=$1,dir0=ASC), rowcount=50.0, cumulative cost={inf}
+Set#27, type: RecordType(INTEGER course_id, INTEGER department_id, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits, INTEGER student_id, INTEGER course_id0, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city)
+	rel#265:RelSubset#27.NONE.[], best=null
+		rel#263:LogicalFilter.NONE.[](input=RelSubset#74,condition==($8, '2026FA')), rowcount=50.0, cumulative cost={inf}
+		rel#370:LogicalJoin.NONE.[](left=RelSubset#27,right=RelSubset#261,condition==($0, $7),joinType=inner), rowcount=50.0, cumulative cost={inf}
+		rel#385:LogicalProject.NONE.[](input=RelSubset#190,exprs=[$10, $11, $12, $13, $14, $15, $0, $1, $2, $3, $4, $5, $6, $7, $8, $9]), rowcount=50.0, cumulative cost={inf}
+		rel#386:LogicalCalc.NONE.[](input=RelSubset#74,expr#0..15={inputs},expr#16='2026FA',expr#17==($t8, $t16),proj#0..15={exprs},$condition=$t17), rowcount=50.0, cumulative cost={inf}
+		rel#520:LogicalCalc.NONE.[](input=RelSubset#190,expr#0..15={inputs},0=$t10,1=$t11,2=$t12,3=$t13,4=$t14,5=$t15,6=$t0,7=$t1,8=$t2,9=$t3,10=$t4,11=$t5,12=$t6,13=$t7,14=$t8,15=$t9), rowcount=50.0, cumulative cost={inf}
+		rel#522:LogicalCalc.NONE.[](input=RelSubset#29,expr#0..15={inputs},expr#16='2026FA',expr#17==($t2, $t16),0=$t10,1=$t11,2=$t12,3=$t13,4=$t14,5=$t15,6=$t0,7=$t1,8=$t2,9=$t3,10=$t4,11=$t5,12=$t6,13=$t7,14=$t8,15=$t9,$condition=$t17), rowcount=50.0, cumulative cost={inf}
+		rel#613:LogicalCalc.NONE.[](input=RelSubset#265,expr#0..15={inputs},proj#0..15={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#516:RelSubset#27.ENUMERABLE.[], best=rel#515
+		rel#515:EnumerableHashJoin.ENUMERABLE.[](left=RelSubset#71,right=RelSubset#375,condition==($0, $7),joinType=inner), rowcount=50.0, cumulative cost={9.0 rows, 9.0 cpu, 0.0 io}
+		rel#517:EnumerableMergeJoin.ENUMERABLE.[[0], [7]](left=RelSubset#81,right=RelSubset#378,condition==($0, $7),joinType=inner), rowcount=50.0, cumulative cost={11.0 rows, 11.0 cpu, 0.0 io}
+		rel#521:EnumerableCalc.ENUMERABLE.[](input=RelSubset#153,expr#0..15={inputs},expr#16='2026FA',expr#17==($t8, $t16),proj#0..15={exprs},$condition=$t17), rowcount=50.0, cumulative cost={9.0 rows, 9.0 cpu, 0.0 io}
+		rel#611:EnumerableCalc.ENUMERABLE.[](input=RelSubset#273,expr#0..15={inputs},0=$t10,1=$t11,2=$t12,3=$t13,4=$t14,5=$t15,6=$t0,7=$t1,8=$t2,9=$t3,10=$t4,11=$t5,12=$t6,13=$t7,14=$t8,15=$t9), rowcount=50.0, cumulative cost={10.0 rows, 10.0 cpu, 0.0 io}
+		rel#616:EnumerableCalc.ENUMERABLE.[](input=RelSubset#78,expr#0..15={inputs},expr#16='2026FA',expr#17==($t2, $t16),0=$t10,1=$t11,2=$t12,3=$t13,4=$t14,5=$t15,6=$t0,7=$t1,8=$t2,9=$t3,10=$t4,11=$t5,12=$t6,13=$t7,14=$t8,15=$t9,$condition=$t17), rowcount=50.0, cumulative cost={9.0 rows, 9.0 cpu, 0.0 io}
+		rel#672:EnumerableCalc.ENUMERABLE.[](input=RelSubset#516,expr#0..15={inputs},proj#0..15={exprs}), rowcount=50.0, cumulative cost={10.0 rows, 10.0 cpu, 0.0 io}
+Set#29, type: RecordType(VARCHAR(80) department_name, CHAR(6) term, VARCHAR(12) course_code)
+	rel#350:RelSubset#29.NONE.[], best=null
+		rel#347:LogicalProject.NONE.[](input=RelSubset#104,exprs=[$2, $6, $17]), rowcount=50.0, cumulative cost={inf}
+		rel#477:LogicalProject.NONE.[](input=RelSubset#35,exprs=[$23, $2, $13]), rowcount=50.0, cumulative cost={inf}
+		rel#478:LogicalCalc.NONE.[](input=RelSubset#104,expr#0..24={inputs},0=$t2,1=$t6,2=$t17), rowcount=50.0, cumulative cost={inf}
+		rel#569:LogicalCalc.NONE.[](input=RelSubset#35,expr#0..24={inputs},0=$t23,1=$t2,2=$t13), rowcount=50.0, cumulative cost={inf}
+	rel#571:RelSubset#29.ENUMERABLE.[], best=rel#570
+		rel#570:EnumerableCalc.ENUMERABLE.[](input=RelSubset#177,expr#0..24={inputs},0=$t2,1=$t6,2=$t17), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+		rel#639:EnumerableCalc.ENUMERABLE.[](input=RelSubset#108,expr#0..24={inputs},0=$t23,1=$t2,2=$t13), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+Set#30, type: RecordType(VARCHAR(80) department_name, CHAR(6) term, VARCHAR(12) course_code)
+	rel#352:RelSubset#30.NONE.[], best=null
+		rel#351:LogicalFilter.NONE.[](input=RelSubset#350,condition==($1, '2026FA')), rowcount=50.0, cumulative cost={inf}
+		rel#481:LogicalProject.NONE.[](input=RelSubset#181,exprs=[$2, $6, $17]), rowcount=50.0, cumulative cost={inf}
+		rel#482:LogicalCalc.NONE.[](input=RelSubset#350,expr#0..2={inputs},expr#3='2026FA',expr#4==($t1, $t3),proj#0..2={exprs},$condition=$t4), rowcount=50.0, cumulative cost={inf}
+		rel#568:LogicalProject.NONE.[](input=RelSubset#37,exprs=[$23, $2, $13]), rowcount=50.0, cumulative cost={inf}
+		rel#580:LogicalCalc.NONE.[](input=RelSubset#181,expr#0..24={inputs},0=$t2,1=$t6,2=$t17), rowcount=50.0, cumulative cost={inf}
+		rel#583:LogicalCalc.NONE.[](input=RelSubset#104,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),0=$t2,1=$t6,2=$t17,$condition=$t26), rowcount=50.0, cumulative cost={inf}
+		rel#637:LogicalProject.NONE.[](input=RelSubset#124,exprs=[$2, $0, $1]), rowcount=50.0, cumulative cost={inf}
+		rel#638:LogicalCalc.NONE.[](input=RelSubset#37,expr#0..24={inputs},0=$t23,1=$t2,2=$t13), rowcount=50.0, cumulative cost={inf}
+		rel#642:LogicalCalc.NONE.[](input=RelSubset#35,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),0=$t23,1=$t2,2=$t13,$condition=$t26), rowcount=50.0, cumulative cost={inf}
+		rel#686:LogicalCalc.NONE.[](input=RelSubset#124,expr#0..2={inputs},0=$t2,1=$t0,2=$t1), rowcount=50.0, cumulative cost={inf}
+		rel#705:LogicalCalc.NONE.[](input=RelSubset#122,expr#0..2={inputs},expr#3='2026FA',expr#4==($t0, $t3),0=$t2,1=$t0,2=$t1,$condition=$t4), rowcount=50.0, cumulative cost={inf}
+		rel#710:LogicalCalc.NONE.[](input=RelSubset#352,expr#0..2={inputs},proj#0..2={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#582:RelSubset#30.ENUMERABLE.[], best=rel#650
+		rel#581:EnumerableCalc.ENUMERABLE.[](input=RelSubset#571,expr#0..2={inputs},expr#3='2026FA',expr#4==($t1, $t3),proj#0..2={exprs},$condition=$t4), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#643:EnumerableCalc.ENUMERABLE.[](input=RelSubset#293,expr#0..24={inputs},0=$t2,1=$t6,2=$t17), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#650:EnumerableCalc.ENUMERABLE.[](input=RelSubset#177,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),0=$t2,1=$t6,2=$t17,$condition=$t26), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+		rel#687:EnumerableCalc.ENUMERABLE.[](input=RelSubset#204,expr#0..24={inputs},0=$t23,1=$t2,2=$t13), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#694:EnumerableCalc.ENUMERABLE.[](input=RelSubset#108,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),0=$t23,1=$t2,2=$t13,$condition=$t26), rowcount=50.0, cumulative cost={15.0 rows, 15.0 cpu, 0.0 io}
+		rel#704:EnumerableCalc.ENUMERABLE.[](input=RelSubset#310,expr#0..2={inputs},0=$t2,1=$t0,2=$t1), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#714:EnumerableCalc.ENUMERABLE.[](input=RelSubset#301,expr#0..2={inputs},expr#3='2026FA',expr#4==($t0, $t3),0=$t2,1=$t0,2=$t1,$condition=$t4), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+		rel#719:EnumerableCalc.ENUMERABLE.[](input=RelSubset#582,expr#0..2={inputs},proj#0..2={exprs}), rowcount=50.0, cumulative cost={16.0 rows, 16.0 cpu, 0.0 io}
+	rel#586:RelSubset#30.JDBC.adbms_sim_source.[], best=null
+Set#31, type: RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade)
+	rel#363:RelSubset#31.NONE.[], best=null
+		rel#361:LogicalFilter.NONE.[](input=RelSubset#23,condition==($2, '2026FA')), rowcount=50.0, cumulative cost={inf}
+		rel#489:LogicalCalc.NONE.[](input=RelSubset#23,expr#0..4={inputs},expr#5='2026FA',expr#6==($t2, $t5),proj#0..4={exprs},$condition=$t6), rowcount=50.0, cumulative cost={inf}
+		rel#660:LogicalSort.NONE.[0](input=RelSubset#495,sort0=$0,dir0=ASC), rowcount=50.0, cumulative cost={inf}
+	rel#495:RelSubset#31.ENUMERABLE.[], best=rel#590
+		rel#591:AbstractConverter.ENUMERABLE.[0](input=RelSubset#495,convention=ENUMERABLE,sort=[0]), rowcount=50.0, cumulative cost={4.0 rows, 4.0 cpu, 0.0 io}
+		rel#590:EnumerableCalc.ENUMERABLE.[](input=RelSubset#53,expr#0..4={inputs},expr#5='2026FA',expr#6==($t2, $t5),proj#0..4={exprs},$condition=$t6), rowcount=50.0, cumulative cost={3.0 rows, 3.0 cpu, 0.0 io}
+		rel#699:EnumerableSort.ENUMERABLE.[0](input=RelSubset#495,sort0=$0,dir0=ASC), rowcount=50.0, cumulative cost={4.0 rows, 4.0 cpu, 0.0 io}
+	rel#498:RelSubset#31.ENUMERABLE.[0], best=rel#591
+		rel#591:AbstractConverter.ENUMERABLE.[0](input=RelSubset#495,convention=ENUMERABLE,sort=[0]), rowcount=50.0, cumulative cost={4.0 rows, 4.0 cpu, 0.0 io}
+		rel#699:EnumerableSort.ENUMERABLE.[0](input=RelSubset#495,sort0=$0,dir0=ASC), rowcount=50.0, cumulative cost={4.0 rows, 4.0 cpu, 0.0 io}
+	rel#661:RelSubset#31.NONE.[0], best=null
+		rel#660:LogicalSort.NONE.[0](input=RelSubset#495,sort0=$0,dir0=ASC), rowcount=50.0, cumulative cost={inf}
+Set#32, type: RecordType(INTEGER student_id, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER student_id0, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade)
+	rel#367:RelSubset#32.NONE.[], best=null
+		rel#365:LogicalFilter.NONE.[](input=RelSubset#59,condition==($7, '2026FA')), rowcount=50.0, cumulative cost={inf}
+		rel#490:LogicalJoin.NONE.[](left=RelSubset#24,right=RelSubset#363,condition==($0, $5),joinType=inner), rowcount=50.0, cumulative cost={inf}
+		rel#505:LogicalProject.NONE.[](input=RelSubset#261,exprs=[$5, $6, $7, $8, $9, $0, $1, $2, $3, $4]), rowcount=50.0, cumulative cost={inf}
+		rel#506:LogicalCalc.NONE.[](input=RelSubset#59,expr#0..9={inputs},expr#10='2026FA',expr#11==($t7, $t10),proj#0..9={exprs},$condition=$t11), rowcount=50.0, cumulative cost={inf}
+		rel#601:LogicalCalc.NONE.[](input=RelSubset#261,expr#0..9={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4), rowcount=50.0, cumulative cost={inf}
+		rel#603:LogicalCalc.NONE.[](input=RelSubset#26,expr#0..9={inputs},expr#10='2026FA',expr#11==($t2, $t10),0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,$condition=$t11), rowcount=50.0, cumulative cost={inf}
+		rel#665:LogicalCalc.NONE.[](input=RelSubset#367,expr#0..9={inputs},proj#0..9={exprs}), rowcount=50.0, cumulative cost={inf}
+	rel#597:RelSubset#32.ENUMERABLE.[], best=rel#596
+		rel#596:EnumerableHashJoin.ENUMERABLE.[](left=RelSubset#56,right=RelSubset#495,condition==($0, $5),joinType=inner), rowcount=50.0, cumulative cost={6.0 rows, 6.0 cpu, 0.0 io}
+		rel#598:EnumerableMergeJoin.ENUMERABLE.[[0], [5]](left=RelSubset#66,right=RelSubset#498,condition==($0, $5),joinType=inner), rowcount=50.0, cumulative cost={8.0 rows, 8.0 cpu, 0.0 io}
+		rel#602:EnumerableCalc.ENUMERABLE.[](input=RelSubset#141,expr#0..9={inputs},expr#10='2026FA',expr#11==($t7, $t10),proj#0..9={exprs},$condition=$t11), rowcount=50.0, cumulative cost={6.0 rows, 6.0 cpu, 0.0 io}
+		rel#663:EnumerableCalc.ENUMERABLE.[](input=RelSubset#375,expr#0..9={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4), rowcount=50.0, cumulative cost={7.0 rows, 7.0 cpu, 0.0 io}
+		rel#668:EnumerableCalc.ENUMERABLE.[](input=RelSubset#63,expr#0..9={inputs},expr#10='2026FA',expr#11==($t2, $t10),0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,$condition=$t11), rowcount=50.0, cumulative cost={6.0 rows, 6.0 cpu, 0.0 io}
+		rel#700:EnumerableCalc.ENUMERABLE.[](input=RelSubset#597,expr#0..9={inputs},proj#0..9={exprs}), rowcount=50.0, cumulative cost={7.0 rows, 7.0 cpu, 0.0 io}
+
+Graphviz:
+digraph G {
+	root [style=filled,label="Root"];
+	subgraph cluster0{
+		label="Set 0 RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade)";
+		rel1 [label="rel#1:JdbcTableScan\ntable=[adbms_sim, enrollment]\nrows=180.0, cost={tiny}",color=blue,shape=box]
+		rel52 [label="rel#52:JdbcToEnumerableConverter\ninput=RelSubset#23\nrows=180.0, cost={2.0 rows, 2.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel65 [label="rel#65:AbstractConverter\ninput=RelSubset#53,convention=ENUMERABLE,sort=[0]\nrows=180.0, cost={3.0 rows, 3.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel144 [label="rel#144:LogicalSort\ninput=RelSubset#53,sort0=$0,dir0=ASC\nrows=180.0, cost={inf}",shape=box]
+		rel231 [label="rel#231:EnumerableSort\ninput=RelSubset#53,sort0=$0,dir0=ASC\nrows=180.0, cost={3.0 rows, 3.0 cpu, 0.0 io}",shape=box]
+		subset23 [label="rel#23:RelSubset#0.JDBC.adbms_sim_source.[]"]
+		subset53 [label="rel#53:RelSubset#0.ENUMERABLE.[]"]
+		subset64 [label="rel#64:RelSubset#0.ENUMERABLE.[0]"]
+		subset145 [label="rel#145:RelSubset#0.NONE.[0]"]
+		subset53 -> subset64;	}
+	subgraph cluster1{
+		label="Set 1 RecordType(INTEGER student_id, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city)";
+		rel3 [label="rel#3:JdbcTableScan\ntable=[adbms_sim, student]\nrows=150.0, cost={tiny}",color=blue,shape=box]
+		rel55 [label="rel#55:JdbcToEnumerableConverter\ninput=RelSubset#24\nrows=150.0, cost={2.0 rows, 2.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel67 [label="rel#67:AbstractConverter\ninput=RelSubset#56,convention=ENUMERABLE,sort=[0]\nrows=150.0, cost={3.0 rows, 3.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel146 [label="rel#146:LogicalSort\ninput=RelSubset#56,sort0=$0,dir0=ASC\nrows=150.0, cost={inf}",shape=box]
+		rel232 [label="rel#232:EnumerableSort\ninput=RelSubset#56,sort0=$0,dir0=ASC\nrows=150.0, cost={3.0 rows, 3.0 cpu, 0.0 io}",shape=box]
+		subset24 [label="rel#24:RelSubset#1.JDBC.adbms_sim_source.[]"]
+		subset56 [label="rel#56:RelSubset#1.ENUMERABLE.[]"]
+		subset66 [label="rel#66:RelSubset#1.ENUMERABLE.[0]"]
+		subset147 [label="rel#147:RelSubset#1.NONE.[0]"]
+		subset56 -> subset66;	}
+	subgraph cluster2{
+		label="Set 2 RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city)";
+		rel25 [label="rel#25:LogicalJoin\nleft=RelSubset#23,right=RelSubset#24,condition==($5, $0),joinType=inner\nrows=50.0, cost={inf}",shape=box]
+		rel60 [label="rel#60:LogicalProject\ninput=RelSubset#59,exprs=[$5, $6, $7, $8, $9, $0, $1, $2, $3, $4]\nrows=50.0, cost={inf}",shape=box]
+		rel62 [label="rel#62:EnumerableHashJoin\nleft=RelSubset#53,right=RelSubset#56,condition==($0, $5),joinType=inner\nrows=50.0, cost={5.0 rows, 5.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel68 [label="rel#68:EnumerableMergeJoin.ENUMERABLE.[[0], [5]]\nleft=RelSubset#64,right=RelSubset#66,condition==($0, $5),joinType=inner\nrows=50.0, cost={7.0 rows, 7.0 cpu, 0.0 io}",shape=box]
+		rel80 [label="rel#80:AbstractConverter\ninput=RelSubset#63,convention=ENUMERABLE,sort=[1]\nrows=50.0, cost={6.0 rows, 6.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel143 [label="rel#143:LogicalCalc\ninput=RelSubset#59,expr#0..9={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4\nrows=50.0, cost={inf}",shape=box]
+		rel156 [label="rel#156:LogicalSort\ninput=RelSubset#63,sort0=$1,dir0=ASC\nrows=50.0, cost={inf}",shape=box]
+		rel230 [label="rel#230:EnumerableCalc\ninput=RelSubset#141,expr#0..9={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4\nrows=50.0, cost={6.0 rows, 6.0 cpu, 0.0 io}",shape=box]
+		rel235 [label="rel#235:EnumerableSort\ninput=RelSubset#63,sort0=$1,dir0=ASC\nrows=50.0, cost={6.0 rows, 6.0 cpu, 0.0 io}",shape=box]
+		rel325 [label="rel#325:LogicalCalc\ninput=RelSubset#26,expr#0..9={inputs},proj#0..9={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel437 [label="rel#437:EnumerableCalc\ninput=RelSubset#63,expr#0..9={inputs},proj#0..9={exprs}\nrows=50.0, cost={6.0 rows, 6.0 cpu, 0.0 io}",shape=box]
+		subset26 [label="rel#26:RelSubset#2.NONE.[]"]
+		subset63 [label="rel#63:RelSubset#2.ENUMERABLE.[]"]
+		subset79 [label="rel#79:RelSubset#2.ENUMERABLE.[1]"]
+		subset157 [label="rel#157:RelSubset#2.NONE.[1]"]
+		subset26 -> subset157;		subset63 -> subset79;	}
+	subgraph cluster3{
+		label="Set 3 RecordType(INTEGER course_id, INTEGER department_id, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits)";
+		rel7 [label="rel#7:JdbcTableScan\ntable=[adbms_sim, course]\nrows=140.0, cost={tiny}",color=blue,shape=box]
+		rel70 [label="rel#70:JdbcToEnumerableConverter\ninput=RelSubset#27\nrows=140.0, cost={2.0 rows, 2.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel82 [label="rel#82:AbstractConverter\ninput=RelSubset#71,convention=ENUMERABLE,sort=[0]\nrows=140.0, cost={3.0 rows, 3.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel158 [label="rel#158:LogicalSort\ninput=RelSubset#71,sort0=$0,dir0=ASC\nrows=140.0, cost={inf}",shape=box]
+		rel236 [label="rel#236:EnumerableSort\ninput=RelSubset#71,sort0=$0,dir0=ASC\nrows=140.0, cost={3.0 rows, 3.0 cpu, 0.0 io}",shape=box]
+		subset27 [label="rel#27:RelSubset#3.JDBC.adbms_sim_source.[]"]
+		subset71 [label="rel#71:RelSubset#3.ENUMERABLE.[]"]
+		subset81 [label="rel#81:RelSubset#3.ENUMERABLE.[0]"]
+		subset159 [label="rel#159:RelSubset#3.NONE.[0]"]
+		subset71 -> subset81;	}
+	subgraph cluster4{
+		label="Set 4 RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits)";
+		rel28 [label="rel#28:LogicalJoin\nleft=RelSubset#26,right=RelSubset#27,condition==($10, $1),joinType=inner\nrows=50.0, cost={inf}",shape=box]
+		rel75 [label="rel#75:LogicalProject\ninput=RelSubset#74,exprs=[$6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $0, $1, $2, $3, $4, $5]\nrows=50.0, cost={inf}",shape=box]
+		rel77 [label="rel#77:EnumerableHashJoin\nleft=RelSubset#63,right=RelSubset#71,condition==($1, $10),joinType=inner\nrows=50.0, cost={8.0 rows, 8.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel83 [label="rel#83:EnumerableMergeJoin.ENUMERABLE.[[1], [10]]\nleft=RelSubset#79,right=RelSubset#81,condition==($1, $10),joinType=inner\nrows=50.0, cost={10.0 rows, 10.0 cpu, 0.0 io}",shape=box]
+		rel95 [label="rel#95:AbstractConverter\ninput=RelSubset#78,convention=ENUMERABLE,sort=[12]\nrows=50.0, cost={9.0 rows, 9.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel155 [label="rel#155:LogicalCalc\ninput=RelSubset#74,expr#0..15={inputs},0=$t6,1=$t7,2=$t8,3=$t9,4=$t10,5=$t11,6=$t12,7=$t13,8=$t14,9=$t15,10=$t0,11=$t1,12=$t2,13=$t3,14=$t4,15=$t5\nrows=50.0, cost={inf}",shape=box]
+		rel168 [label="rel#168:LogicalSort\ninput=RelSubset#78,sort0=$12,dir0=ASC\nrows=50.0, cost={inf}",shape=box]
+		rel234 [label="rel#234:EnumerableCalc\ninput=RelSubset#153,expr#0..15={inputs},0=$t6,1=$t7,2=$t8,3=$t9,4=$t10,5=$t11,6=$t12,7=$t13,8=$t14,9=$t15,10=$t0,11=$t1,12=$t2,13=$t3,14=$t4,15=$t5\nrows=50.0, cost={9.0 rows, 9.0 cpu, 0.0 io}",shape=box]
+		rel239 [label="rel#239:EnumerableSort\ninput=RelSubset#78,sort0=$12,dir0=ASC\nrows=50.0, cost={9.0 rows, 9.0 cpu, 0.0 io}",shape=box]
+		rel328 [label="rel#328:LogicalCalc\ninput=RelSubset#29,expr#0..15={inputs},proj#0..15={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel441 [label="rel#441:EnumerableCalc\ninput=RelSubset#78,expr#0..15={inputs},proj#0..15={exprs}\nrows=50.0, cost={9.0 rows, 9.0 cpu, 0.0 io}",shape=box]
+		subset29 [label="rel#29:RelSubset#4.NONE.[]"]
+		subset78 [label="rel#78:RelSubset#4.ENUMERABLE.[]"]
+		subset94 [label="rel#94:RelSubset#4.ENUMERABLE.[12]"]
+		subset169 [label="rel#169:RelSubset#4.NONE.[12]"]
+		subset29 -> subset169;		subset78 -> subset94;	}
+	subgraph cluster5{
+		label="Set 5 RecordType(INTEGER instructor_id, INTEGER department_id, VARCHAR(100) full_name, VARCHAR(160) email, DATE hired_on)";
+		rel11 [label="rel#11:JdbcTableScan\ntable=[adbms_sim, instructor]\nrows=120.0, cost={tiny}",color=blue,shape=box]
+		rel85 [label="rel#85:JdbcToEnumerableConverter\ninput=RelSubset#30\nrows=120.0, cost={2.0 rows, 2.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel97 [label="rel#97:AbstractConverter\ninput=RelSubset#86,convention=ENUMERABLE,sort=[0]\nrows=120.0, cost={3.0 rows, 3.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel170 [label="rel#170:LogicalSort\ninput=RelSubset#86,sort0=$0,dir0=ASC\nrows=120.0, cost={inf}",shape=box]
+		rel240 [label="rel#240:EnumerableSort\ninput=RelSubset#86,sort0=$0,dir0=ASC\nrows=120.0, cost={3.0 rows, 3.0 cpu, 0.0 io}",shape=box]
+		subset30 [label="rel#30:RelSubset#5.JDBC.adbms_sim_source.[]"]
+		subset86 [label="rel#86:RelSubset#5.ENUMERABLE.[]"]
+		subset96 [label="rel#96:RelSubset#5.ENUMERABLE.[0]"]
+		subset171 [label="rel#171:RelSubset#5.NONE.[0]"]
+		subset86 -> subset96;	}
+	subgraph cluster6{
+		label="Set 6 RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits, INTEGER instructor_id0, INTEGER department_id0, VARCHAR(100) full_name0, VARCHAR(160) email0, DATE hired_on)";
+		rel31 [label="rel#31:LogicalJoin\nleft=RelSubset#29,right=RelSubset#30,condition==($16, $12),joinType=inner\nrows=50.0, cost={inf}",shape=box]
+		rel90 [label="rel#90:LogicalProject\ninput=RelSubset#89,exprs=[$5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $0, $1, $2, $3, $4]\nrows=50.0, cost={inf}",shape=box]
+		rel92 [label="rel#92:EnumerableHashJoin\nleft=RelSubset#78,right=RelSubset#86,condition==($12, $16),joinType=inner\nrows=50.0, cost={11.0 rows, 11.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel98 [label="rel#98:EnumerableMergeJoin.ENUMERABLE.[[12], [16]]\nleft=RelSubset#94,right=RelSubset#96,condition==($12, $16),joinType=inner\nrows=50.0, cost={13.0 rows, 13.0 cpu, 0.0 io}",shape=box]
+		rel110 [label="rel#110:AbstractConverter\ninput=RelSubset#93,convention=ENUMERABLE,sort=[11]\nrows=50.0, cost={12.0 rows, 12.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel167 [label="rel#167:LogicalCalc\ninput=RelSubset#89,expr#0..20={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t10,6=$t11,7=$t12,8=$t13,9=$t14,10=$t15,11=$t16,12=$t17,13=$t18,14=$t19,15=$t20,16=$t0,17=$t1,18=$t2,19=$t3,20=$t4\nrows=50.0, cost={inf}",shape=box]
+		rel184 [label="rel#184:LogicalSort\ninput=RelSubset#93,sort0=$11,dir0=ASC\nrows=50.0, cost={inf}",shape=box]
+		rel238 [label="rel#238:EnumerableCalc\ninput=RelSubset#165,expr#0..20={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t10,6=$t11,7=$t12,8=$t13,9=$t14,10=$t15,11=$t16,12=$t17,13=$t18,14=$t19,15=$t20,16=$t0,17=$t1,18=$t2,19=$t3,20=$t4\nrows=50.0, cost={12.0 rows, 12.0 cpu, 0.0 io}",shape=box]
+		rel257 [label="rel#257:EnumerableSort\ninput=RelSubset#93,sort0=$11,dir0=ASC\nrows=50.0, cost={12.0 rows, 12.0 cpu, 0.0 io}",shape=box]
+		rel331 [label="rel#331:LogicalCalc\ninput=RelSubset#32,expr#0..20={inputs},proj#0..20={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel448 [label="rel#448:EnumerableCalc\ninput=RelSubset#93,expr#0..20={inputs},proj#0..20={exprs}\nrows=50.0, cost={12.0 rows, 12.0 cpu, 0.0 io}",shape=box]
+		subset32 [label="rel#32:RelSubset#6.NONE.[]"]
+		subset93 [label="rel#93:RelSubset#6.ENUMERABLE.[]"]
+		subset109 [label="rel#109:RelSubset#6.ENUMERABLE.[11]"]
+		subset185 [label="rel#185:RelSubset#6.NONE.[11]"]
+		subset93 -> subset109;		subset32 -> subset185;	}
+	subgraph cluster7{
+		label="Set 7 RecordType(INTEGER department_id, VARCHAR(8) department_code, VARCHAR(80) department_name, VARCHAR(40) campus)";
+		rel15 [label="rel#15:JdbcTableScan\ntable=[adbms_sim, department]\nrows=120.0, cost={tiny}",color=blue,shape=box]
+		rel100 [label="rel#100:JdbcToEnumerableConverter\ninput=RelSubset#33\nrows=120.0, cost={2.0 rows, 2.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel112 [label="rel#112:AbstractConverter\ninput=RelSubset#101,convention=ENUMERABLE,sort=[0]\nrows=120.0, cost={3.0 rows, 3.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel186 [label="rel#186:LogicalSort\ninput=RelSubset#101,sort0=$0,dir0=ASC\nrows=120.0, cost={inf}",shape=box]
+		rel258 [label="rel#258:EnumerableSort\ninput=RelSubset#101,sort0=$0,dir0=ASC\nrows=120.0, cost={3.0 rows, 3.0 cpu, 0.0 io}",shape=box]
+		subset33 [label="rel#33:RelSubset#7.JDBC.adbms_sim_source.[]"]
+		subset101 [label="rel#101:RelSubset#7.ENUMERABLE.[]"]
+		subset111 [label="rel#111:RelSubset#7.ENUMERABLE.[0]"]
+		subset187 [label="rel#187:RelSubset#7.NONE.[0]"]
+		subset101 -> subset111;	}
+	subgraph cluster8{
+		label="Set 8 RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits, INTEGER instructor_id0, INTEGER department_id0, VARCHAR(100) full_name0, VARCHAR(160) email0, DATE hired_on, INTEGER department_id1, VARCHAR(8) department_code, VARCHAR(80) department_name, VARCHAR(40) campus)";
+		rel34 [label="rel#34:LogicalJoin\nleft=RelSubset#32,right=RelSubset#33,condition==($21, $11),joinType=inner\nrows=50.0, cost={inf}",shape=box]
+		rel105 [label="rel#105:LogicalProject\ninput=RelSubset#104,exprs=[$4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $0, $1, $2, $3]\nrows=50.0, cost={inf}",shape=box]
+		rel107 [label="rel#107:EnumerableHashJoin\nleft=RelSubset#93,right=RelSubset#101,condition==($11, $21),joinType=inner\nrows=50.0, cost={14.0 rows, 14.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel113 [label="rel#113:EnumerableMergeJoin.ENUMERABLE.[[11], [21]]\nleft=RelSubset#109,right=RelSubset#111,condition==($11, $21),joinType=inner\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel183 [label="rel#183:LogicalCalc\ninput=RelSubset#104,expr#0..24={inputs},0=$t4,1=$t5,2=$t6,3=$t7,4=$t8,5=$t9,6=$t10,7=$t11,8=$t12,9=$t13,10=$t14,11=$t15,12=$t16,13=$t17,14=$t18,15=$t19,16=$t20,17=$t21,18=$t22,19=$t23,20=$t24,21=$t0,22=$t1,23=$t2,24=$t3\nrows=50.0, cost={inf}",shape=box]
+		rel255 [label="rel#255:EnumerableCalc\ninput=RelSubset#177,expr#0..24={inputs},0=$t4,1=$t5,2=$t6,3=$t7,4=$t8,5=$t9,6=$t10,7=$t11,8=$t12,9=$t13,10=$t14,11=$t15,12=$t16,13=$t17,14=$t18,15=$t19,16=$t20,17=$t21,18=$t22,19=$t23,20=$t24,21=$t0,22=$t1,23=$t2,24=$t3\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",shape=box]
+		rel334 [label="rel#334:LogicalCalc\ninput=RelSubset#35,expr#0..24={inputs},proj#0..24={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel457 [label="rel#457:EnumerableCalc\ninput=RelSubset#108,expr#0..24={inputs},proj#0..24={exprs}\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",shape=box]
+		subset35 [label="rel#35:RelSubset#8.NONE.[]"]
+		subset108 [label="rel#108:RelSubset#8.ENUMERABLE.[]"]
+	}
+	subgraph cluster9{
+		label="Set 9 RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits, INTEGER instructor_id0, INTEGER department_id0, VARCHAR(100) full_name0, VARCHAR(160) email0, DATE hired_on, INTEGER department_id1, VARCHAR(8) department_code, VARCHAR(80) department_name, VARCHAR(40) campus)";
+		rel36 [label="rel#36:LogicalFilter\ninput=RelSubset#35,condition==($2, '2026FA')\nrows=50.0, cost={inf}",shape=box]
+		rel117 [label="rel#117:LogicalJoin\nleft=RelSubset#116,right=RelSubset#33,condition==($21, $11),joinType=inner\nrows=50.0, cost={inf}",shape=box]
+		rel118 [label="rel#118:LogicalCalc\ninput=RelSubset#35,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),proj#0..24={exprs},$condition=$t26\nrows=50.0, cost={inf}",shape=box]
+		rel182 [label="rel#182:LogicalProject\ninput=RelSubset#181,exprs=[$4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $0, $1, $2, $3]\nrows=50.0, cost={inf}",shape=box]
+		rel203 [label="rel#203:EnumerableHashJoin\nleft=RelSubset#202,right=RelSubset#101,condition==($11, $21),joinType=inner\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",shape=box]
+		rel206 [label="rel#206:EnumerableMergeJoin.ENUMERABLE.[[11], [21]]\nleft=RelSubset#205,right=RelSubset#111,condition==($11, $21),joinType=inner\nrows=50.0, cost={17.0 rows, 17.0 cpu, 0.0 io}",shape=box]
+		rel207 [label="rel#207:EnumerableCalc\ninput=RelSubset#108,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),proj#0..24={exprs},$condition=$t26\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel254 [label="rel#254:LogicalCalc\ninput=RelSubset#181,expr#0..24={inputs},0=$t4,1=$t5,2=$t6,3=$t7,4=$t8,5=$t9,6=$t10,7=$t11,8=$t12,9=$t13,10=$t14,11=$t15,12=$t16,13=$t17,14=$t18,15=$t19,16=$t20,17=$t21,18=$t22,19=$t23,20=$t24,21=$t0,22=$t1,23=$t2,24=$t3\nrows=50.0, cost={inf}",shape=box]
+		rel256 [label="rel#256:LogicalCalc\ninput=RelSubset#104,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),0=$t4,1=$t5,2=$t6,3=$t7,4=$t8,5=$t9,6=$t10,7=$t11,8=$t12,9=$t13,10=$t14,11=$t15,12=$t16,13=$t17,14=$t18,15=$t19,16=$t20,17=$t21,18=$t22,19=$t23,20=$t24,21=$t0,22=$t1,23=$t2,24=$t3,$condition=$t26\nrows=50.0, cost={inf}",shape=box]
+		rel355 [label="rel#355:EnumerableCalc\ninput=RelSubset#293,expr#0..24={inputs},0=$t4,1=$t5,2=$t6,3=$t7,4=$t8,5=$t9,6=$t10,7=$t11,8=$t12,9=$t13,10=$t14,11=$t15,12=$t16,13=$t17,14=$t18,15=$t19,16=$t20,17=$t21,18=$t22,19=$t23,20=$t24,21=$t0,22=$t1,23=$t2,24=$t3\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel358 [label="rel#358:EnumerableCalc\ninput=RelSubset#177,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),0=$t4,1=$t5,2=$t6,3=$t7,4=$t8,5=$t9,6=$t10,7=$t11,8=$t12,9=$t13,10=$t14,11=$t15,12=$t16,13=$t17,14=$t18,15=$t19,16=$t20,17=$t21,18=$t22,19=$t23,20=$t24,21=$t0,22=$t1,23=$t2,24=$t3,$condition=$t26\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",shape=box]
+		rel467 [label="rel#467:LogicalCalc\ninput=RelSubset#37,expr#0..24={inputs},proj#0..24={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel557 [label="rel#557:EnumerableCalc\ninput=RelSubset#204,expr#0..24={inputs},proj#0..24={exprs}\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		subset37 [label="rel#37:RelSubset#9.NONE.[]"]
+		subset204 [label="rel#204:RelSubset#9.ENUMERABLE.[]"]
+		subset223 [label="rel#223:RelSubset#9.JDBC.adbms_sim_source.[]",color=red]
+	}
+	subgraph cluster10{
+		label="Set 10 RecordType(VARCHAR(80) department_name, VARCHAR(12) course_code)";
+		rel38 [label="rel#38:LogicalProject\ninput=RelSubset#37,exprs=[$23, $13]\nrows=50.0, cost={inf}",shape=box]
+		rel125 [label="rel#125:LogicalProject\ninput=RelSubset#124,exprs=[$2, $1]\nrows=50.0, cost={inf}",shape=box]
+		rel126 [label="rel#126:LogicalCalc\ninput=RelSubset#37,expr#0..24={inputs},0=$t23,1=$t13\nrows=50.0, cost={inf}",shape=box]
+		rel218 [label="rel#218:LogicalCalc\ninput=RelSubset#124,expr#0..2={inputs},0=$t2,1=$t1\nrows=50.0, cost={inf}",shape=box]
+		rel219 [label="rel#219:EnumerableCalc\ninput=RelSubset#204,expr#0..24={inputs},0=$t23,1=$t13\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel220 [label="rel#220:LogicalCalc\ninput=RelSubset#35,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),0=$t23,1=$t13,$condition=$t26\nrows=50.0, cost={inf}",shape=box]
+		rel253 [label="rel#253:LogicalProject\ninput=RelSubset#181,exprs=[$2, $17]\nrows=50.0, cost={inf}",shape=box]
+		rel316 [label="rel#316:EnumerableCalc\ninput=RelSubset#310,expr#0..2={inputs},0=$t2,1=$t1\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel317 [label="rel#317:LogicalCalc\ninput=RelSubset#122,expr#0..2={inputs},expr#3='2026FA',expr#4==($t0, $t3),0=$t2,1=$t1,$condition=$t4\nrows=50.0, cost={inf}",shape=box]
+		rel318 [label="rel#318:EnumerableCalc\ninput=RelSubset#108,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),0=$t23,1=$t13,$condition=$t26\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel319 [label="rel#319:LogicalCalc\ninput=RelSubset#104,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),0=$t2,1=$t17,$condition=$t26\nrows=50.0, cost={inf}",shape=box]
+		rel353 [label="rel#353:LogicalProject\ninput=RelSubset#352,inputs=0,exprs=[$2]\nrows=50.0, cost={inf}",shape=box]
+		rel354 [label="rel#354:LogicalCalc\ninput=RelSubset#181,expr#0..24={inputs},0=$t2,1=$t17\nrows=50.0, cost={inf}",shape=box]
+		rel430 [label="rel#430:EnumerableCalc\ninput=RelSubset#301,expr#0..2={inputs},expr#3='2026FA',expr#4==($t0, $t3),0=$t2,1=$t1,$condition=$t4\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel433 [label="rel#433:EnumerableCalc\ninput=RelSubset#177,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),0=$t2,1=$t17,$condition=$t26\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",shape=box]
+		rel484 [label="rel#484:LogicalCalc\ninput=RelSubset#352,expr#0..2={inputs},0=$t0,1=$t2\nrows=50.0, cost={inf}",shape=box]
+		rel485 [label="rel#485:EnumerableCalc\ninput=RelSubset#293,expr#0..24={inputs},0=$t2,1=$t17\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel588 [label="rel#588:EnumerableCalc\ninput=RelSubset#582,expr#0..2={inputs},0=$t0,1=$t2\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel589 [label="rel#589:LogicalCalc\ninput=RelSubset#350,expr#0..2={inputs},expr#3='2026FA',expr#4==($t1, $t3),0=$t0,1=$t2,$condition=$t4\nrows=50.0, cost={inf}",shape=box]
+		rel657 [label="rel#657:EnumerableCalc\ninput=RelSubset#571,expr#0..2={inputs},expr#3='2026FA',expr#4==($t1, $t3),0=$t0,1=$t2,$condition=$t4\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		subset39 [label="rel#39:RelSubset#10.NONE.[]"]
+		subset131 [label="rel#131:RelSubset#10.ENUMERABLE.[]"]
+		subset133 [label="rel#133:RelSubset#10.JDBC.adbms_sim_source.[]",color=red]
+	}
+	subgraph cluster11{
+		label="Set 11 RecordType(VARCHAR(80) department_name, VARCHAR(12) course_code, BIGINT ENROLLMENT_COUNT)";
+		rel40 [label="rel#40:LogicalAggregate\ninput=RelSubset#39,group={0, 1},ENROLLMENT_COUNT=COUNT()\nrows=50.0, cost={inf}",shape=box]
+		rel50 [label="rel#50:AbstractConverter\ninput=RelSubset#41,convention=ENUMERABLE,sort=[]\nrows=50.0, cost={inf}",shape=box]
+		rel130 [label="rel#130:LogicalProject\ninput=RelSubset#129,exprs=[$1, $0, $2]\nrows=50.0, cost={inf}",shape=box]
+		rel132 [label="rel#132:EnumerableAggregate\ninput=RelSubset#131,group={0, 1},ENROLLMENT_COUNT=COUNT()\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel134 [label="rel#134:JdbcAggregate\ninput=RelSubset#133,group={0, 1},ENROLLMENT_COUNT=COUNT()\nrows=50.0, cost={inf}",shape=box]
+		rel226 [label="rel#226:LogicalCalc\ninput=RelSubset#129,expr#0..2={inputs},0=$t1,1=$t0,2=$t2\nrows=50.0, cost={inf}",shape=box]
+		rel228 [label="rel#228:JdbcToEnumerableConverter\ninput=RelSubset#135\nrows=50.0, cost={inf}",shape=box]
+		rel322 [label="rel#322:EnumerableCalc\ninput=RelSubset#222,expr#0..2={inputs},0=$t1,1=$t0,2=$t2\nrows=50.0, cost={17.0 rows, 17.0 cpu, 0.0 io}",shape=box]
+		rel249 [label="rel#249:LogicalAggregate\ninput=RelSubset#181,group={2, 17},ENROLLMENT_COUNT=COUNT()\nrows=50.0, cost={inf}",shape=box]
+		rel341 [label="rel#341:EnumerableAggregate\ninput=RelSubset#293,group={2, 17},ENROLLMENT_COUNT=COUNT()\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel343 [label="rel#343:JdbcAggregate\ninput=RelSubset#342,group={2, 17},ENROLLMENT_COUNT=COUNT()\nrows=50.0, cost={inf}",shape=box]
+		rel476 [label="rel#476:LogicalCalc\ninput=RelSubset#41,expr#0..2={inputs},proj#0..2={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel483 [label="rel#483:LogicalAggregate\ninput=RelSubset#352,group={0, 2},ENROLLMENT_COUNT=COUNT()\nrows=50.0, cost={inf}",shape=box]
+		rel563 [label="rel#563:EnumerableCalc\ninput=RelSubset#49,expr#0..2={inputs},proj#0..2={exprs}\nrows=50.0, cost={17.0 rows, 17.0 cpu, 0.0 io}",shape=box]
+		rel585 [label="rel#585:EnumerableAggregate\ninput=RelSubset#582,group={0, 2},ENROLLMENT_COUNT=COUNT()\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel587 [label="rel#587:JdbcAggregate\ninput=RelSubset#586,group={0, 2},ENROLLMENT_COUNT=COUNT()\nrows=50.0, cost={inf}",shape=box]
+		subset41 [label="rel#41:RelSubset#11.NONE.[]"]
+		subset49 [label="rel#49:RelSubset#11.ENUMERABLE.[]"]
+		subset135 [label="rel#135:RelSubset#11.JDBC.adbms_sim_source.[]"]
+	}
+	subgraph cluster12{
+		label="Set 12 RecordType(INTEGER student_id, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER student_id0, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade)";
+		rel57 [label="rel#57:LogicalJoin\nleft=RelSubset#24,right=RelSubset#23,condition==($0, $5),joinType=inner\nrows=50.0, cost={inf}",shape=box]
+		rel138 [label="rel#138:LogicalProject\ninput=RelSubset#26,exprs=[$5, $6, $7, $8, $9, $0, $1, $2, $3, $4]\nrows=50.0, cost={inf}",shape=box]
+		rel140 [label="rel#140:EnumerableHashJoin\nleft=RelSubset#56,right=RelSubset#53,condition==($0, $5),joinType=inner\nrows=50.0, cost={5.0 rows, 5.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel142 [label="rel#142:EnumerableMergeJoin.ENUMERABLE.[[0], [5]]\nleft=RelSubset#66,right=RelSubset#64,condition==($0, $5),joinType=inner\nrows=50.0, cost={7.0 rows, 7.0 cpu, 0.0 io}",shape=box]
+		rel229 [label="rel#229:LogicalCalc\ninput=RelSubset#26,expr#0..9={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4\nrows=50.0, cost={inf}",shape=box]
+		rel323 [label="rel#323:EnumerableCalc\ninput=RelSubset#63,expr#0..9={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4\nrows=50.0, cost={6.0 rows, 6.0 cpu, 0.0 io}",shape=box]
+		rel324 [label="rel#324:LogicalCalc\ninput=RelSubset#59,expr#0..9={inputs},proj#0..9={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel435 [label="rel#435:EnumerableCalc\ninput=RelSubset#141,expr#0..9={inputs},proj#0..9={exprs}\nrows=50.0, cost={6.0 rows, 6.0 cpu, 0.0 io}",shape=box]
+		subset59 [label="rel#59:RelSubset#12.NONE.[]"]
+		subset141 [label="rel#141:RelSubset#12.ENUMERABLE.[]"]
+	}
+	subgraph cluster13{
+		label="Set 13 RecordType(INTEGER course_id, INTEGER department_id, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits, INTEGER student_id, INTEGER course_id0, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city)";
+		rel72 [label="rel#72:LogicalJoin\nleft=RelSubset#27,right=RelSubset#26,condition==($0, $7),joinType=inner\nrows=50.0, cost={inf}",shape=box]
+		rel150 [label="rel#150:LogicalProject\ninput=RelSubset#29,exprs=[$10, $11, $12, $13, $14, $15, $0, $1, $2, $3, $4, $5, $6, $7, $8, $9]\nrows=50.0, cost={inf}",shape=box]
+		rel152 [label="rel#152:EnumerableHashJoin\nleft=RelSubset#71,right=RelSubset#63,condition==($0, $7),joinType=inner\nrows=50.0, cost={8.0 rows, 8.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel154 [label="rel#154:EnumerableMergeJoin.ENUMERABLE.[[0], [7]]\nleft=RelSubset#81,right=RelSubset#79,condition==($0, $7),joinType=inner\nrows=50.0, cost={10.0 rows, 10.0 cpu, 0.0 io}",shape=box]
+		rel233 [label="rel#233:LogicalCalc\ninput=RelSubset#29,expr#0..15={inputs},0=$t10,1=$t11,2=$t12,3=$t13,4=$t14,5=$t15,6=$t0,7=$t1,8=$t2,9=$t3,10=$t4,11=$t5,12=$t6,13=$t7,14=$t8,15=$t9\nrows=50.0, cost={inf}",shape=box]
+		rel326 [label="rel#326:EnumerableCalc\ninput=RelSubset#78,expr#0..15={inputs},0=$t10,1=$t11,2=$t12,3=$t13,4=$t14,5=$t15,6=$t0,7=$t1,8=$t2,9=$t3,10=$t4,11=$t5,12=$t6,13=$t7,14=$t8,15=$t9\nrows=50.0, cost={9.0 rows, 9.0 cpu, 0.0 io}",shape=box]
+		rel327 [label="rel#327:LogicalCalc\ninput=RelSubset#74,expr#0..15={inputs},proj#0..15={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel439 [label="rel#439:EnumerableCalc\ninput=RelSubset#153,expr#0..15={inputs},proj#0..15={exprs}\nrows=50.0, cost={9.0 rows, 9.0 cpu, 0.0 io}",shape=box]
+		subset74 [label="rel#74:RelSubset#13.NONE.[]"]
+		subset153 [label="rel#153:RelSubset#13.ENUMERABLE.[]"]
+	}
+	subgraph cluster14{
+		label="Set 14 RecordType(INTEGER instructor_id, INTEGER department_id, VARCHAR(100) full_name, VARCHAR(160) email, DATE hired_on, INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name0, VARCHAR(160) email0, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id0, INTEGER instructor_id0, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits)";
+		rel87 [label="rel#87:LogicalJoin\nleft=RelSubset#30,right=RelSubset#29,condition==($0, $17),joinType=inner\nrows=50.0, cost={inf}",shape=box]
+		rel162 [label="rel#162:LogicalProject\ninput=RelSubset#32,exprs=[$16, $17, $18, $19, $20, $0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15]\nrows=50.0, cost={inf}",shape=box]
+		rel164 [label="rel#164:EnumerableHashJoin\nleft=RelSubset#86,right=RelSubset#78,condition==($0, $17),joinType=inner\nrows=50.0, cost={11.0 rows, 11.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel166 [label="rel#166:EnumerableMergeJoin.ENUMERABLE.[[0], [17]]\nleft=RelSubset#96,right=RelSubset#94,condition==($0, $17),joinType=inner\nrows=50.0, cost={13.0 rows, 13.0 cpu, 0.0 io}",shape=box]
+		rel237 [label="rel#237:LogicalCalc\ninput=RelSubset#32,expr#0..20={inputs},0=$t16,1=$t17,2=$t18,3=$t19,4=$t20,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,10=$t5,11=$t6,12=$t7,13=$t8,14=$t9,15=$t10,16=$t11,17=$t12,18=$t13,19=$t14,20=$t15\nrows=50.0, cost={inf}",shape=box]
+		rel329 [label="rel#329:EnumerableCalc\ninput=RelSubset#93,expr#0..20={inputs},0=$t16,1=$t17,2=$t18,3=$t19,4=$t20,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,10=$t5,11=$t6,12=$t7,13=$t8,14=$t9,15=$t10,16=$t11,17=$t12,18=$t13,19=$t14,20=$t15\nrows=50.0, cost={12.0 rows, 12.0 cpu, 0.0 io}",shape=box]
+		rel330 [label="rel#330:LogicalCalc\ninput=RelSubset#89,expr#0..20={inputs},proj#0..20={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel444 [label="rel#444:EnumerableCalc\ninput=RelSubset#165,expr#0..20={inputs},proj#0..20={exprs}\nrows=50.0, cost={12.0 rows, 12.0 cpu, 0.0 io}",shape=box]
+		subset89 [label="rel#89:RelSubset#14.NONE.[]"]
+		subset165 [label="rel#165:RelSubset#14.ENUMERABLE.[]"]
+	}
+	subgraph cluster15{
+		label="Set 15 RecordType(INTEGER department_id, VARCHAR(8) department_code, VARCHAR(80) department_name, VARCHAR(40) campus, INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id0, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits, INTEGER instructor_id0, INTEGER department_id00, VARCHAR(100) full_name0, VARCHAR(160) email0, DATE hired_on)";
+		rel102 [label="rel#102:LogicalJoin\nleft=RelSubset#33,right=RelSubset#32,condition==($0, $15),joinType=inner\nrows=50.0, cost={inf}",shape=box]
+		rel174 [label="rel#174:LogicalProject\ninput=RelSubset#35,exprs=[$21, $22, $23, $24, $0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20]\nrows=50.0, cost={inf}",shape=box]
+		rel176 [label="rel#176:EnumerableHashJoin\nleft=RelSubset#101,right=RelSubset#93,condition==($0, $15),joinType=inner\nrows=50.0, cost={14.0 rows, 14.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel178 [label="rel#178:EnumerableMergeJoin.ENUMERABLE.[[0], [15]]\nleft=RelSubset#111,right=RelSubset#109,condition==($0, $15),joinType=inner\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel241 [label="rel#241:LogicalCalc\ninput=RelSubset#35,expr#0..24={inputs},0=$t21,1=$t22,2=$t23,3=$t24,4=$t0,5=$t1,6=$t2,7=$t3,8=$t4,9=$t5,10=$t6,11=$t7,12=$t8,13=$t9,14=$t10,15=$t11,16=$t12,17=$t13,18=$t14,19=$t15,20=$t16,21=$t17,22=$t18,23=$t19,24=$t20\nrows=50.0, cost={inf}",shape=box]
+		rel332 [label="rel#332:EnumerableCalc\ninput=RelSubset#108,expr#0..24={inputs},0=$t21,1=$t22,2=$t23,3=$t24,4=$t0,5=$t1,6=$t2,7=$t3,8=$t4,9=$t5,10=$t6,11=$t7,12=$t8,13=$t9,14=$t10,15=$t11,16=$t12,17=$t13,18=$t14,19=$t15,20=$t16,21=$t17,22=$t18,23=$t19,24=$t20\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",shape=box]
+		rel333 [label="rel#333:LogicalCalc\ninput=RelSubset#104,expr#0..24={inputs},proj#0..24={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel451 [label="rel#451:EnumerableCalc\ninput=RelSubset#177,expr#0..24={inputs},proj#0..24={exprs}\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",shape=box]
+		subset104 [label="rel#104:RelSubset#15.NONE.[]"]
+		subset177 [label="rel#177:RelSubset#15.ENUMERABLE.[]"]
+	}
+	subgraph cluster16{
+		label="Set 16 RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits, INTEGER instructor_id0, INTEGER department_id0, VARCHAR(100) full_name0, VARCHAR(160) email0, DATE hired_on)";
+		rel114 [label="rel#114:LogicalFilter\ninput=RelSubset#32,condition==($2, '2026FA')\nrows=50.0, cost={inf}",shape=box]
+		rel191 [label="rel#191:LogicalJoin\nleft=RelSubset#190,right=RelSubset#30,condition==($16, $12),joinType=inner\nrows=50.0, cost={inf}",shape=box]
+		rel195 [label="rel#195:LogicalProject\ninput=RelSubset#194,exprs=[$5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $0, $1, $2, $3, $4]\nrows=50.0, cost={inf}",shape=box]
+		rel196 [label="rel#196:LogicalCalc\ninput=RelSubset#32,expr#0..20={inputs},expr#21='2026FA',expr#22==($t2, $t21),proj#0..20={exprs},$condition=$t22\nrows=50.0, cost={inf}",shape=box]
+		rel275 [label="rel#275:AbstractConverter\ninput=RelSubset#202,convention=ENUMERABLE,sort=[11]\nrows=50.0, cost={13.0 rows, 13.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel274 [label="rel#274:EnumerableHashJoin\nleft=RelSubset#273,right=RelSubset#86,condition==($12, $16),joinType=inner\nrows=50.0, cost={12.0 rows, 12.0 cpu, 0.0 io}",shape=box]
+		rel277 [label="rel#277:EnumerableMergeJoin.ENUMERABLE.[[12], [16]]\nleft=RelSubset#276,right=RelSubset#96,condition==($12, $16),joinType=inner\nrows=50.0, cost={14.0 rows, 14.0 cpu, 0.0 io}",shape=box]
+		rel285 [label="rel#285:LogicalCalc\ninput=RelSubset#194,expr#0..20={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t10,6=$t11,7=$t12,8=$t13,9=$t14,10=$t15,11=$t16,12=$t17,13=$t18,14=$t19,15=$t20,16=$t0,17=$t1,18=$t2,19=$t3,20=$t4\nrows=50.0, cost={inf}",shape=box]
+		rel286 [label="rel#286:EnumerableCalc\ninput=RelSubset#93,expr#0..20={inputs},expr#21='2026FA',expr#22==($t2, $t21),proj#0..20={exprs},$condition=$t22\nrows=50.0, cost={12.0 rows, 12.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel287 [label="rel#287:LogicalCalc\ninput=RelSubset#89,expr#0..20={inputs},expr#21='2026FA',expr#22==($t7, $t21),0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t10,6=$t11,7=$t12,8=$t13,9=$t14,10=$t15,11=$t16,12=$t17,13=$t18,14=$t19,15=$t20,16=$t0,17=$t1,18=$t2,19=$t3,20=$t4,$condition=$t22\nrows=50.0, cost={inf}",shape=box]
+		rel397 [label="rel#397:LogicalSort\ninput=RelSubset#202,sort0=$11,dir0=ASC\nrows=50.0, cost={inf}",shape=box]
+		rel402 [label="rel#402:EnumerableCalc\ninput=RelSubset#395,expr#0..20={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t10,6=$t11,7=$t12,8=$t13,9=$t14,10=$t15,11=$t16,12=$t17,13=$t18,14=$t19,15=$t20,16=$t0,17=$t1,18=$t2,19=$t3,20=$t4\nrows=50.0, cost={13.0 rows, 13.0 cpu, 0.0 io}",shape=box]
+		rel404 [label="rel#404:EnumerableCalc\ninput=RelSubset#165,expr#0..20={inputs},expr#21='2026FA',expr#22==($t7, $t21),0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t10,6=$t11,7=$t12,8=$t13,9=$t14,10=$t15,11=$t16,12=$t17,13=$t18,14=$t19,15=$t20,16=$t0,17=$t1,18=$t2,19=$t3,20=$t4,$condition=$t22\nrows=50.0, cost={12.0 rows, 12.0 cpu, 0.0 io}",shape=box]
+		rel529 [label="rel#529:EnumerableSort\ninput=RelSubset#202,sort0=$11,dir0=ASC\nrows=50.0, cost={13.0 rows, 13.0 cpu, 0.0 io}",shape=box]
+		rel534 [label="rel#534:LogicalCalc\ninput=RelSubset#116,expr#0..20={inputs},proj#0..20={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel622 [label="rel#622:EnumerableCalc\ninput=RelSubset#202,expr#0..20={inputs},proj#0..20={exprs}\nrows=50.0, cost={13.0 rows, 13.0 cpu, 0.0 io}",shape=box]
+		subset116 [label="rel#116:RelSubset#16.NONE.[]"]
+		subset202 [label="rel#202:RelSubset#16.ENUMERABLE.[]"]
+		subset205 [label="rel#205:RelSubset#16.ENUMERABLE.[11]"]
+		subset398 [label="rel#398:RelSubset#16.NONE.[11]"]
+		subset116 -> subset398;		subset202 -> subset205;	}
+	subgraph cluster17{
+		label="Set 17 RecordType(CHAR(6) term, VARCHAR(12) course_code, VARCHAR(80) department_name)";
+		rel119 [label="rel#119:LogicalProject\ninput=RelSubset#35,exprs=[$2, $13, $23]\nrows=50.0, cost={inf}",shape=box]
+		rel208 [label="rel#208:LogicalProject\ninput=RelSubset#104,exprs=[$6, $17, $2]\nrows=50.0, cost={inf}",shape=box]
+		rel209 [label="rel#209:LogicalCalc\ninput=RelSubset#35,expr#0..24={inputs},0=$t2,1=$t13,2=$t23\nrows=50.0, cost={inf}",shape=box]
+		rel299 [label="rel#299:LogicalCalc\ninput=RelSubset#104,expr#0..24={inputs},0=$t6,1=$t17,2=$t2\nrows=50.0, cost={inf}",shape=box]
+		rel300 [label="rel#300:EnumerableCalc\ninput=RelSubset#108,expr#0..24={inputs},0=$t2,1=$t13,2=$t23\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel417 [label="rel#417:EnumerableCalc\ninput=RelSubset#177,expr#0..24={inputs},0=$t6,1=$t17,2=$t2\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",shape=box]
+		subset122 [label="rel#122:RelSubset#17.NONE.[]"]
+		subset301 [label="rel#301:RelSubset#17.ENUMERABLE.[]"]
+	}
+	subgraph cluster18{
+		label="Set 18 RecordType(CHAR(6) term, VARCHAR(12) course_code, VARCHAR(80) department_name)";
+		rel123 [label="rel#123:LogicalFilter\ninput=RelSubset#122,condition==($0, '2026FA')\nrows=50.0, cost={inf}",shape=box]
+		rel212 [label="rel#212:LogicalProject\ninput=RelSubset#37,exprs=[$2, $13, $23]\nrows=50.0, cost={inf}",shape=box]
+		rel213 [label="rel#213:LogicalCalc\ninput=RelSubset#122,expr#0..2={inputs},expr#3='2026FA',expr#4==($t0, $t3),proj#0..2={exprs},$condition=$t4\nrows=50.0, cost={inf}",shape=box]
+		rel298 [label="rel#298:LogicalProject\ninput=RelSubset#181,exprs=[$6, $17, $2]\nrows=50.0, cost={inf}",shape=box]
+		rel308 [label="rel#308:LogicalCalc\ninput=RelSubset#37,expr#0..24={inputs},0=$t2,1=$t13,2=$t23\nrows=50.0, cost={inf}",shape=box]
+		rel309 [label="rel#309:EnumerableCalc\ninput=RelSubset#301,expr#0..2={inputs},expr#3='2026FA',expr#4==($t0, $t3),proj#0..2={exprs},$condition=$t4\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel311 [label="rel#311:LogicalCalc\ninput=RelSubset#35,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),0=$t2,1=$t13,2=$t23,$condition=$t26\nrows=50.0, cost={inf}",shape=box]
+		rel415 [label="rel#415:LogicalProject\ninput=RelSubset#352,exprs=[$1, $2, $0]\nrows=50.0, cost={inf}",shape=box]
+		rel416 [label="rel#416:LogicalCalc\ninput=RelSubset#181,expr#0..24={inputs},0=$t6,1=$t17,2=$t2\nrows=50.0, cost={inf}",shape=box]
+		rel419 [label="rel#419:LogicalCalc\ninput=RelSubset#104,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),0=$t6,1=$t17,2=$t2,$condition=$t26\nrows=50.0, cost={inf}",shape=box]
+		rel420 [label="rel#420:EnumerableCalc\ninput=RelSubset#204,expr#0..24={inputs},0=$t2,1=$t13,2=$t23\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel425 [label="rel#425:EnumerableCalc\ninput=RelSubset#108,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),0=$t2,1=$t13,2=$t23,$condition=$t26\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel543 [label="rel#543:LogicalCalc\ninput=RelSubset#352,expr#0..2={inputs},0=$t1,1=$t2,2=$t0\nrows=50.0, cost={inf}",shape=box]
+		rel544 [label="rel#544:EnumerableCalc\ninput=RelSubset#293,expr#0..24={inputs},0=$t6,1=$t17,2=$t2\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel549 [label="rel#549:EnumerableCalc\ninput=RelSubset#177,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),0=$t6,1=$t17,2=$t2,$condition=$t26\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",shape=box]
+		rel624 [label="rel#624:EnumerableCalc\ninput=RelSubset#582,expr#0..2={inputs},0=$t1,1=$t2,2=$t0\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel625 [label="rel#625:LogicalCalc\ninput=RelSubset#350,expr#0..2={inputs},expr#3='2026FA',expr#4==($t1, $t3),0=$t1,1=$t2,2=$t0,$condition=$t4\nrows=50.0, cost={inf}",shape=box]
+		rel676 [label="rel#676:EnumerableCalc\ninput=RelSubset#571,expr#0..2={inputs},expr#3='2026FA',expr#4==($t1, $t3),0=$t1,1=$t2,2=$t0,$condition=$t4\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel713 [label="rel#713:LogicalCalc\ninput=RelSubset#124,expr#0..2={inputs},proj#0..2={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel722 [label="rel#722:EnumerableCalc\ninput=RelSubset#310,expr#0..2={inputs},proj#0..2={exprs}\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		subset124 [label="rel#124:RelSubset#18.NONE.[]"]
+		subset310 [label="rel#310:RelSubset#18.ENUMERABLE.[]"]
+		subset314 [label="rel#314:RelSubset#18.JDBC.adbms_sim_source.[]",color=red]
+	}
+	subgraph cluster19{
+		label="Set 19 RecordType(VARCHAR(12) course_code, VARCHAR(80) department_name, BIGINT ENROLLMENT_COUNT)";
+		rel127 [label="rel#127:LogicalAggregate\ninput=RelSubset#37,group={13, 23},ENROLLMENT_COUNT=COUNT()\nrows=50.0, cost={inf}",shape=box]
+		rel221 [label="rel#221:EnumerableAggregate\ninput=RelSubset#204,group={13, 23},ENROLLMENT_COUNT=COUNT()\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel224 [label="rel#224:JdbcAggregate\ninput=RelSubset#223,group={13, 23},ENROLLMENT_COUNT=COUNT()\nrows=50.0, cost={inf}",shape=box]
+		rel252 [label="rel#252:LogicalProject\ninput=RelSubset#41,exprs=[$1, $0, $2]\nrows=50.0, cost={inf}",shape=box]
+		rel214 [label="rel#214:LogicalAggregate\ninput=RelSubset#124,group={1, 2},ENROLLMENT_COUNT=COUNT()\nrows=50.0, cost={inf}",shape=box]
+		rel313 [label="rel#313:EnumerableAggregate\ninput=RelSubset#310,group={1, 2},ENROLLMENT_COUNT=COUNT()\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel315 [label="rel#315:JdbcAggregate\ninput=RelSubset#314,group={1, 2},ENROLLMENT_COUNT=COUNT()\nrows=50.0, cost={inf}",shape=box]
+		rel321 [label="rel#321:JdbcToEnumerableConverter\ninput=RelSubset#225\nrows=50.0, cost={inf}",shape=box]
+		rel344 [label="rel#344:LogicalCalc\ninput=RelSubset#41,expr#0..2={inputs},0=$t1,1=$t0,2=$t2\nrows=50.0, cost={inf}",shape=box]
+		rel474 [label="rel#474:EnumerableCalc\ninput=RelSubset#49,expr#0..2={inputs},0=$t1,1=$t0,2=$t2\nrows=50.0, cost={17.0 rows, 17.0 cpu, 0.0 io}",shape=box]
+		rel475 [label="rel#475:LogicalCalc\ninput=RelSubset#129,expr#0..2={inputs},proj#0..2={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel561 [label="rel#561:EnumerableCalc\ninput=RelSubset#222,expr#0..2={inputs},proj#0..2={exprs}\nrows=50.0, cost={17.0 rows, 17.0 cpu, 0.0 io}",shape=box]
+		subset129 [label="rel#129:RelSubset#19.NONE.[]"]
+		subset222 [label="rel#222:RelSubset#19.ENUMERABLE.[]"]
+		subset225 [label="rel#225:RelSubset#19.JDBC.adbms_sim_source.[]"]
+	}
+	subgraph cluster20{
+		label="Set 20 RecordType(INTEGER department_id, VARCHAR(8) department_code, VARCHAR(80) department_name, VARCHAR(40) campus, INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id0, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits, INTEGER instructor_id0, INTEGER department_id00, VARCHAR(100) full_name0, VARCHAR(160) email0, DATE hired_on)";
+		rel179 [label="rel#179:LogicalFilter\ninput=RelSubset#104,condition==($6, '2026FA')\nrows=50.0, cost={inf}",shape=box]
+		rel197 [label="rel#197:LogicalJoin\nleft=RelSubset#33,right=RelSubset#116,condition==($0, $15),joinType=inner\nrows=50.0, cost={inf}",shape=box]
+		rel247 [label="rel#247:LogicalProject\ninput=RelSubset#37,exprs=[$21, $22, $23, $24, $0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20]\nrows=50.0, cost={inf}",shape=box]
+		rel248 [label="rel#248:LogicalCalc\ninput=RelSubset#104,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),proj#0..24={exprs},$condition=$t26\nrows=50.0, cost={inf}",shape=box]
+		rel292 [label="rel#292:EnumerableHashJoin\nleft=RelSubset#101,right=RelSubset#202,condition==($0, $15),joinType=inner\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel294 [label="rel#294:EnumerableMergeJoin.ENUMERABLE.[[0], [15]]\nleft=RelSubset#111,right=RelSubset#205,condition==($0, $15),joinType=inner\nrows=50.0, cost={17.0 rows, 17.0 cpu, 0.0 io}",shape=box]
+		rel335 [label="rel#335:LogicalCalc\ninput=RelSubset#37,expr#0..24={inputs},0=$t21,1=$t22,2=$t23,3=$t24,4=$t0,5=$t1,6=$t2,7=$t3,8=$t4,9=$t5,10=$t6,11=$t7,12=$t8,13=$t9,14=$t10,15=$t11,16=$t12,17=$t13,18=$t14,19=$t15,20=$t16,21=$t17,22=$t18,23=$t19,24=$t20\nrows=50.0, cost={inf}",shape=box]
+		rel336 [label="rel#336:EnumerableCalc\ninput=RelSubset#177,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),proj#0..24={exprs},$condition=$t26\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",shape=box]
+		rel337 [label="rel#337:LogicalCalc\ninput=RelSubset#35,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),0=$t21,1=$t22,2=$t23,3=$t24,4=$t0,5=$t1,6=$t2,7=$t3,8=$t4,9=$t5,10=$t6,11=$t7,12=$t8,13=$t9,14=$t10,15=$t11,16=$t12,17=$t13,18=$t14,19=$t15,20=$t16,21=$t17,22=$t18,23=$t19,24=$t20,$condition=$t26\nrows=50.0, cost={inf}",shape=box]
+		rel463 [label="rel#463:EnumerableCalc\ninput=RelSubset#204,expr#0..24={inputs},0=$t21,1=$t22,2=$t23,3=$t24,4=$t0,5=$t1,6=$t2,7=$t3,8=$t4,9=$t5,10=$t6,11=$t7,12=$t8,13=$t9,14=$t10,15=$t11,16=$t12,17=$t13,18=$t14,19=$t15,20=$t16,21=$t17,22=$t18,23=$t19,24=$t20\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel465 [label="rel#465:LogicalCalc\ninput=RelSubset#181,expr#0..24={inputs},proj#0..24={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel468 [label="rel#468:EnumerableCalc\ninput=RelSubset#108,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),0=$t21,1=$t22,2=$t23,3=$t24,4=$t0,5=$t1,6=$t2,7=$t3,8=$t4,9=$t5,10=$t6,11=$t7,12=$t8,13=$t9,14=$t10,15=$t11,16=$t12,17=$t13,18=$t14,19=$t15,20=$t16,21=$t17,22=$t18,23=$t19,24=$t20,$condition=$t26\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",shape=box]
+		rel553 [label="rel#553:EnumerableCalc\ninput=RelSubset#293,expr#0..24={inputs},proj#0..24={exprs}\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		subset181 [label="rel#181:RelSubset#20.NONE.[]"]
+		subset293 [label="rel#293:RelSubset#20.ENUMERABLE.[]"]
+		subset342 [label="rel#342:RelSubset#20.JDBC.adbms_sim_source.[]",color=red]
+	}
+	subgraph cluster21{
+		label="Set 21 RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits)";
+		rel188 [label="rel#188:LogicalFilter\ninput=RelSubset#29,condition==($2, '2026FA')\nrows=50.0, cost={inf}",shape=box]
+		rel262 [label="rel#262:LogicalJoin\nleft=RelSubset#261,right=RelSubset#27,condition==($10, $1),joinType=inner\nrows=50.0, cost={inf}",shape=box]
+		rel266 [label="rel#266:LogicalProject\ninput=RelSubset#265,exprs=[$6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $0, $1, $2, $3, $4, $5]\nrows=50.0, cost={inf}",shape=box]
+		rel267 [label="rel#267:LogicalCalc\ninput=RelSubset#29,expr#0..15={inputs},expr#16='2026FA',expr#17==($t2, $t16),proj#0..15={exprs},$condition=$t17\nrows=50.0, cost={inf}",shape=box]
+		rel377 [label="rel#377:AbstractConverter\ninput=RelSubset#273,convention=ENUMERABLE,sort=[12]\nrows=50.0, cost={10.0 rows, 10.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel376 [label="rel#376:EnumerableHashJoin\nleft=RelSubset#375,right=RelSubset#71,condition==($1, $10),joinType=inner\nrows=50.0, cost={9.0 rows, 9.0 cpu, 0.0 io}",shape=box]
+		rel379 [label="rel#379:EnumerableMergeJoin.ENUMERABLE.[[1], [10]]\nleft=RelSubset#378,right=RelSubset#81,condition==($1, $10),joinType=inner\nrows=50.0, cost={11.0 rows, 11.0 cpu, 0.0 io}",shape=box]
+		rel387 [label="rel#387:LogicalCalc\ninput=RelSubset#265,expr#0..15={inputs},0=$t6,1=$t7,2=$t8,3=$t9,4=$t10,5=$t11,6=$t12,7=$t13,8=$t14,9=$t15,10=$t0,11=$t1,12=$t2,13=$t3,14=$t4,15=$t5\nrows=50.0, cost={inf}",shape=box]
+		rel388 [label="rel#388:EnumerableCalc\ninput=RelSubset#78,expr#0..15={inputs},expr#16='2026FA',expr#17==($t2, $t16),proj#0..15={exprs},$condition=$t17\nrows=50.0, cost={9.0 rows, 9.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel389 [label="rel#389:LogicalCalc\ninput=RelSubset#74,expr#0..15={inputs},expr#16='2026FA',expr#17==($t8, $t16),0=$t6,1=$t7,2=$t8,3=$t9,4=$t10,5=$t11,6=$t12,7=$t13,8=$t14,9=$t15,10=$t0,11=$t1,12=$t2,13=$t3,14=$t4,15=$t5,$condition=$t17\nrows=50.0, cost={inf}",shape=box]
+		rel518 [label="rel#518:LogicalSort\ninput=RelSubset#273,sort0=$12,dir0=ASC\nrows=50.0, cost={inf}",shape=box]
+		rel524 [label="rel#524:EnumerableCalc\ninput=RelSubset#516,expr#0..15={inputs},0=$t6,1=$t7,2=$t8,3=$t9,4=$t10,5=$t11,6=$t12,7=$t13,8=$t14,9=$t15,10=$t0,11=$t1,12=$t2,13=$t3,14=$t4,15=$t5\nrows=50.0, cost={10.0 rows, 10.0 cpu, 0.0 io}",shape=box]
+		rel526 [label="rel#526:EnumerableCalc\ninput=RelSubset#153,expr#0..15={inputs},expr#16='2026FA',expr#17==($t8, $t16),0=$t6,1=$t7,2=$t8,3=$t9,4=$t10,5=$t11,6=$t12,7=$t13,8=$t14,9=$t15,10=$t0,11=$t1,12=$t2,13=$t3,14=$t4,15=$t5,$condition=$t17\nrows=50.0, cost={9.0 rows, 9.0 cpu, 0.0 io}",shape=box]
+		rel610 [label="rel#610:EnumerableSort\ninput=RelSubset#273,sort0=$12,dir0=ASC\nrows=50.0, cost={10.0 rows, 10.0 cpu, 0.0 io}",shape=box]
+		rel615 [label="rel#615:LogicalCalc\ninput=RelSubset#190,expr#0..15={inputs},proj#0..15={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel674 [label="rel#674:EnumerableCalc\ninput=RelSubset#273,expr#0..15={inputs},proj#0..15={exprs}\nrows=50.0, cost={10.0 rows, 10.0 cpu, 0.0 io}",shape=box]
+		subset190 [label="rel#190:RelSubset#21.NONE.[]"]
+		subset273 [label="rel#273:RelSubset#21.ENUMERABLE.[]"]
+		subset276 [label="rel#276:RelSubset#21.ENUMERABLE.[12]"]
+		subset519 [label="rel#519:RelSubset#21.NONE.[12]"]
+		subset273 -> subset276;		subset190 -> subset519;	}
+	subgraph cluster22{
+		label="Set 22 RecordType(INTEGER instructor_id, INTEGER department_id, VARCHAR(100) full_name, VARCHAR(160) email, DATE hired_on, INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name0, VARCHAR(160) email0, DATE birth_date, VARCHAR(80) city, INTEGER course_id0, INTEGER department_id0, INTEGER instructor_id0, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits)";
+		rel192 [label="rel#192:LogicalFilter\ninput=RelSubset#89,condition==($7, '2026FA')\nrows=50.0, cost={inf}",shape=box]
+		rel268 [label="rel#268:LogicalJoin\nleft=RelSubset#30,right=RelSubset#190,condition==($0, $17),joinType=inner\nrows=50.0, cost={inf}",shape=box]
+		rel283 [label="rel#283:LogicalProject\ninput=RelSubset#116,exprs=[$16, $17, $18, $19, $20, $0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15]\nrows=50.0, cost={inf}",shape=box]
+		rel284 [label="rel#284:LogicalCalc\ninput=RelSubset#89,expr#0..20={inputs},expr#21='2026FA',expr#22==($t7, $t21),proj#0..20={exprs},$condition=$t22\nrows=50.0, cost={inf}",shape=box]
+		rel394 [label="rel#394:EnumerableHashJoin\nleft=RelSubset#86,right=RelSubset#273,condition==($0, $17),joinType=inner\nrows=50.0, cost={12.0 rows, 12.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel396 [label="rel#396:EnumerableMergeJoin.ENUMERABLE.[[0], [17]]\nleft=RelSubset#96,right=RelSubset#276,condition==($0, $17),joinType=inner\nrows=50.0, cost={14.0 rows, 14.0 cpu, 0.0 io}",shape=box]
+		rel399 [label="rel#399:LogicalCalc\ninput=RelSubset#116,expr#0..20={inputs},0=$t16,1=$t17,2=$t18,3=$t19,4=$t20,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,10=$t5,11=$t6,12=$t7,13=$t8,14=$t9,15=$t10,16=$t11,17=$t12,18=$t13,19=$t14,20=$t15\nrows=50.0, cost={inf}",shape=box]
+		rel400 [label="rel#400:EnumerableCalc\ninput=RelSubset#165,expr#0..20={inputs},expr#21='2026FA',expr#22==($t7, $t21),proj#0..20={exprs},$condition=$t22\nrows=50.0, cost={12.0 rows, 12.0 cpu, 0.0 io}",shape=box]
+		rel401 [label="rel#401:LogicalCalc\ninput=RelSubset#32,expr#0..20={inputs},expr#21='2026FA',expr#22==($t2, $t21),0=$t16,1=$t17,2=$t18,3=$t19,4=$t20,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,10=$t5,11=$t6,12=$t7,13=$t8,14=$t9,15=$t10,16=$t11,17=$t12,18=$t13,19=$t14,20=$t15,$condition=$t22\nrows=50.0, cost={inf}",shape=box]
+		rel530 [label="rel#530:EnumerableCalc\ninput=RelSubset#202,expr#0..20={inputs},0=$t16,1=$t17,2=$t18,3=$t19,4=$t20,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,10=$t5,11=$t6,12=$t7,13=$t8,14=$t9,15=$t10,16=$t11,17=$t12,18=$t13,19=$t14,20=$t15\nrows=50.0, cost={13.0 rows, 13.0 cpu, 0.0 io}",shape=box]
+		rel532 [label="rel#532:LogicalCalc\ninput=RelSubset#194,expr#0..20={inputs},proj#0..20={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel535 [label="rel#535:EnumerableCalc\ninput=RelSubset#93,expr#0..20={inputs},expr#21='2026FA',expr#22==($t2, $t21),0=$t16,1=$t17,2=$t18,3=$t19,4=$t20,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,10=$t5,11=$t6,12=$t7,13=$t8,14=$t9,15=$t10,16=$t11,17=$t12,18=$t13,19=$t14,20=$t15,$condition=$t22\nrows=50.0, cost={12.0 rows, 12.0 cpu, 0.0 io}",shape=box]
+		rel620 [label="rel#620:EnumerableCalc\ninput=RelSubset#395,expr#0..20={inputs},proj#0..20={exprs}\nrows=50.0, cost={13.0 rows, 13.0 cpu, 0.0 io}",shape=box]
+		subset194 [label="rel#194:RelSubset#22.NONE.[]"]
+		subset395 [label="rel#395:RelSubset#22.ENUMERABLE.[]"]
+	}
+	subgraph cluster26{
+		label="Set 26 RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city)";
+		rel259 [label="rel#259:LogicalFilter\ninput=RelSubset#26,condition==($2, '2026FA')\nrows=50.0, cost={inf}",shape=box]
+		rel364 [label="rel#364:LogicalJoin\nleft=RelSubset#363,right=RelSubset#24,condition==($5, $0),joinType=inner\nrows=50.0, cost={inf}",shape=box]
+		rel368 [label="rel#368:LogicalProject\ninput=RelSubset#367,exprs=[$5, $6, $7, $8, $9, $0, $1, $2, $3, $4]\nrows=50.0, cost={inf}",shape=box]
+		rel369 [label="rel#369:LogicalCalc\ninput=RelSubset#26,expr#0..9={inputs},expr#10='2026FA',expr#11==($t2, $t10),proj#0..9={exprs},$condition=$t11\nrows=50.0, cost={inf}",shape=box]
+		rel497 [label="rel#497:AbstractConverter\ninput=RelSubset#375,convention=ENUMERABLE,sort=[1]\nrows=50.0, cost={7.0 rows, 7.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel496 [label="rel#496:EnumerableHashJoin\nleft=RelSubset#495,right=RelSubset#56,condition==($0, $5),joinType=inner\nrows=50.0, cost={6.0 rows, 6.0 cpu, 0.0 io}",shape=box]
+		rel499 [label="rel#499:EnumerableMergeJoin.ENUMERABLE.[[0], [5]]\nleft=RelSubset#498,right=RelSubset#66,condition==($0, $5),joinType=inner\nrows=50.0, cost={8.0 rows, 8.0 cpu, 0.0 io}",shape=box]
+		rel507 [label="rel#507:LogicalCalc\ninput=RelSubset#367,expr#0..9={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4\nrows=50.0, cost={inf}",shape=box]
+		rel508 [label="rel#508:EnumerableCalc\ninput=RelSubset#63,expr#0..9={inputs},expr#10='2026FA',expr#11==($t2, $t10),proj#0..9={exprs},$condition=$t11\nrows=50.0, cost={6.0 rows, 6.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel509 [label="rel#509:LogicalCalc\ninput=RelSubset#59,expr#0..9={inputs},expr#10='2026FA',expr#11==($t7, $t10),0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,$condition=$t11\nrows=50.0, cost={inf}",shape=box]
+		rel599 [label="rel#599:LogicalSort\ninput=RelSubset#375,sort0=$1,dir0=ASC\nrows=50.0, cost={inf}",shape=box]
+		rel605 [label="rel#605:EnumerableCalc\ninput=RelSubset#597,expr#0..9={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4\nrows=50.0, cost={7.0 rows, 7.0 cpu, 0.0 io}",shape=box]
+		rel607 [label="rel#607:EnumerableCalc\ninput=RelSubset#141,expr#0..9={inputs},expr#10='2026FA',expr#11==($t7, $t10),0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,$condition=$t11\nrows=50.0, cost={6.0 rows, 6.0 cpu, 0.0 io}",shape=box]
+		rel662 [label="rel#662:EnumerableSort\ninput=RelSubset#375,sort0=$1,dir0=ASC\nrows=50.0, cost={7.0 rows, 7.0 cpu, 0.0 io}",shape=box]
+		rel667 [label="rel#667:LogicalCalc\ninput=RelSubset#261,expr#0..9={inputs},proj#0..9={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel702 [label="rel#702:EnumerableCalc\ninput=RelSubset#375,expr#0..9={inputs},proj#0..9={exprs}\nrows=50.0, cost={7.0 rows, 7.0 cpu, 0.0 io}",shape=box]
+		subset261 [label="rel#261:RelSubset#26.NONE.[]"]
+		subset375 [label="rel#375:RelSubset#26.ENUMERABLE.[]"]
+		subset378 [label="rel#378:RelSubset#26.ENUMERABLE.[1]"]
+		subset600 [label="rel#600:RelSubset#26.NONE.[1]"]
+		subset261 -> subset600;		subset375 -> subset378;	}
+	subgraph cluster27{
+		label="Set 27 RecordType(INTEGER course_id, INTEGER department_id, INTEGER instructor_id, VARCHAR(12) course_code, VARCHAR(120) title, SMALLINT credits, INTEGER student_id, INTEGER course_id0, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade, INTEGER student_id0, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city)";
+		rel263 [label="rel#263:LogicalFilter\ninput=RelSubset#74,condition==($8, '2026FA')\nrows=50.0, cost={inf}",shape=box]
+		rel370 [label="rel#370:LogicalJoin\nleft=RelSubset#27,right=RelSubset#261,condition==($0, $7),joinType=inner\nrows=50.0, cost={inf}",shape=box]
+		rel385 [label="rel#385:LogicalProject\ninput=RelSubset#190,exprs=[$10, $11, $12, $13, $14, $15, $0, $1, $2, $3, $4, $5, $6, $7, $8, $9]\nrows=50.0, cost={inf}",shape=box]
+		rel386 [label="rel#386:LogicalCalc\ninput=RelSubset#74,expr#0..15={inputs},expr#16='2026FA',expr#17==($t8, $t16),proj#0..15={exprs},$condition=$t17\nrows=50.0, cost={inf}",shape=box]
+		rel515 [label="rel#515:EnumerableHashJoin\nleft=RelSubset#71,right=RelSubset#375,condition==($0, $7),joinType=inner\nrows=50.0, cost={9.0 rows, 9.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel517 [label="rel#517:EnumerableMergeJoin.ENUMERABLE.[[0], [7]]\nleft=RelSubset#81,right=RelSubset#378,condition==($0, $7),joinType=inner\nrows=50.0, cost={11.0 rows, 11.0 cpu, 0.0 io}",shape=box]
+		rel520 [label="rel#520:LogicalCalc\ninput=RelSubset#190,expr#0..15={inputs},0=$t10,1=$t11,2=$t12,3=$t13,4=$t14,5=$t15,6=$t0,7=$t1,8=$t2,9=$t3,10=$t4,11=$t5,12=$t6,13=$t7,14=$t8,15=$t9\nrows=50.0, cost={inf}",shape=box]
+		rel521 [label="rel#521:EnumerableCalc\ninput=RelSubset#153,expr#0..15={inputs},expr#16='2026FA',expr#17==($t8, $t16),proj#0..15={exprs},$condition=$t17\nrows=50.0, cost={9.0 rows, 9.0 cpu, 0.0 io}",shape=box]
+		rel522 [label="rel#522:LogicalCalc\ninput=RelSubset#29,expr#0..15={inputs},expr#16='2026FA',expr#17==($t2, $t16),0=$t10,1=$t11,2=$t12,3=$t13,4=$t14,5=$t15,6=$t0,7=$t1,8=$t2,9=$t3,10=$t4,11=$t5,12=$t6,13=$t7,14=$t8,15=$t9,$condition=$t17\nrows=50.0, cost={inf}",shape=box]
+		rel611 [label="rel#611:EnumerableCalc\ninput=RelSubset#273,expr#0..15={inputs},0=$t10,1=$t11,2=$t12,3=$t13,4=$t14,5=$t15,6=$t0,7=$t1,8=$t2,9=$t3,10=$t4,11=$t5,12=$t6,13=$t7,14=$t8,15=$t9\nrows=50.0, cost={10.0 rows, 10.0 cpu, 0.0 io}",shape=box]
+		rel613 [label="rel#613:LogicalCalc\ninput=RelSubset#265,expr#0..15={inputs},proj#0..15={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel616 [label="rel#616:EnumerableCalc\ninput=RelSubset#78,expr#0..15={inputs},expr#16='2026FA',expr#17==($t2, $t16),0=$t10,1=$t11,2=$t12,3=$t13,4=$t14,5=$t15,6=$t0,7=$t1,8=$t2,9=$t3,10=$t4,11=$t5,12=$t6,13=$t7,14=$t8,15=$t9,$condition=$t17\nrows=50.0, cost={9.0 rows, 9.0 cpu, 0.0 io}",shape=box]
+		rel672 [label="rel#672:EnumerableCalc\ninput=RelSubset#516,expr#0..15={inputs},proj#0..15={exprs}\nrows=50.0, cost={10.0 rows, 10.0 cpu, 0.0 io}",shape=box]
+		subset265 [label="rel#265:RelSubset#27.NONE.[]"]
+		subset516 [label="rel#516:RelSubset#27.ENUMERABLE.[]"]
+	}
+	subgraph cluster29{
+		label="Set 29 RecordType(VARCHAR(80) department_name, CHAR(6) term, VARCHAR(12) course_code)";
+		rel347 [label="rel#347:LogicalProject\ninput=RelSubset#104,exprs=[$2, $6, $17]\nrows=50.0, cost={inf}",shape=box]
+		rel477 [label="rel#477:LogicalProject\ninput=RelSubset#35,exprs=[$23, $2, $13]\nrows=50.0, cost={inf}",shape=box]
+		rel478 [label="rel#478:LogicalCalc\ninput=RelSubset#104,expr#0..24={inputs},0=$t2,1=$t6,2=$t17\nrows=50.0, cost={inf}",shape=box]
+		rel569 [label="rel#569:LogicalCalc\ninput=RelSubset#35,expr#0..24={inputs},0=$t23,1=$t2,2=$t13\nrows=50.0, cost={inf}",shape=box]
+		rel570 [label="rel#570:EnumerableCalc\ninput=RelSubset#177,expr#0..24={inputs},0=$t2,1=$t6,2=$t17\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel639 [label="rel#639:EnumerableCalc\ninput=RelSubset#108,expr#0..24={inputs},0=$t23,1=$t2,2=$t13\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",shape=box]
+		subset350 [label="rel#350:RelSubset#29.NONE.[]"]
+		subset571 [label="rel#571:RelSubset#29.ENUMERABLE.[]"]
+	}
+	subgraph cluster30{
+		label="Set 30 RecordType(VARCHAR(80) department_name, CHAR(6) term, VARCHAR(12) course_code)";
+		rel351 [label="rel#351:LogicalFilter\ninput=RelSubset#350,condition==($1, '2026FA')\nrows=50.0, cost={inf}",shape=box]
+		rel481 [label="rel#481:LogicalProject\ninput=RelSubset#181,exprs=[$2, $6, $17]\nrows=50.0, cost={inf}",shape=box]
+		rel482 [label="rel#482:LogicalCalc\ninput=RelSubset#350,expr#0..2={inputs},expr#3='2026FA',expr#4==($t1, $t3),proj#0..2={exprs},$condition=$t4\nrows=50.0, cost={inf}",shape=box]
+		rel568 [label="rel#568:LogicalProject\ninput=RelSubset#37,exprs=[$23, $2, $13]\nrows=50.0, cost={inf}",shape=box]
+		rel580 [label="rel#580:LogicalCalc\ninput=RelSubset#181,expr#0..24={inputs},0=$t2,1=$t6,2=$t17\nrows=50.0, cost={inf}",shape=box]
+		rel581 [label="rel#581:EnumerableCalc\ninput=RelSubset#571,expr#0..2={inputs},expr#3='2026FA',expr#4==($t1, $t3),proj#0..2={exprs},$condition=$t4\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel583 [label="rel#583:LogicalCalc\ninput=RelSubset#104,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),0=$t2,1=$t6,2=$t17,$condition=$t26\nrows=50.0, cost={inf}",shape=box]
+		rel637 [label="rel#637:LogicalProject\ninput=RelSubset#124,exprs=[$2, $0, $1]\nrows=50.0, cost={inf}",shape=box]
+		rel638 [label="rel#638:LogicalCalc\ninput=RelSubset#37,expr#0..24={inputs},0=$t23,1=$t2,2=$t13\nrows=50.0, cost={inf}",shape=box]
+		rel642 [label="rel#642:LogicalCalc\ninput=RelSubset#35,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),0=$t23,1=$t2,2=$t13,$condition=$t26\nrows=50.0, cost={inf}",shape=box]
+		rel643 [label="rel#643:EnumerableCalc\ninput=RelSubset#293,expr#0..24={inputs},0=$t2,1=$t6,2=$t17\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel650 [label="rel#650:EnumerableCalc\ninput=RelSubset#177,expr#0..24={inputs},expr#25='2026FA',expr#26==($t6, $t25),0=$t2,1=$t6,2=$t17,$condition=$t26\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel686 [label="rel#686:LogicalCalc\ninput=RelSubset#124,expr#0..2={inputs},0=$t2,1=$t0,2=$t1\nrows=50.0, cost={inf}",shape=box]
+		rel687 [label="rel#687:EnumerableCalc\ninput=RelSubset#204,expr#0..24={inputs},0=$t23,1=$t2,2=$t13\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel694 [label="rel#694:EnumerableCalc\ninput=RelSubset#108,expr#0..24={inputs},expr#25='2026FA',expr#26==($t2, $t25),0=$t23,1=$t2,2=$t13,$condition=$t26\nrows=50.0, cost={15.0 rows, 15.0 cpu, 0.0 io}",shape=box]
+		rel704 [label="rel#704:EnumerableCalc\ninput=RelSubset#310,expr#0..2={inputs},0=$t2,1=$t0,2=$t1\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel705 [label="rel#705:LogicalCalc\ninput=RelSubset#122,expr#0..2={inputs},expr#3='2026FA',expr#4==($t0, $t3),0=$t2,1=$t0,2=$t1,$condition=$t4\nrows=50.0, cost={inf}",shape=box]
+		rel710 [label="rel#710:LogicalCalc\ninput=RelSubset#352,expr#0..2={inputs},proj#0..2={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel714 [label="rel#714:EnumerableCalc\ninput=RelSubset#301,expr#0..2={inputs},expr#3='2026FA',expr#4==($t0, $t3),0=$t2,1=$t0,2=$t1,$condition=$t4\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		rel719 [label="rel#719:EnumerableCalc\ninput=RelSubset#582,expr#0..2={inputs},proj#0..2={exprs}\nrows=50.0, cost={16.0 rows, 16.0 cpu, 0.0 io}",shape=box]
+		subset352 [label="rel#352:RelSubset#30.NONE.[]"]
+		subset582 [label="rel#582:RelSubset#30.ENUMERABLE.[]"]
+		subset586 [label="rel#586:RelSubset#30.JDBC.adbms_sim_source.[]",color=red]
+	}
+	subgraph cluster31{
+		label="Set 31 RecordType(INTEGER student_id, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade)";
+		rel361 [label="rel#361:LogicalFilter\ninput=RelSubset#23,condition==($2, '2026FA')\nrows=50.0, cost={inf}",shape=box]
+		rel489 [label="rel#489:LogicalCalc\ninput=RelSubset#23,expr#0..4={inputs},expr#5='2026FA',expr#6==($t2, $t5),proj#0..4={exprs},$condition=$t6\nrows=50.0, cost={inf}",shape=box]
+		rel591 [label="rel#591:AbstractConverter\ninput=RelSubset#495,convention=ENUMERABLE,sort=[0]\nrows=50.0, cost={4.0 rows, 4.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel590 [label="rel#590:EnumerableCalc\ninput=RelSubset#53,expr#0..4={inputs},expr#5='2026FA',expr#6==($t2, $t5),proj#0..4={exprs},$condition=$t6\nrows=50.0, cost={3.0 rows, 3.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel660 [label="rel#660:LogicalSort\ninput=RelSubset#495,sort0=$0,dir0=ASC\nrows=50.0, cost={inf}",shape=box]
+		rel699 [label="rel#699:EnumerableSort\ninput=RelSubset#495,sort0=$0,dir0=ASC\nrows=50.0, cost={4.0 rows, 4.0 cpu, 0.0 io}",shape=box]
+		subset363 [label="rel#363:RelSubset#31.NONE.[]"]
+		subset495 [label="rel#495:RelSubset#31.ENUMERABLE.[]"]
+		subset498 [label="rel#498:RelSubset#31.ENUMERABLE.[0]"]
+		subset661 [label="rel#661:RelSubset#31.NONE.[0]"]
+		subset363 -> subset661;		subset495 -> subset498;	}
+	subgraph cluster32{
+		label="Set 32 RecordType(INTEGER student_id, VARCHAR(100) full_name, VARCHAR(160) email, DATE birth_date, VARCHAR(80) city, INTEGER student_id0, INTEGER course_id, CHAR(6) term, DATE enrolled_on, DECIMAL(4, 1) grade)";
+		rel365 [label="rel#365:LogicalFilter\ninput=RelSubset#59,condition==($7, '2026FA')\nrows=50.0, cost={inf}",shape=box]
+		rel490 [label="rel#490:LogicalJoin\nleft=RelSubset#24,right=RelSubset#363,condition==($0, $5),joinType=inner\nrows=50.0, cost={inf}",shape=box]
+		rel505 [label="rel#505:LogicalProject\ninput=RelSubset#261,exprs=[$5, $6, $7, $8, $9, $0, $1, $2, $3, $4]\nrows=50.0, cost={inf}",shape=box]
+		rel506 [label="rel#506:LogicalCalc\ninput=RelSubset#59,expr#0..9={inputs},expr#10='2026FA',expr#11==($t7, $t10),proj#0..9={exprs},$condition=$t11\nrows=50.0, cost={inf}",shape=box]
+		rel596 [label="rel#596:EnumerableHashJoin\nleft=RelSubset#56,right=RelSubset#495,condition==($0, $5),joinType=inner\nrows=50.0, cost={6.0 rows, 6.0 cpu, 0.0 io}",color=blue,shape=box]
+		rel598 [label="rel#598:EnumerableMergeJoin.ENUMERABLE.[[0], [5]]\nleft=RelSubset#66,right=RelSubset#498,condition==($0, $5),joinType=inner\nrows=50.0, cost={8.0 rows, 8.0 cpu, 0.0 io}",shape=box]
+		rel601 [label="rel#601:LogicalCalc\ninput=RelSubset#261,expr#0..9={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4\nrows=50.0, cost={inf}",shape=box]
+		rel602 [label="rel#602:EnumerableCalc\ninput=RelSubset#141,expr#0..9={inputs},expr#10='2026FA',expr#11==($t7, $t10),proj#0..9={exprs},$condition=$t11\nrows=50.0, cost={6.0 rows, 6.0 cpu, 0.0 io}",shape=box]
+		rel603 [label="rel#603:LogicalCalc\ninput=RelSubset#26,expr#0..9={inputs},expr#10='2026FA',expr#11==($t2, $t10),0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,$condition=$t11\nrows=50.0, cost={inf}",shape=box]
+		rel663 [label="rel#663:EnumerableCalc\ninput=RelSubset#375,expr#0..9={inputs},0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4\nrows=50.0, cost={7.0 rows, 7.0 cpu, 0.0 io}",shape=box]
+		rel665 [label="rel#665:LogicalCalc\ninput=RelSubset#367,expr#0..9={inputs},proj#0..9={exprs}\nrows=50.0, cost={inf}",shape=box]
+		rel668 [label="rel#668:EnumerableCalc\ninput=RelSubset#63,expr#0..9={inputs},expr#10='2026FA',expr#11==($t2, $t10),0=$t5,1=$t6,2=$t7,3=$t8,4=$t9,5=$t0,6=$t1,7=$t2,8=$t3,9=$t4,$condition=$t11\nrows=50.0, cost={6.0 rows, 6.0 cpu, 0.0 io}",shape=box]
+		rel700 [label="rel#700:EnumerableCalc\ninput=RelSubset#597,expr#0..9={inputs},proj#0..9={exprs}\nrows=50.0, cost={7.0 rows, 7.0 cpu, 0.0 io}",shape=box]
+		subset367 [label="rel#367:RelSubset#32.NONE.[]"]
+		subset597 [label="rel#597:RelSubset#32.ENUMERABLE.[]"]
+	}
+	root -> subset49;
+	subset23 -> rel1[color=blue];
+	subset53 -> rel52[color=blue]; rel52 -> subset23[color=blue];
+	subset64 -> rel65[color=blue]; rel65 -> subset53[color=blue];
+	subset145 -> rel144; rel144 -> subset53;
+	subset64 -> rel231; rel231 -> subset53;
+	subset24 -> rel3[color=blue];
+	subset56 -> rel55[color=blue]; rel55 -> subset24[color=blue];
+	subset66 -> rel67[color=blue]; rel67 -> subset56[color=blue];
+	subset147 -> rel146; rel146 -> subset56;
+	subset66 -> rel232; rel232 -> subset56;
+	subset26 -> rel25; rel25 -> subset23[label="0"]; rel25 -> subset24[label="1"];
+	subset26 -> rel60; rel60 -> subset59;
+	subset63 -> rel62[color=blue]; rel62 -> subset53[color=blue,label="0"]; rel62 -> subset56[color=blue,label="1"];
+	subset63 -> rel68; rel68 -> subset64[label="0"]; rel68 -> subset66[label="1"];
+	subset79 -> rel80[color=blue]; rel80 -> subset63[color=blue];
+	subset26 -> rel143; rel143 -> subset59;
+	subset157 -> rel156; rel156 -> subset63;
+	subset63 -> rel230; rel230 -> subset141;
+	subset79 -> rel235; rel235 -> subset63;
+	subset26 -> rel325; rel325 -> subset26;
+	subset63 -> rel437; rel437 -> subset63;
+	subset27 -> rel7[color=blue];
+	subset71 -> rel70[color=blue]; rel70 -> subset27[color=blue];
+	subset81 -> rel82[color=blue]; rel82 -> subset71[color=blue];
+	subset159 -> rel158; rel158 -> subset71;
+	subset81 -> rel236; rel236 -> subset71;
+	subset29 -> rel28; rel28 -> subset26[label="0"]; rel28 -> subset27[label="1"];
+	subset29 -> rel75; rel75 -> subset74;
+	subset78 -> rel77[color=blue]; rel77 -> subset63[color=blue,label="0"]; rel77 -> subset71[color=blue,label="1"];
+	subset78 -> rel83; rel83 -> subset79[label="0"]; rel83 -> subset81[label="1"];
+	subset94 -> rel95[color=blue]; rel95 -> subset78[color=blue];
+	subset29 -> rel155; rel155 -> subset74;
+	subset169 -> rel168; rel168 -> subset78;
+	subset78 -> rel234; rel234 -> subset153;
+	subset94 -> rel239; rel239 -> subset78;
+	subset29 -> rel328; rel328 -> subset29;
+	subset78 -> rel441; rel441 -> subset78;
+	subset30 -> rel11[color=blue];
+	subset86 -> rel85[color=blue]; rel85 -> subset30[color=blue];
+	subset96 -> rel97[color=blue]; rel97 -> subset86[color=blue];
+	subset171 -> rel170; rel170 -> subset86;
+	subset96 -> rel240; rel240 -> subset86;
+	subset32 -> rel31; rel31 -> subset29[label="0"]; rel31 -> subset30[label="1"];
+	subset32 -> rel90; rel90 -> subset89;
+	subset93 -> rel92[color=blue]; rel92 -> subset78[color=blue,label="0"]; rel92 -> subset86[color=blue,label="1"];
+	subset93 -> rel98; rel98 -> subset94[label="0"]; rel98 -> subset96[label="1"];
+	subset109 -> rel110[color=blue]; rel110 -> subset93[color=blue];
+	subset32 -> rel167; rel167 -> subset89;
+	subset185 -> rel184; rel184 -> subset93;
+	subset93 -> rel238; rel238 -> subset165;
+	subset109 -> rel257; rel257 -> subset93;
+	subset32 -> rel331; rel331 -> subset32;
+	subset93 -> rel448; rel448 -> subset93;
+	subset33 -> rel15[color=blue];
+	subset101 -> rel100[color=blue]; rel100 -> subset33[color=blue];
+	subset111 -> rel112[color=blue]; rel112 -> subset101[color=blue];
+	subset187 -> rel186; rel186 -> subset101;
+	subset111 -> rel258; rel258 -> subset101;
+	subset35 -> rel34; rel34 -> subset32[label="0"]; rel34 -> subset33[label="1"];
+	subset35 -> rel105; rel105 -> subset104;
+	subset108 -> rel107[color=blue]; rel107 -> subset93[color=blue,label="0"]; rel107 -> subset101[color=blue,label="1"];
+	subset108 -> rel113; rel113 -> subset109[label="0"]; rel113 -> subset111[label="1"];
+	subset35 -> rel183; rel183 -> subset104;
+	subset108 -> rel255; rel255 -> subset177;
+	subset35 -> rel334; rel334 -> subset35;
+	subset108 -> rel457; rel457 -> subset108;
+	subset37 -> rel36; rel36 -> subset35;
+	subset37 -> rel117; rel117 -> subset116[label="0"]; rel117 -> subset33[label="1"];
+	subset37 -> rel118; rel118 -> subset35;
+	subset37 -> rel182; rel182 -> subset181;
+	subset204 -> rel203; rel203 -> subset202[label="0"]; rel203 -> subset101[label="1"];
+	subset204 -> rel206; rel206 -> subset205[label="0"]; rel206 -> subset111[label="1"];
+	subset204 -> rel207[color=blue]; rel207 -> subset108[color=blue];
+	subset37 -> rel254; rel254 -> subset181;
+	subset37 -> rel256; rel256 -> subset104;
+	subset204 -> rel355; rel355 -> subset293;
+	subset204 -> rel358; rel358 -> subset177;
+	subset37 -> rel467; rel467 -> subset37;
+	subset204 -> rel557; rel557 -> subset204;
+	subset39 -> rel38; rel38 -> subset37;
+	subset39 -> rel125; rel125 -> subset124;
+	subset39 -> rel126; rel126 -> subset37;
+	subset39 -> rel218; rel218 -> subset124;
+	subset131 -> rel219; rel219 -> subset204;
+	subset39 -> rel220; rel220 -> subset35;
+	subset39 -> rel253; rel253 -> subset181;
+	subset131 -> rel316; rel316 -> subset310;
+	subset39 -> rel317; rel317 -> subset122;
+	subset131 -> rel318[color=blue]; rel318 -> subset108[color=blue];
+	subset39 -> rel319; rel319 -> subset104;
+	subset39 -> rel353; rel353 -> subset352;
+	subset39 -> rel354; rel354 -> subset181;
+	subset131 -> rel430; rel430 -> subset301;
+	subset131 -> rel433; rel433 -> subset177;
+	subset39 -> rel484; rel484 -> subset352;
+	subset131 -> rel485; rel485 -> subset293;
+	subset131 -> rel588; rel588 -> subset582;
+	subset39 -> rel589; rel589 -> subset350;
+	subset131 -> rel657; rel657 -> subset571;
+	subset41 -> rel40; rel40 -> subset39;
+	subset49 -> rel50; rel50 -> subset41;
+	subset41 -> rel130; rel130 -> subset129;
+	subset49 -> rel132[color=blue]; rel132 -> subset131[color=blue];
+	subset135 -> rel134; rel134 -> subset133;
+	subset41 -> rel226; rel226 -> subset129;
+	subset49 -> rel228; rel228 -> subset135;
+	subset49 -> rel322; rel322 -> subset222;
+	subset41 -> rel249; rel249 -> subset181;
+	subset49 -> rel341; rel341 -> subset293;
+	subset135 -> rel343; rel343 -> subset342;
+	subset41 -> rel476; rel476 -> subset41;
+	subset41 -> rel483; rel483 -> subset352;
+	subset49 -> rel563; rel563 -> subset49;
+	subset49 -> rel585; rel585 -> subset582;
+	subset135 -> rel587; rel587 -> subset586;
+	subset59 -> rel57; rel57 -> subset24[label="0"]; rel57 -> subset23[label="1"];
+	subset59 -> rel138; rel138 -> subset26;
+	subset141 -> rel140[color=blue]; rel140 -> subset56[color=blue,label="0"]; rel140 -> subset53[color=blue,label="1"];
+	subset141 -> rel142; rel142 -> subset66[label="0"]; rel142 -> subset64[label="1"];
+	subset59 -> rel229; rel229 -> subset26;
+	subset141 -> rel323; rel323 -> subset63;
+	subset59 -> rel324; rel324 -> subset59;
+	subset141 -> rel435; rel435 -> subset141;
+	subset74 -> rel72; rel72 -> subset27[label="0"]; rel72 -> subset26[label="1"];
+	subset74 -> rel150; rel150 -> subset29;
+	subset153 -> rel152[color=blue]; rel152 -> subset71[color=blue,label="0"]; rel152 -> subset63[color=blue,label="1"];
+	subset153 -> rel154; rel154 -> subset81[label="0"]; rel154 -> subset79[label="1"];
+	subset74 -> rel233; rel233 -> subset29;
+	subset153 -> rel326; rel326 -> subset78;
+	subset74 -> rel327; rel327 -> subset74;
+	subset153 -> rel439; rel439 -> subset153;
+	subset89 -> rel87; rel87 -> subset30[label="0"]; rel87 -> subset29[label="1"];
+	subset89 -> rel162; rel162 -> subset32;
+	subset165 -> rel164[color=blue]; rel164 -> subset86[color=blue,label="0"]; rel164 -> subset78[color=blue,label="1"];
+	subset165 -> rel166; rel166 -> subset96[label="0"]; rel166 -> subset94[label="1"];
+	subset89 -> rel237; rel237 -> subset32;
+	subset165 -> rel329; rel329 -> subset93;
+	subset89 -> rel330; rel330 -> subset89;
+	subset165 -> rel444; rel444 -> subset165;
+	subset104 -> rel102; rel102 -> subset33[label="0"]; rel102 -> subset32[label="1"];
+	subset104 -> rel174; rel174 -> subset35;
+	subset177 -> rel176[color=blue]; rel176 -> subset101[color=blue,label="0"]; rel176 -> subset93[color=blue,label="1"];
+	subset177 -> rel178; rel178 -> subset111[label="0"]; rel178 -> subset109[label="1"];
+	subset104 -> rel241; rel241 -> subset35;
+	subset177 -> rel332; rel332 -> subset108;
+	subset104 -> rel333; rel333 -> subset104;
+	subset177 -> rel451; rel451 -> subset177;
+	subset116 -> rel114; rel114 -> subset32;
+	subset116 -> rel191; rel191 -> subset190[label="0"]; rel191 -> subset30[label="1"];
+	subset116 -> rel195; rel195 -> subset194;
+	subset116 -> rel196; rel196 -> subset32;
+	subset205 -> rel275[color=blue]; rel275 -> subset202[color=blue];
+	subset202 -> rel274; rel274 -> subset273[label="0"]; rel274 -> subset86[label="1"];
+	subset202 -> rel277; rel277 -> subset276[label="0"]; rel277 -> subset96[label="1"];
+	subset116 -> rel285; rel285 -> subset194;
+	subset202 -> rel286[color=blue]; rel286 -> subset93[color=blue];
+	subset116 -> rel287; rel287 -> subset89;
+	subset398 -> rel397; rel397 -> subset202;
+	subset202 -> rel402; rel402 -> subset395;
+	subset202 -> rel404; rel404 -> subset165;
+	subset205 -> rel529; rel529 -> subset202;
+	subset116 -> rel534; rel534 -> subset116;
+	subset202 -> rel622; rel622 -> subset202;
+	subset122 -> rel119; rel119 -> subset35;
+	subset122 -> rel208; rel208 -> subset104;
+	subset122 -> rel209; rel209 -> subset35;
+	subset122 -> rel299; rel299 -> subset104;
+	subset301 -> rel300[color=blue]; rel300 -> subset108[color=blue];
+	subset301 -> rel417; rel417 -> subset177;
+	subset124 -> rel123; rel123 -> subset122;
+	subset124 -> rel212; rel212 -> subset37;
+	subset124 -> rel213; rel213 -> subset122;
+	subset124 -> rel298; rel298 -> subset181;
+	subset124 -> rel308; rel308 -> subset37;
+	subset310 -> rel309; rel309 -> subset301;
+	subset124 -> rel311; rel311 -> subset35;
+	subset124 -> rel415; rel415 -> subset352;
+	subset124 -> rel416; rel416 -> subset181;
+	subset124 -> rel419; rel419 -> subset104;
+	subset310 -> rel420; rel420 -> subset204;
+	subset310 -> rel425[color=blue]; rel425 -> subset108[color=blue];
+	subset124 -> rel543; rel543 -> subset352;
+	subset310 -> rel544; rel544 -> subset293;
+	subset310 -> rel549; rel549 -> subset177;
+	subset310 -> rel624; rel624 -> subset582;
+	subset124 -> rel625; rel625 -> subset350;
+	subset310 -> rel676; rel676 -> subset571;
+	subset124 -> rel713; rel713 -> subset124;
+	subset310 -> rel722; rel722 -> subset310;
+	subset129 -> rel127; rel127 -> subset37;
+	subset222 -> rel221[color=blue]; rel221 -> subset204[color=blue];
+	subset225 -> rel224; rel224 -> subset223;
+	subset129 -> rel252; rel252 -> subset41;
+	subset129 -> rel214; rel214 -> subset124;
+	subset222 -> rel313; rel313 -> subset310;
+	subset225 -> rel315; rel315 -> subset314;
+	subset222 -> rel321; rel321 -> subset225;
+	subset129 -> rel344; rel344 -> subset41;
+	subset222 -> rel474; rel474 -> subset49;
+	subset129 -> rel475; rel475 -> subset129;
+	subset222 -> rel561; rel561 -> subset222;
+	subset181 -> rel179; rel179 -> subset104;
+	subset181 -> rel197; rel197 -> subset33[label="0"]; rel197 -> subset116[label="1"];
+	subset181 -> rel247; rel247 -> subset37;
+	subset181 -> rel248; rel248 -> subset104;
+	subset293 -> rel292[color=blue]; rel292 -> subset101[color=blue,label="0"]; rel292 -> subset202[color=blue,label="1"];
+	subset293 -> rel294; rel294 -> subset111[label="0"]; rel294 -> subset205[label="1"];
+	subset181 -> rel335; rel335 -> subset37;
+	subset293 -> rel336; rel336 -> subset177;
+	subset181 -> rel337; rel337 -> subset35;
+	subset293 -> rel463; rel463 -> subset204;
+	subset181 -> rel465; rel465 -> subset181;
+	subset293 -> rel468; rel468 -> subset108;
+	subset293 -> rel553; rel553 -> subset293;
+	subset190 -> rel188; rel188 -> subset29;
+	subset190 -> rel262; rel262 -> subset261[label="0"]; rel262 -> subset27[label="1"];
+	subset190 -> rel266; rel266 -> subset265;
+	subset190 -> rel267; rel267 -> subset29;
+	subset276 -> rel377[color=blue]; rel377 -> subset273[color=blue];
+	subset273 -> rel376; rel376 -> subset375[label="0"]; rel376 -> subset71[label="1"];
+	subset273 -> rel379; rel379 -> subset378[label="0"]; rel379 -> subset81[label="1"];
+	subset190 -> rel387; rel387 -> subset265;
+	subset273 -> rel388[color=blue]; rel388 -> subset78[color=blue];
+	subset190 -> rel389; rel389 -> subset74;
+	subset519 -> rel518; rel518 -> subset273;
+	subset273 -> rel524; rel524 -> subset516;
+	subset273 -> rel526; rel526 -> subset153;
+	subset276 -> rel610; rel610 -> subset273;
+	subset190 -> rel615; rel615 -> subset190;
+	subset273 -> rel674; rel674 -> subset273;
+	subset194 -> rel192; rel192 -> subset89;
+	subset194 -> rel268; rel268 -> subset30[label="0"]; rel268 -> subset190[label="1"];
+	subset194 -> rel283; rel283 -> subset116;
+	subset194 -> rel284; rel284 -> subset89;
+	subset395 -> rel394[color=blue]; rel394 -> subset86[color=blue,label="0"]; rel394 -> subset273[color=blue,label="1"];
+	subset395 -> rel396; rel396 -> subset96[label="0"]; rel396 -> subset276[label="1"];
+	subset194 -> rel399; rel399 -> subset116;
+	subset395 -> rel400; rel400 -> subset165;
+	subset194 -> rel401; rel401 -> subset32;
+	subset395 -> rel530; rel530 -> subset202;
+	subset194 -> rel532; rel532 -> subset194;
+	subset395 -> rel535; rel535 -> subset93;
+	subset395 -> rel620; rel620 -> subset395;
+	subset261 -> rel259; rel259 -> subset26;
+	subset261 -> rel364; rel364 -> subset363[label="0"]; rel364 -> subset24[label="1"];
+	subset261 -> rel368; rel368 -> subset367;
+	subset261 -> rel369; rel369 -> subset26;
+	subset378 -> rel497[color=blue]; rel497 -> subset375[color=blue];
+	subset375 -> rel496; rel496 -> subset495[label="0"]; rel496 -> subset56[label="1"];
+	subset375 -> rel499; rel499 -> subset498[label="0"]; rel499 -> subset66[label="1"];
+	subset261 -> rel507; rel507 -> subset367;
+	subset375 -> rel508[color=blue]; rel508 -> subset63[color=blue];
+	subset261 -> rel509; rel509 -> subset59;
+	subset600 -> rel599; rel599 -> subset375;
+	subset375 -> rel605; rel605 -> subset597;
+	subset375 -> rel607; rel607 -> subset141;
+	subset378 -> rel662; rel662 -> subset375;
+	subset261 -> rel667; rel667 -> subset261;
+	subset375 -> rel702; rel702 -> subset375;
+	subset265 -> rel263; rel263 -> subset74;
+	subset265 -> rel370; rel370 -> subset27[label="0"]; rel370 -> subset261[label="1"];
+	subset265 -> rel385; rel385 -> subset190;
+	subset265 -> rel386; rel386 -> subset74;
+	subset516 -> rel515[color=blue]; rel515 -> subset71[color=blue,label="0"]; rel515 -> subset375[color=blue,label="1"];
+	subset516 -> rel517; rel517 -> subset81[label="0"]; rel517 -> subset378[label="1"];
+	subset265 -> rel520; rel520 -> subset190;
+	subset516 -> rel521; rel521 -> subset153;
+	subset265 -> rel522; rel522 -> subset29;
+	subset516 -> rel611; rel611 -> subset273;
+	subset265 -> rel613; rel613 -> subset265;
+	subset516 -> rel616; rel616 -> subset78;
+	subset516 -> rel672; rel672 -> subset516;
+	subset350 -> rel347; rel347 -> subset104;
+	subset350 -> rel477; rel477 -> subset35;
+	subset350 -> rel478; rel478 -> subset104;
+	subset350 -> rel569; rel569 -> subset35;
+	subset571 -> rel570[color=blue]; rel570 -> subset177[color=blue];
+	subset571 -> rel639; rel639 -> subset108;
+	subset352 -> rel351; rel351 -> subset350;
+	subset352 -> rel481; rel481 -> subset181;
+	subset352 -> rel482; rel482 -> subset350;
+	subset352 -> rel568; rel568 -> subset37;
+	subset352 -> rel580; rel580 -> subset181;
+	subset582 -> rel581; rel581 -> subset571;
+	subset352 -> rel583; rel583 -> subset104;
+	subset352 -> rel637; rel637 -> subset124;
+	subset352 -> rel638; rel638 -> subset37;
+	subset352 -> rel642; rel642 -> subset35;
+	subset582 -> rel643; rel643 -> subset293;
+	subset582 -> rel650[color=blue]; rel650 -> subset177[color=blue];
+	subset352 -> rel686; rel686 -> subset124;
+	subset582 -> rel687; rel687 -> subset204;
+	subset582 -> rel694; rel694 -> subset108;
+	subset582 -> rel704; rel704 -> subset310;
+	subset352 -> rel705; rel705 -> subset122;
+	subset352 -> rel710; rel710 -> subset352;
+	subset582 -> rel714; rel714 -> subset301;
+	subset582 -> rel719; rel719 -> subset582;
+	subset363 -> rel361; rel361 -> subset23;
+	subset363 -> rel489; rel489 -> subset23;
+	subset498 -> rel591[color=blue]; rel591 -> subset495[color=blue];
+	subset495 -> rel590[color=blue]; rel590 -> subset53[color=blue];
+	subset661 -> rel660; rel660 -> subset495;
+	subset498 -> rel699; rel699 -> subset495;
+	subset367 -> rel365; rel365 -> subset59;
+	subset367 -> rel490; rel490 -> subset24[label="0"]; rel490 -> subset363[label="1"];
+	subset367 -> rel505; rel505 -> subset261;
+	subset367 -> rel506; rel506 -> subset59;
+	subset597 -> rel596[color=blue]; rel596 -> subset56[color=blue,label="0"]; rel596 -> subset495[color=blue,label="1"];
+	subset597 -> rel598; rel598 -> subset66[label="0"]; rel598 -> subset498[label="1"];
+	subset367 -> rel601; rel601 -> subset261;
+	subset597 -> rel602; rel602 -> subset141;
+	subset367 -> rel603; rel603 -> subset26;
+	subset597 -> rel663; rel663 -> subset375;
+	subset367 -> rel665; rel665 -> subset367;
+	subset597 -> rel668; rel668 -> subset63;
+	subset597 -> rel700; rel700 -> subset597;
+}

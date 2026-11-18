@@ -46,7 +46,7 @@ All keys are required on every line. `cost`, `startup_cost`, `rows`, and `domina
 - **Calcite duplicate and PG dominance counts are different measures.** PG retained means survivors in each DP level's pathlist. Calcite retained means best expressions selected per trait subset. Their ratios describe each engine's own recorded mechanism and are not a direct apples-to-apples probability.
 - `MemoStats` is an additional `retained` event marked `extra.source="memo_snapshot"`; exclude it from candidate-event totals.
 - **Rule events:** `ruleAttempted` and `ruleProductionSucceeded` records use `event=rule_fired`; `extra.phase` differentiates `attempted` from `produced` so counts can report attempts and successful productions separately.
-- Calcite cost and row estimates are Calcite-native. They are not PostgreSQL cost units unless an explicit calibrated model is installed.
+- Calcite row estimates use PostgreSQL row-count injection for matching relation sets, with logged fallbacks for missing keys. Calcite costs use the PostgreSQL-derived scalar provider only for logs generated after that provider is installed; older traces retain Calcite-native costs. See `docs/cost_model.md` before comparing files from different runs.
 - In the current Volcano listener, top-level `cost` is Calcite's `cpu + io`; separate `rows`, `cpu`, and `io` components are stored under `extra.calciteCost`. `startup_cost` is null because this listener path does not expose an equivalent value.
 
 ## Comparison limits

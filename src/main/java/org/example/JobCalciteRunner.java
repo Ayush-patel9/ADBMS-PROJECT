@@ -39,12 +39,13 @@ public final class JobCalciteRunner {
 
     public static void main(String[] args) throws Exception {
         if (args.length < 1 || args.length > 2) {
-            throw new IllegalArgumentException("usage: JobCalciteRunner <query-name> [topdown]");
+            throw new IllegalArgumentException("usage: JobCalciteRunner <query-name> [topdown|pgcost]");
         }
         String queryName = args[0];
         boolean topDown = args.length == 2 && args[1].equalsIgnoreCase("topdown");
-        String suffix = topDown ? "_topdown" : "";
-        Path sqlPath = Path.of("queries/job", queryName + ".sql");
+        boolean pgCostRun = args.length == 2 && args[1].equalsIgnoreCase("pgcost");
+        String suffix = topDown ? "_topdown" : pgCostRun ? "_pgcost" : "";
+        Path sqlPath = Path.of(System.getenv().getOrDefault("ADBMS_QUERY_DIR", "queries/job"), queryName + ".sql");
         Path planPath = Path.of("data/plans", "calcite_" + queryName + suffix + ".txt");
         Path logPath = Path.of("data/logs", "calcite_" + queryName + suffix + ".jsonl");
         Files.createDirectories(planPath.getParent());
@@ -57,32 +58,43 @@ public final class JobCalciteRunner {
         Pattern exclude = Pattern.compile(".*(Jdbc(Join|Sort|Filter|Project)Rule|Enumerable(Project|Filter)Rule).*");
         Consumer<RelOptPlanner> plannerHook = planner -> {
             planner.setRuleDescExclusionFilter(exclude);
-            planner.addListener(listener);
             if (planner instanceof VolcanoPlanner volcano) {
                 volcano.setTopDownOpt(topDown);
             }
             planner.addRule(CoreRules.PROJECT_TO_CALC);
             planner.addRule(CoreRules.FILTER_TO_CALC);
             planner.addRule(CoreRules.CALC_MERGE);
+            planner.addRule(CoreRules.FILTER_INTO_JOIN);
             planner.addRule(CoreRules.JOIN_TO_MULTI_JOIN);
             planner.addRule(CoreRules.MULTI_JOIN_OPTIMIZE);
             planner.addRule(EnumerableRules.ENUMERABLE_CALC_RULE);
         };
         Program volcanoOnly = (planner, rel, requiredTraits, materializations, lattices) -> {
-            planner.setRoot(rel);
-            RelNode root = rel.getTraitSet().equals(requiredTraits)
-                    ? rel : planner.changeTraits(rel, requiredTraits);
-            planner.setRoot(root);
             var cluster = rel.getCluster();
             var previousProvider = cluster.getMetadataProvider();
             try {
                 cluster.setMetadataProvider(ChainedRelMetadataProvider.of(java.util.List.of(
-                        PgEstimateMetadataProvider.create(queryName, aliases, listener::fallback), previousProvider)));
+                        PgEstimateMetadataProvider.create(queryName, aliases, listener::fallback),
+                        PgCostMetadataProvider.create(), previousProvider)));
                 cluster.invalidateMetadataQuery();
                 System.err.println("PG_ROWCOUNT_PROVIDER_PROBE rows=" + cluster.getMetadataQuery().getRowCount(rel));
+                TableScan probeScan = firstScan(rel);
+                if (probeScan != null) {
+                    System.err.println("PG_COST_PROVIDER_PROBE scan=" + probeScan.getTable().getQualifiedName()
+                            + " self_cost=" + cluster.getMetadataQuery().getNonCumulativeCost(probeScan));
+                }
             } catch (IOException e) {
                 throw new RuntimeException("could not load PostgreSQL row estimates", e);
             }
+            // Ignore preparatory SQL-to-Rel events emitted before the shared metadata
+            // providers are installed; the trace should cover Volcano search only.
+            planner.addListener(listener);
+            // Install PG cardinality/cost metadata before root registration and trait
+            // conversion, because both can register alternatives and request estimates.
+            planner.setRoot(rel);
+            RelNode root = rel.getTraitSet().equals(requiredTraits)
+                    ? rel : planner.changeTraits(rel, requiredTraits);
+            planner.setRoot(root);
             RelOptPlanner delegate = planner.chooseDelegate();
             RelNode best = delegate.findBestExp();
             StringBuilder output = new StringBuilder("=== CHOSEN PLAN (Volcano " + (topDown ? "top-down" : "bottom-up") + ") ===\n")
@@ -105,7 +117,7 @@ public final class JobCalciteRunner {
         };
 
         Properties info = new Properties();
-        info.setProperty("model", "src/main/resources/model.json");
+        info.setProperty("model", System.getenv().getOrDefault("ADBMS_CALCITE_MODEL", "src/main/resources/model.json"));
         try (Hook.Closeable plannerHookHandle = Hook.PLANNER.addThread(plannerHook);
              Hook.Closeable programHookHandle = Hook.PROGRAM.addThread(
                      (Consumer<Holder<Program>>) holder -> holder.set(volcanoOnly));
@@ -124,10 +136,19 @@ public final class JobCalciteRunner {
 
     private static Map<String, String> aliasesFromSql(String sql) {
         Map<String, String> aliases = new HashMap<>();
-        var matcher = Pattern.compile("\\\"([a-zA-Z0-9_]+)\\\"\\s+AS\\s+([a-zA-Z][a-zA-Z0-9_]*)",
-                Pattern.CASE_INSENSITIVE).matcher(sql);
+        var matcher = Pattern.compile("(?i)(?:FROM|JOIN)\\s+(?:(?:\\\"?[a-zA-Z0-9_]+\\\"?)\\s*\\.\\s*)?"
+                + "\\\"?([a-zA-Z][a-zA-Z0-9_]*)\\\"?\\s+(?:AS\\s+)?([a-zA-Z][a-zA-Z0-9_]*)").matcher(sql);
         while (matcher.find()) aliases.put(matcher.group(1).toLowerCase(), matcher.group(2).toLowerCase());
         return aliases;
+    }
+
+    private static TableScan firstScan(RelNode rel) {
+        if (rel instanceof TableScan scan) return scan;
+        for (RelNode input : rel.getInputs()) {
+            TableScan scan = firstScan(input);
+            if (scan != null) return scan;
+        }
+        return null;
     }
 
     private static final class CalciteTraceListener implements RelOptListener, AutoCloseable {
@@ -147,7 +168,8 @@ public final class JobCalciteRunner {
             this.aliases = aliases;
             this.topDown = topDown;
             writeRecord("rule_fired", 0, "{}", "RunHeader", "", null, null, null,
-                    "not_pruned", null, "{\"source\":\"run_header\",\"planner_mode\":" + quote(topDown ? "topdown" : "bottomup") + "}");
+                    "not_pruned", null, "{\"source\":\"run_header\",\"planner_mode\":" + quote(topDown ? "topdown" : "bottomup")
+                            + ",\"cost_model\":\"pg_scalar_v1\"}");
         }
 
         @Override
@@ -277,7 +299,8 @@ public final class JobCalciteRunner {
             if (!body.equals("{")) body += ",";
             return body + "\"node_id\":" + quote(rel == null ? "planner" : Integer.toHexString(System.identityHashCode(rel)))
                     + ",\"calciteCost\":{" + "\"rows\":" + number(rows)
-                    + ",\"cpu\":" + number(cpu) + ",\"io\":" + number(io) + "}}";
+                    + ",\"cpu\":" + number(cpu) + ",\"io\":" + number(io)
+                    + "},\"cost_model\":\"pg_scalar_v1\"}";
         }
 
         private String joinOrder(RelNode rel) {
