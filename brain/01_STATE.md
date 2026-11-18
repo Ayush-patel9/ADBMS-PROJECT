@@ -2,20 +2,24 @@
 
 Updated: 2026-11-18
 
-## Latest status — Phase 2 Plan Forcing with pg_lab (2026-11-18)
+## Latest status — Phase 2 Plan Forcing with GUC Fallback (2026-11-18)
 
-- Current branch: `phase2-forcing`, branched from `phase1-live` (`1d13229`).
-- Implemented `calcite_to_pg_hints.py` to translate Calcite chosen physical trees (1a, 2a, 3a) to pg_lab hints (`JoinOrder`, `HashJoin`, `MergeJoin`, `SeqScan`).
-- Logged 11 operator/scan gaps in `data/results/forcing_gaps.csv` (e.g. `EnumerableCalc` absorbed into scan quals, `EnumerableSort` implicit in merge joins, `JdbcTableScan` lacking index paths).
-- Created and executed `run_forcing_benchmark.py`: 5 warm runs per query for native and forced plans. Median and min/max execution times, costs, and rows recorded in `data/results/forcing_comparison.csv`.
-- Mismatches logged: `forced_ok: no` on all queries because the server lacks active `postgres-pglab` fork hooks, passing comments through to native planning.
-- Added `docs/forcing_limits.md` covering cost scale mismatches, Calcite index path gaps, engine hook requirements, and runtime jitter. Added forced plan row to UI Compare views.
+- Current branch: `phase2-forcing`, branched from `phase1-live` (`1d13229`). Commit `96ebc0b`.
+- Proved `forced_ok: no` in previous run was caused by absence of `postgres-pglab` fork hooks on the port 5434 instrumented server (`SHOW shared_preload_libraries;` was empty, sanity test showed identical plans).
+- Implemented GUC + query rewrite fallback:
+  - Queries rewritten with explicit syntactic join hierarchy (`1a_forced.sql`, `2a_forced.sql`, `3a_forced.sql`).
+  - Executed under `SET join_collapse_limit = 1; SET from_collapse_limit = 1; SET enable_nestloop = off;`.
+- Re-ran 5-run warm-cache benchmark in `run_forcing_benchmark.py`:
+  - **1a**: Native `113.85 ms` (cost `19537.11`) vs Forced `550.56 ms` (cost `104698.77`). Bushy join order matched; `forced_ok: partial` (HashJoin at branch merge instead of MergeJoin due to query-wide GUC).
+  - **2a**: Native `837.07 ms` (cost `3928.86`) vs Forced `951.91 ms` (cost `141071.78`). Exact left-deep join order and all 4 HashJoins matched; `forced_ok: yes`.
+  - **3a**: Native `424.05 ms` (cost `74382.90`) vs Forced `2143.07 ms` (cost `391296.60`). Join order matched; `forced_ok: partial` (HashJoin for movie_info instead of MergeJoin due to query-wide GUC).
+- Documented in `docs/forcing_limits.md`, `data/results/forcing_comparison.csv`, and `data/results/forcing_gaps.csv`.
 
 ## Next three actions
 
-1. Prepare presentation summary linking native vs forced plan differences.
-2. Maintain `forcing_comparison.csv` and `forcing_gaps.csv` alongside Phase 1 results.
-3. Test with upstream `postgres-pglab` binary if plan forcing verification in executor is required.
+1. Maintain `forcing_comparison.csv` and `forcing_gaps.csv` alongside Phase 1 results.
+2. Present forced plan performance degradation (1.1x to 5.1x runtime, 5x to 36x cost) demonstrating Calcite's lack of index-awareness.
+3. Review UI Compare tab integration with updated measurements.
 
 ## Latest status — live two-optimizer demo (2026-11-18)
 
