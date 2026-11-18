@@ -2,6 +2,21 @@
 
 Updated: 2026-11-18
 
+## Latest status — Phase 2 Plan Forcing with pg_lab (2026-11-18)
+
+- Current branch: `phase2-forcing`, branched from `phase1-live` (`1d13229`).
+- Implemented `calcite_to_pg_hints.py` to translate Calcite chosen physical trees (1a, 2a, 3a) to pg_lab hints (`JoinOrder`, `HashJoin`, `MergeJoin`, `SeqScan`).
+- Logged 11 operator/scan gaps in `data/results/forcing_gaps.csv` (e.g. `EnumerableCalc` absorbed into scan quals, `EnumerableSort` implicit in merge joins, `JdbcTableScan` lacking index paths).
+- Created and executed `run_forcing_benchmark.py`: 5 warm runs per query for native and forced plans. Median and min/max execution times, costs, and rows recorded in `data/results/forcing_comparison.csv`.
+- Mismatches logged: `forced_ok: no` on all queries because the server lacks active `postgres-pglab` fork hooks, passing comments through to native planning.
+- Added `docs/forcing_limits.md` covering cost scale mismatches, Calcite index path gaps, engine hook requirements, and runtime jitter. Added forced plan row to UI Compare views.
+
+## Next three actions
+
+1. Prepare presentation summary linking native vs forced plan differences.
+2. Maintain `forcing_comparison.csv` and `forcing_gaps.csv` alongside Phase 1 results.
+3. Test with upstream `postgres-pglab` binary if plan forcing verification in executor is required.
+
 ## Latest status — live two-optimizer demo (2026-11-18)
 
 - Current branch: `phase1-live`, based on `942e2f5`. Part A is committed as `f117c62`; the nested PG source delta is `72d5ff89f21` and parent gitlink/patch are included in the Part A commit. FastAPI captures PG planner events through psycopg notices and returns the PG EXPLAIN plan.
