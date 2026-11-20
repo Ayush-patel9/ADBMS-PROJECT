@@ -150,3 +150,68 @@
 - Rewrote the six workload statements from comma-separated `FROM` lists into explicit `INNER JOIN ... ON` expressions, keeping the same equality predicates and single-table filters.
 - Reason: the research and UI demonstrate join-order choices; visible join operators and predicates make the workload understandable to a reviewer without relying on implicit SQL semantics.
 - Validation: old vs new result values match for all six. PostgreSQL plan/cost changes and Calcite plan selections were refreshed from the new SQL instead of reusing stale traces.
+
+## D-018 — Use one PG-derived scalar cost basis in Calcite (partial parity)
+
+- Date: 2026-11-18
+- Decision: Install a custom `RelMdNonCumulativeCost` provider before Volcano root registration. Use PostgreSQL relation stats and cost GUCs to cost common Calcite scans, filters, joins, projections, and sorts in one additive scalar.
+- Why: PG-derived cardinalities with Calcite-native cost were confounded; the primary experiment should share cardinalities, cost constants, and common-node formulas.
+- Limit: This does not port all `costsize.c` path logic or give Calcite PG index/parameterized/parallel alternatives. Keep the model labeled `pg_scalar_v1`; do not claim exact engine-cost equality. Missing scan stats now fail instead of silently costing as zero.
+- Evidence: final simulation totals differ by 4.32%; JOB 1a remains 10.73x due to index-path availability and costs. See [`docs/cost_model.md`](../docs/cost_model.md).
+
+## D-019 — Keep the Faker workload isolated in its own PostgreSQL schema
+
+- Date: 2026-11-18
+- Decision: Use a deterministic five-table dataset in `adbms_sim`, separate stats directory/model, SQL files, and unique trace IDs; never replace JOB data or `data/stats/`.
+- Why: Keep the synthetic test reproducible and prevent small-table stats from contaminating JOB comparisons.
+- Validation: primary/unique keys and foreign keys passed SQLite in-memory validation; PostgreSQL loaded the same seed, ANALYZE reported the intended row counts, and PG/Calcite logs pass the shared schema validator.
+
+## D-020 — Keep pushed-filter behavior visible in the cost comparison
+
+- Date: 2026-11-18
+- Decision: Enable Calcite `FILTER_INTO_JOIN` and charge filter/Calc predicates against input rows using PG `cpu_operator_cost`, but do not force a scan placement that the planner did not choose.
+- Why: The synthetic trace shows Calcite's chosen plan retains `term` filtering above the joins, while PG applies it during the enrollment scan. Hiding that difference would make the scalar cost comparison misleading.
+- Consequence: Report aggregate output from its injected PG plan value and show filter placement separately; matched row counts do not mean the chosen operators apply predicates at identical locations.
+
+## D-021 — Inject aggregate output rows from PostgreSQL EXPLAIN
+
+- Date: 2026-11-18
+- Decision: Extend the row-count provider to key aggregate estimates by the aggregate node's child alias set and take the chosen PG EXPLAIN `Plan Rows` value.
+- Why: Calcite's default group-count heuristic produced a different root estimate on the synthetic query even when base and join-set rows were aligned.
+- Validation: The simulation root now reports 50 rows in both engines. This remains calibration from an observed plan, not a general group-cardinality estimator.
+# D-019 — Separate the live API event payload from persisted Phase 1 JSONL (2026-11-18)
+
+- **Decision:** Keep the existing persisted JSONL schema unchanged. Add a documented, additive live API event payload with explicit `type`, `status`, `path_id`, child path IDs, relation aliases, and level boundaries.
+- **Why:** The live interface needs reversible event replay and stable within-run path references, while old analysis outputs and their frozen schema must remain valid.
+- **Limit:** PostgreSQL path IDs are process pointers and are valid only within one planning response. Calcite uses memo node/set identifiers from its listener; its event payload is documented in `docs/log_schema.md`.
+
+## D-022 — Keep live request artifacts separate from seeded Phase 1 runs (2026-11-18)
+
+- **Decision:** Assign every live request a short unique run ID and persist its current PG/Calcite JSONL logs, plans, and live PG stats snapshot under `data/{logs,plans,stats}/live/`.
+- **Why:** Both optimizers must produce structured log files while optimizing, and a query typed into the UI must not resolve to a seeded query's precomputed output.
+- **Cost/cardinality:** Build the Calcite model from the request's current schema and PostgreSQL stats; use PG path/EXPLAIN row estimates keyed by alias set and the existing `pg_scalar_v1` provider. This is an injection/calibration, not complete PostgreSQL costsize parity.
+- **Limit:** The current dynamic JDBC model handles joins from one PostgreSQL schema per request. Cross-schema joins receive a clear 400 response instead of an incomplete comparison.
+
+## D-023 — Keep live replay tied to the current run and show planner-local costs (2026-11-18)
+
+- **Decision:** Replay only the event arrays returned for the current `/optimize` request; retain within-run node/path selection links and show PostgreSQL and Calcite plans side by side.
+- **Why:** The presentation should demonstrate real optimization activity without substituting saved output for arbitrary SQL.
+- **Limit:** Costs use each engine's configured model (including partial `pg_scalar_v1` in Calcite) and are not a cross-engine winner metric. The two engines' retention counters remain separately defined.
+
+## D-024 — Derive live relation-set edges from existing node references (2026-11-18)
+
+- **Decision:** Build PG DP edges by resolving the already logged outer/inner child path IDs to their relation sets; build Calcite graph edges by resolving input node IDs to memo set IDs.
+- **Why:** The current payload contains the identity links needed for a faithful visual graph, avoiding extra C/Java instrumentation and keeping the shared persisted schema frozen.
+- **Limit:** Edges are absent if a referenced child node was not included in the captured 20k-event prefix. The UI marks unresolved child IDs rather than inventing a set.
+
+## D-025 — Add Calcite input alias-set IDs to the live payload (2026-11-18)
+
+- **Decision:** Emit `input_set_ids` alongside `input_node_ids` in live Calcite event extras and normalized UI events.
+- **Why:** RelNode inputs often resolve to `RelSubset` identities whose direct logged set was `{}`; recursively collecting underlying table aliases gives the visualizer accurate RelSet edges and best-tree children.
+- **Limit:** This is additive to the live API payload only. Persisted JSONL schema remains frozen; missing fields in older events produce no graph edge.
+
+## D-026 — Normalize PG path pointers into unique live candidates (2026-11-18)
+
+- **Decision:** For live API responses, assign a request-local `candidate_id` to each PG candidate-generating event and resolve child/dominator pointers to candidate IDs. Preserve the original raw pointer as `path_id`.
+- **Why:** PostgreSQL reuses path addresses across candidate lifetimes; using raw pointers as candidate identities collapsed distinct join methods and gave incorrect generated/retained UI counts.
+- **Limit:** This normalization is for the live API/UI only. Captured server JSONL and the frozen shared schema are unchanged.

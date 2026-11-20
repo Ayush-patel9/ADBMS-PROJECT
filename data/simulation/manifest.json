@@ -1,0 +1,92 @@
+{
+  "generator": "Faker",
+  "faker_version": "39.1.0",
+  "seed": 20261118,
+  "database_schema": "adbms_sim",
+  "validated_with": "SQLite in-memory foreign-key enforcement",
+  "row_counts": {
+    "department": 120,
+    "student": 150,
+    "instructor": 120,
+    "course": 140,
+    "enrollment": 180
+  },
+  "tables": {
+    "department": {
+      "rows": 120,
+      "columns": {
+        "department_id": "INTEGER PK",
+        "department_code": "VARCHAR(8) UNIQUE",
+        "department_name": "VARCHAR(80)",
+        "campus": "VARCHAR(40)"
+      },
+      "fds": [
+        "department_id -> department_code, department_name, campus",
+        "department_code -> department_id, department_name, campus"
+      ]
+    },
+    "student": {
+      "rows": 150,
+      "columns": {
+        "student_id": "INTEGER PK",
+        "full_name": "VARCHAR(100)",
+        "email": "VARCHAR(160) UNIQUE",
+        "birth_date": "DATE",
+        "city": "VARCHAR(80)"
+      },
+      "fds": [
+        "student_id -> full_name, email, birth_date, city",
+        "email -> student_id, full_name, birth_date, city"
+      ]
+    },
+    "instructor": {
+      "rows": 120,
+      "columns": {
+        "instructor_id": "INTEGER PK",
+        "department_id": "INTEGER FK department.department_id",
+        "full_name": "VARCHAR(100)",
+        "email": "VARCHAR(160) UNIQUE",
+        "hired_on": "DATE"
+      },
+      "fds": [
+        "instructor_id -> department_id, full_name, email, hired_on",
+        "email -> instructor_id, department_id, full_name, hired_on"
+      ]
+    },
+    "course": {
+      "rows": 140,
+      "columns": {
+        "course_id": "INTEGER PK",
+        "department_id": "INTEGER FK department.department_id",
+        "instructor_id": "INTEGER FK instructor.instructor_id",
+        "course_code": "VARCHAR(12) UNIQUE",
+        "title": "VARCHAR(120)",
+        "credits": "SMALLINT"
+      },
+      "fds": [
+        "course_id -> department_id, instructor_id, course_code, title, credits",
+        "course_code -> course_id, department_id, instructor_id, title, credits"
+      ]
+    },
+    "enrollment": {
+      "rows": 180,
+      "columns": {
+        "student_id": "INTEGER FK student.student_id",
+        "course_id": "INTEGER FK course.course_id",
+        "term": "CHAR(6)",
+        "enrolled_on": "DATE",
+        "grade": "NUMERIC(4,1)"
+      },
+      "fds": [
+        "(student_id, course_id, term) -> enrolled_on, grade"
+      ]
+    }
+  },
+  "relationships": [
+    "instructor.department_id -> department.department_id",
+    "course.department_id -> department.department_id",
+    "course.instructor_id -> instructor.instructor_id",
+    "enrollment.student_id -> student.student_id",
+    "enrollment.course_id -> course.course_id"
+  ]
+}

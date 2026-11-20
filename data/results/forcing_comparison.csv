@@ -1,0 +1,7 @@
+query,plan,pg_estimated_cost,actual_runtime_median_ms,actual_runtime_min_ms,actual_runtime_max_ms,actual_rows_at_root,join_order,operators,forced_ok,mismatch_log
+1a,native,19537.11,113.854,113.151,116.928,1,"((((mi_idx,it),mc),ct),t)",Nested Loop;Hash Join;Nested Loop;Hash Join,yes,N/A (native baseline)
+1a,calcite_forced,104698.77,550.557,548.083,553.994,1,"(t,((mi_idx,it),(mc,ct)))",Hash Join;Hash Join;Hash Join;Hash Join,partial,"Bushy join order (((it,mi_idx),(ct,mc)),t) matches Calcite; branch merge operator is HashJoin instead of MergeJoin due to global GUC granularity."
+2a,native,3928.86,837.067,834.636,880.956,1,"((((k,mk),mc),cn),t)",Nested Loop;Nested Loop;Nested Loop;Nested Loop,yes,N/A (native baseline)
+2a,calcite_forced,141071.78,951.907,945.396,956.935,1,"((mc,(t,(mk,k))),cn)",Hash Join;Hash Join;Hash Join;Hash Join,yes,"Join order ((((k,mk),t),mc),cn) and all 4 HashJoin operators match Calcite chosen plan exactly."
+3a,native,74382.9,424.047,423.218,424.601,1,"(((mk,k),t),mi)",Nested Loop;Nested Loop;Hash Join,yes,N/A (native baseline)
+3a,calcite_forced,391296.6,2143.072,2123.411,2216.322,1,"(t,(mi,(mk,k)))",Hash Join;Hash Join;Hash Join,partial,"Join order (((k,mk),mi),t) matches Calcite; join with movie_info is HashJoin instead of MergeJoin due to global GUC granularity."

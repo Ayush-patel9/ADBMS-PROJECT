@@ -39,14 +39,19 @@ public final class JobCalciteRunner {
 
     public static void main(String[] args) throws Exception {
         if (args.length < 1 || args.length > 2) {
-            throw new IllegalArgumentException("usage: JobCalciteRunner <query-name> [topdown]");
+            throw new IllegalArgumentException("usage: JobCalciteRunner <query-name> [topdown|pgcost]");
         }
         String queryName = args[0];
         boolean topDown = args.length == 2 && args[1].equalsIgnoreCase("topdown");
-        String suffix = topDown ? "_topdown" : "";
-        Path sqlPath = Path.of("queries/job", queryName + ".sql");
-        Path planPath = Path.of("data/plans", "calcite_" + queryName + suffix + ".txt");
-        Path logPath = Path.of("data/logs", "calcite_" + queryName + suffix + ".jsonl");
+        boolean pgCostRun = args.length == 2 && args[1].equalsIgnoreCase("pgcost");
+        String suffix = topDown ? "_topdown" : pgCostRun ? "_pgcost" : "";
+        Path sqlPath = Path.of(System.getenv().getOrDefault("ADBMS_QUERY_DIR", "queries/job"), queryName + ".sql");
+        Path planDir = Path.of(System.getenv().getOrDefault("ADBMS_PLAN_DIR", "data/plans"));
+        Path logDir = Path.of(System.getenv().getOrDefault("ADBMS_LOG_DIR", "data/logs"));
+        Path planPath = planDir.resolve("calcite_" + queryName + suffix + ".txt");
+        Path logPath = System.getenv().containsKey("ADBMS_LIVE_CALCITE_LOG")
+                ? Path.of(System.getenv("ADBMS_LIVE_CALCITE_LOG"))
+                : logDir.resolve("calcite_" + queryName + suffix + ".jsonl");
         Files.createDirectories(planPath.getParent());
         Files.createDirectories(logPath.getParent());
         String sql = Files.readString(sqlPath).trim().replaceFirst(";\\s*$", "");
@@ -57,32 +62,43 @@ public final class JobCalciteRunner {
         Pattern exclude = Pattern.compile(".*(Jdbc(Join|Sort|Filter|Project)Rule|Enumerable(Project|Filter)Rule).*");
         Consumer<RelOptPlanner> plannerHook = planner -> {
             planner.setRuleDescExclusionFilter(exclude);
-            planner.addListener(listener);
             if (planner instanceof VolcanoPlanner volcano) {
                 volcano.setTopDownOpt(topDown);
             }
             planner.addRule(CoreRules.PROJECT_TO_CALC);
             planner.addRule(CoreRules.FILTER_TO_CALC);
             planner.addRule(CoreRules.CALC_MERGE);
+            planner.addRule(CoreRules.FILTER_INTO_JOIN);
             planner.addRule(CoreRules.JOIN_TO_MULTI_JOIN);
             planner.addRule(CoreRules.MULTI_JOIN_OPTIMIZE);
             planner.addRule(EnumerableRules.ENUMERABLE_CALC_RULE);
         };
         Program volcanoOnly = (planner, rel, requiredTraits, materializations, lattices) -> {
-            planner.setRoot(rel);
-            RelNode root = rel.getTraitSet().equals(requiredTraits)
-                    ? rel : planner.changeTraits(rel, requiredTraits);
-            planner.setRoot(root);
             var cluster = rel.getCluster();
             var previousProvider = cluster.getMetadataProvider();
             try {
                 cluster.setMetadataProvider(ChainedRelMetadataProvider.of(java.util.List.of(
-                        PgEstimateMetadataProvider.create(queryName, aliases, listener::fallback), previousProvider)));
+                        PgEstimateMetadataProvider.create(queryName, aliases, listener::fallback),
+                        PgCostMetadataProvider.create(), previousProvider)));
                 cluster.invalidateMetadataQuery();
                 System.err.println("PG_ROWCOUNT_PROVIDER_PROBE rows=" + cluster.getMetadataQuery().getRowCount(rel));
+                TableScan probeScan = firstScan(rel);
+                if (probeScan != null) {
+                    System.err.println("PG_COST_PROVIDER_PROBE scan=" + probeScan.getTable().getQualifiedName()
+                            + " self_cost=" + cluster.getMetadataQuery().getNonCumulativeCost(probeScan));
+                }
             } catch (IOException e) {
                 throw new RuntimeException("could not load PostgreSQL row estimates", e);
             }
+            // Ignore preparatory SQL-to-Rel events emitted before the shared metadata
+            // providers are installed; the trace should cover Volcano search only.
+            planner.addListener(listener);
+            // Install PG cardinality/cost metadata before root registration and trait
+            // conversion, because both can register alternatives and request estimates.
+            planner.setRoot(rel);
+            RelNode root = rel.getTraitSet().equals(requiredTraits)
+                    ? rel : planner.changeTraits(rel, requiredTraits);
+            planner.setRoot(root);
             RelOptPlanner delegate = planner.chooseDelegate();
             RelNode best = delegate.findBestExp();
             StringBuilder output = new StringBuilder("=== CHOSEN PLAN (Volcano " + (topDown ? "top-down" : "bottom-up") + ") ===\n")
@@ -105,7 +121,8 @@ public final class JobCalciteRunner {
         };
 
         Properties info = new Properties();
-        info.setProperty("model", "src/main/resources/model.json");
+        info.setProperty("model", System.getenv().getOrDefault("ADBMS_CALCITE_MODEL", "src/main/resources/model.json"));
+        info.setProperty("caseSensitive", "false");
         try (Hook.Closeable plannerHookHandle = Hook.PLANNER.addThread(plannerHook);
              Hook.Closeable programHookHandle = Hook.PROGRAM.addThread(
                      (Consumer<Holder<Program>>) holder -> holder.set(volcanoOnly));
@@ -124,10 +141,19 @@ public final class JobCalciteRunner {
 
     private static Map<String, String> aliasesFromSql(String sql) {
         Map<String, String> aliases = new HashMap<>();
-        var matcher = Pattern.compile("\\\"([a-zA-Z0-9_]+)\\\"\\s+AS\\s+([a-zA-Z][a-zA-Z0-9_]*)",
-                Pattern.CASE_INSENSITIVE).matcher(sql);
+        var matcher = Pattern.compile("(?i)(?:FROM|JOIN)\\s+(?:(?:\\\"?[a-zA-Z0-9_]+\\\"?)\\s*\\.\\s*)?"
+                + "\\\"?([a-zA-Z][a-zA-Z0-9_]*)\\\"?\\s+(?:AS\\s+)?([a-zA-Z][a-zA-Z0-9_]*)").matcher(sql);
         while (matcher.find()) aliases.put(matcher.group(1).toLowerCase(), matcher.group(2).toLowerCase());
         return aliases;
+    }
+
+    private static TableScan firstScan(RelNode rel) {
+        if (rel instanceof TableScan scan) return scan;
+        for (RelNode input : rel.getInputs()) {
+            TableScan scan = firstScan(input);
+            if (scan != null) return scan;
+        }
+        return null;
     }
 
     private static final class CalciteTraceListener implements RelOptListener, AutoCloseable {
@@ -138,6 +164,7 @@ public final class JobCalciteRunner {
         private final Set<String> registeredNodeIds = new java.util.HashSet<>();
         private final Set<String> chosenNodeIds = new java.util.HashSet<>();
         private final Set<String> newlyRegisteredSinceProduction = new java.util.HashSet<>();
+        private final Map<String, BestChoice> bestBySet = new HashMap<>();
         private boolean suppressMetadata;
         private final boolean topDown;
 
@@ -147,7 +174,8 @@ public final class JobCalciteRunner {
             this.aliases = aliases;
             this.topDown = topDown;
             writeRecord("rule_fired", 0, "{}", "RunHeader", "", null, null, null,
-                    "not_pruned", null, "{\"source\":\"run_header\",\"planner_mode\":" + quote(topDown ? "topdown" : "bottomup") + "}");
+                    "not_pruned", null, "{\"source\":\"run_header\",\"planner_mode\":" + quote(topDown ? "topdown" : "bottomup")
+                            + ",\"cost_model\":\"pg_scalar_v1\"}");
         }
 
         @Override
@@ -190,10 +218,25 @@ public final class JobCalciteRunner {
         @Override
         public void relChosen(RelChosenEvent event) {
             if (event.getRel() != null) {
-                chosenNodeIds.add(nodeId(event.getRel()));
-                emit("chosen", event.getRel(), "best_expression", "{}");
+                RelNode rel = event.getRel();
+                String id = nodeId(rel);
+                chosenNodeIds.add(id);
+                Set<String> names = new TreeSet<>();
+                collectRelations(rel, names, java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+                String set = "{" + String.join(",", names) + "}";
+                double cost = nodeCost(rel);
+                BestChoice previous = bestBySet.put(set, new BestChoice(id, cost));
+                String oldId = previous == null ? null : previous.nodeId;
+                double oldCost = previous == null ? Double.NaN : previous.cost;
+                emit("chosen", rel, "best_expression",
+                        "{\"old_best_node_id\":" + (oldId == null ? "null" : quote(oldId))
+                                + ",\"new_best_node_id\":" + quote(id)
+                                + ",\"old_best_cost\":" + number(oldCost)
+                                + ",\"new_best_cost\":" + number(cost) + "}");
             }
         }
+
+        private record BestChoice(String nodeId, double cost) {}
 
         void memoSnapshot(String memo) {
             long setCount = java.util.regex.Pattern.compile("(?m)^Set#").matcher(memo).results().count();
@@ -248,7 +291,7 @@ public final class JobCalciteRunner {
             double totalCost = Double.isFinite(costCpu) && Double.isFinite(costIo)
                     ? costCpu + costIo : Double.NaN;
             String joinOrder = rel == null ? "" : joinOrder(rel);
-            String recordExtra = withCost(extra, costRows, costCpu, costIo, rel);
+            String recordExtra = withCost(extra, costRows, costCpu, costIo, rel, set);
             writer.printf(
                     "{\"engine\":\"calcite\",\"query\":%s,\"seq\":%d,\"event\":%s,"
                             + "\"level\":%d,\"set\":%s,\"op\":%s,\"join_order\":%s,"
@@ -272,12 +315,35 @@ public final class JobCalciteRunner {
             } finally { suppressMetadata = false; }
         }
 
-        private static String withCost(String extra, double rows, double cpu, double io, RelNode rel) {
+        private String withCost(String extra, double rows, double cpu, double io, RelNode rel, String set) {
             String body = extra.substring(0, extra.length() - 1);
             if (!body.equals("{")) body += ",";
-            return body + "\"node_id\":" + quote(rel == null ? "planner" : Integer.toHexString(System.identityHashCode(rel)))
+            StringBuilder inputs = new StringBuilder("[");
+            StringBuilder inputSets = new StringBuilder("[");
+            if (rel != null) {
+                for (int i = 0; i < rel.getInputs().size(); i++) {
+                    if (i > 0) { inputs.append(','); inputSets.append(','); }
+                    inputs.append(quote(nodeId(rel.getInput(i))));
+                    inputSets.append(inputSetId(rel.getInput(i)));
+                }
+            }
+            inputs.append(']');
+            inputSets.append(']');
+            return body + "\"node_id\":" + quote(rel == null ? "planner" : nodeId(rel))
+                    + ",\"set_id\":" + quote(set) + ",\"input_node_ids\":" + inputs
+                    + ",\"input_set_ids\":" + inputSets
                     + ",\"calciteCost\":{" + "\"rows\":" + number(rows)
-                    + ",\"cpu\":" + number(cpu) + ",\"io\":" + number(io) + "}}";
+                    + ",\"cpu\":" + number(cpu) + ",\"io\":" + number(io)
+                    + "},\"cost_model\":\"pg_scalar_v1\"}";
+        }
+
+        private double nodeCost(RelNode rel) {
+            try {
+                RelOptCost cost = rel.getCluster().getPlanner().getCost(rel);
+                return cost == null ? Double.NaN : cost.getCpu() + cost.getIo();
+            } catch (RuntimeException ignored) {
+                return Double.NaN;
+            }
         }
 
         private String joinOrder(RelNode rel) {
@@ -296,6 +362,20 @@ public final class JobCalciteRunner {
             }
             if (rel.getInputs().size() == 1) return joinOrder(rel.getInput(0));
             return "";
+        }
+
+        private String inputSetId(RelNode input) {
+            Set<String> relations = new TreeSet<>();
+            collectRelations(input, relations,
+                    java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+            if (relations.isEmpty()) {
+                Set<String> orderAliases = new java.util.HashSet<>(java.util.Arrays.asList(
+                        joinOrder(input).toLowerCase().split("[^a-z0-9_$]+")));
+                for (String alias : aliases.values()) {
+                    if (orderAliases.contains(alias.toLowerCase())) relations.add(alias);
+                }
+            }
+            return relations.isEmpty() ? "null" : quote("{" + String.join(",", relations) + "}");
         }
 
         private void collectRelations(RelNode rel, Set<String> relations, Set<RelNode> seen) {

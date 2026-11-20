@@ -32,3 +32,9 @@ See [report/DEMO_RUN.md](../report/DEMO_RUN.md) for the seeded sample method, ex
 ## 2026-11-17 — Explicit-join SQL for presentation
 
 All six current query files use explicit inner joins with predicates in `ON`; filters remain in `WHERE`. Old/new execution results matched for all six, but planner costs and some Calcite orders changed, so current report/demo numbers must come from regenerated logs and the current top-level CSVs. See `report/DEMO_RUN.md`; `report/REPORT.md` retains the historical baseline table and explicitly labels it.
+
+## 2026-11-18 — Shared PG scalar model and Faker demo
+
+`PgCostMetadataProvider` gives Calcite a PG-derived additive scalar built from PostgreSQL page/tuple/operator costs and relation pages/rows. The provider is installed with PG row-count injection before Volcano registration; new run headers identify `pg_scalar_v1`. Formula coverage and limits are in `docs/cost_model.md`.
+
+The deterministic small demo has five tables with 120–180 rows and explicit PK/unique/FK constraints and FDs in `data/simulation/manifest.json`. PostgreSQL stats are isolated under `data/simulation/stats/`. The instrumented five-table query has 1,575 PG and 2,155 Calcite events; both logs validate. Its alignment CSV has 19 rows: 11 represented base/filter/join/aggregate pairs match exactly and eight PG join sets are absent from the Calcite log. Chosen order is `((((e,s),c),i),d)` in both, with hash joins. PG cost is 25.57 vs Calcite 26.675 (4.32% higher). Calcite keeps the filter above joins while PG applies it at the enrollment scan. JOB 1a costs differ substantially (19,537.11 vs 209,722.485) because PostgreSQL picks index paths unavailable in Calcite's current JDBC plan.

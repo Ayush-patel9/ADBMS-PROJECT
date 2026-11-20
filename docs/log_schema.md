@@ -46,7 +46,7 @@ All keys are required on every line. `cost`, `startup_cost`, `rows`, and `domina
 - **Calcite duplicate and PG dominance counts are different measures.** PG retained means survivors in each DP level's pathlist. Calcite retained means best expressions selected per trait subset. Their ratios describe each engine's own recorded mechanism and are not a direct apples-to-apples probability.
 - `MemoStats` is an additional `retained` event marked `extra.source="memo_snapshot"`; exclude it from candidate-event totals.
 - **Rule events:** `ruleAttempted` and `ruleProductionSucceeded` records use `event=rule_fired`; `extra.phase` differentiates `attempted` from `produced` so counts can report attempts and successful productions separately.
-- Calcite cost and row estimates are Calcite-native. They are not PostgreSQL cost units unless an explicit calibrated model is installed.
+- Calcite row estimates use PostgreSQL row-count injection for matching relation sets, with logged fallbacks for missing keys. Calcite costs use the PostgreSQL-derived scalar provider only for logs generated after that provider is installed; older traces retain Calcite-native costs. See `docs/cost_model.md` before comparing files from different runs.
 - In the current Volcano listener, top-level `cost` is Calcite's `cpu + io`; separate `rows`, `cpu`, and `io` components are stored under `extra.calciteCost`. `startup_cost` is null because this listener path does not expose an equivalent value.
 
 ## Comparison limits
@@ -54,3 +54,29 @@ All keys are required on every line. `cost`, `startup_cost`, `rows`, and `domina
 The engines' event units differ. PostgreSQL compares access/join paths per relation set and may remove an earlier path; Calcite registers and deduplicates memo expressions and selects expressions per trait subset. Counts must state the event definition, distinguish final retained snapshots from intermediate acceptance, and avoid claiming the ratios are directly equivalent.
 
 Top-down runs use separate `calcite_<query>_topdown.jsonl` files. Cost-bound pruning is reported only when a `pruned` record has `reason="cost_bound"`; `relDiscarded` alone is not sufficient evidence of that cause.
+
+## Live optimizer API events
+
+`POST /optimize` returns an event array for a single live run. It is deliberately a UI payload, separate from the persisted Phase 1 JSONL envelope above. Each PostgreSQL item uses these fields:
+
+```json
+{"engine":"pg","seq":1,"type":"path_event","status":"generated","path_id":"0x123","op":"HashJoin","relation_set":"{a,b}","level":2,"children":{"outer":"0x111","inner":"0x222"},"startup_cost":1.0,"total_cost":12.3,"rows":10.0,"join_order":"(a,b)","dominated_by":null,"reason":"not_pruned","extra":{}}
+```
+
+`type` is `run_header`, `level_start`, `level_end`, `relation_candidate`, `precheck`, `path_event`, or `context`. `status` for path events is `generated`, `accepted`, `rejected`, `removed`, or `final`; it is null for context records. A pointer-form `path_id` is unique only within that PostgreSQL planning process/run. `children` contains the outer and inner child path IDs for join paths; scans and unavailable children use null/empty values. Set identity uses visible relation aliases. Candidate expansion in the UI follows these IDs and displays “not logged” where no event has exposed a child.
+
+The live UI counters are event/replay counts: generated counts generated events, retained shows current path IDs whose latest status is accepted/final, and pruned counts rejected/removed events. The persisted JSONL counters retain the definitions in the earlier sections. Level-boundary events are context and excluded from candidate totals.
+
+Each normalized PG live path event also receives a request-local `candidate_id`. PostgreSQL's logged path pointer can be reused for distinct candidates, so the normalizer assigns a fresh candidate ID on each `add_path` considered event and resolves later status/dominator events to that ID. `child_candidate_ids` resolves the existing child pointer pair to the most recent candidate identities at the time the parent was logged. The UI uses candidate IDs for candidate counts and trees while retaining raw `path_id` pointers for reference. These additions apply to the live API only and do not alter the persisted shared JSONL format.
+
+This API shape is additive and does not rewrite existing Phase 1 JSONL data.
+
+Calcite live items have this engine-specific shape:
+
+```json
+{"engine":"calcite","seq":7,"type":"best_changed","node_id":"a3f1","set_id":"{a,b}","op":"LogicalJoin","input_node_ids":["d1","d2"],"cost":42.0,"rows":100.0,"producing_rule":null,"old_best_node_id":"b47a","new_best_node_id":"a3f1","old_best_cost":45.0,"new_best_cost":42.0,"reason":"best_expression","extra":{}}
+```
+
+Calcite `type` is `node_registered`, `duplicate_dropped`, `rule_fired`, `best_changed`, `memo_snapshot`, or `context`. `set_id` is the sorted alias set used to group expressions in the memo display; `input_node_ids` point to the input relational nodes/subsets known to that event. `input_set_ids` resolves each input to its underlying sorted relation-alias set (including inputs represented by `RelSubset`) for graph edges. `producing_rule` is populated for rule attempt/production records and null when the listener did not associate a rule with that node-registration callback. A first `best_changed` event has null old node/cost. Memo counts remain in `extra` and are only available after the planner finishes.
+
+Live Calcite uses each unique registration as `node_registered`, a production already in the memo as `duplicate_dropped`, attempted/successful rule callbacks as `rule_fired`, and `relChosen` as `best_changed`. The UI displays “not logged” where the listener does not supply a value. It does not infer missing IDs or rules.

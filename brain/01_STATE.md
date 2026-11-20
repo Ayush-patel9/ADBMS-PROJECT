@@ -1,5 +1,59 @@
 # Current state
 
+Updated: 2026-11-18
+
+## Latest status — Phase 2 Plan Forcing with GUC Fallback (2026-11-19)
+
+- Current branch: `phase2-forcing`, tracked and pushed to `origin/phase2-forcing` (HEAD at `3443da2`).
+- Proved `forced_ok: no` in previous run was caused by absence of `postgres-pglab` fork hooks on the port 5434 instrumented server (`SHOW shared_preload_libraries;` was empty, sanity test showed identical plans).
+- Implemented GUC + query rewrite fallback:
+  - Queries rewritten with explicit syntactic join hierarchy (`1a_forced.sql`, `2a_forced.sql`, `3a_forced.sql`).
+  - Executed under `SET join_collapse_limit = 1; SET from_collapse_limit = 1; SET enable_nestloop = off;`.
+- Re-ran 5-run warm-cache benchmark in `run_forcing_benchmark.py`:
+  - **1a**: Native `113.85 ms` (cost `19537.11`) vs Forced `550.56 ms` (cost `104698.77`). Bushy join order matched; `forced_ok: partial` (HashJoin at branch merge instead of MergeJoin due to query-wide GUC).
+  - **2a**: Native `837.07 ms` (cost `3928.86`) vs Forced `951.91 ms` (cost `141071.78`). Exact left-deep join order and all 4 HashJoins matched; `forced_ok: yes`.
+  - **3a**: Native `424.05 ms` (cost `74382.90`) vs Forced `2143.07 ms` (cost `391296.60`). Join order matched; `forced_ok: partial` (HashJoin for movie_info instead of MergeJoin due to query-wide GUC).
+- Documented in:
+  - `docs/forcing_limits.md` (methodology, limitations, empirical cost/runtime analysis).
+  - `report/REPORT.md` Section 9 (Phase 2 physical plan forcing benchmark findings).
+  - `report/optimizer_studio_offline.html` & `ui/live-app/src/components/PlanComparison.tsx` (Compare tab updated with latest numbers).
+  - `data/results/forcing_comparison.csv` and `data/results/forcing_gaps.csv`.
+- Committed (`96ebc0b`, `4c68bc5`, `e652c4a`, `3443da2`) and pushed to `origin/phase2-forcing`.
+
+## Next three actions
+
+1. Maintain `forcing_comparison.csv` and `forcing_gaps.csv` alongside Phase 1 results.
+2. Present forced plan performance degradation (1.1x to 5.1x runtime, 5x to 36x cost) demonstrating Calcite's lack of index-awareness.
+3. Review UI Compare tab integration with updated measurements.
+
+## Latest status — live two-optimizer demo (2026-11-18)
+
+- Current branch: `phase1-live`, based on `942e2f5`. Part A is committed as `f117c62`; the nested PG source delta is `72d5ff89f21` and parent gitlink/patch are included in the Part A commit. FastAPI captures PG planner events through psycopg notices and returns the PG EXPLAIN plan.
+- Part B implementation is complete and ready to commit. Each request writes a unique PG and Calcite JSONL pair plus plans and a live PG stats snapshot under `data/{logs,plans,stats}/live/`. The existing Calcite Volcano runner uses live `pg_class`, `pg_stats`, cost GUCs, and the current request's PG path/EXPLAIN estimates. `pg_scalar_v1` is the cost provider; it remains partial parity, not a full PostgreSQL costsize port.
+- HTTP checks passed for simulation 5-way, JOB 1a, and a newly typed unquoted 3-way join. Latest example runs: simulation PG/Calcite = 1,579 / 2,155 events; JOB 1a = 3,990 / 17,001; both have complete level boundaries, injected row-count provider debug confirmation, and Aggregate PG plan roots. All four JSONL files pass the shared validator. The typed join returned 345 / 1,655 events and both passed validation.
+- UI now has a DP lattice with clickable relation-set candidates/child references and a Calcite memo-set view with rules, duplicates, best changes, node links, and memo stats. Scroll layouts support the full sets. Still to do: synchronized playback controls, event detail drawer, plan-difference highlights, `run_live.sh`, screenshots, and Part C commit.
+
+## Next three actions
+
+1. Commit Part B source, UI, schema docs, and brain updates on `phase1-live`.
+2. Complete synchronized replay controls, event drawer, and chosen-plan comparison view.
+3. Add `run_live.sh`, capture the requested screenshots, validate a clean start, and commit Part C.
+
+## Latest status — PostgreSQL-derived costs and Faker simulation (2026-11-18)
+
+- Current branch: `phase1-pg-cost-model`, created from `main` after the latest explicit-join commit. Existing untracked archived 5b logs under `data/logs/archive/` remain preserved.
+- Added `PgCostMetadataProvider` and installed it with the row-count provider before Volcano root registration. It uses PostgreSQL seq-page, tuple, and operator costs plus relation page/tuple stats and returns one additive scalar for Volcano. Each Calcite log run header records `cost_model=pg_scalar_v1`; missing table stats fail loudly.
+- Built Calcite and generated `data/logs/calcite_1a_pgcost.jsonl` / plan to preserve Phase 1 files. Provider event costs match PG scan formulas on JOB 1a; chosen cost is 209722.485 vs PG 19537.11 because PG uses index scans that Calcite's JDBC physical plan does not offer.
+- Added deterministic Faker generator and five-table schema/FD manifest. Loaded 120 department, 150 student, 120 instructor, 140 course, and 180 enrollment rows in the new `adbms_sim` schema; PostgreSQL ANALYZE stats and cost settings are in `data/simulation/stats/`.
+- Generated the five-table PostgreSQL and Calcite logs/plans for `enrollment_path`; both JSONL files validate. `data/simulation/estimates_alignment.csv` has 19 pairs: 11 represented base/filter/join/aggregate pairs match PG exactly; eight PG join sets have no Calcite generated node and are unknown. Both chosen orders are `((((e,s),c),i),d)` and use hash joins. Costs: PG 25.57; Calcite 26.675 (4.32% higher). Filter placement still differs: chosen Calcite keeps the filter above joins while PG applies it at the scan.
+- Remaining limit: this is not full PostgreSQL costsize parity. Index, parameterized, startup, cache/correlation, parallel, and spill details are not yet modeled; PG JOB and Calcite operator availability differ. The large JOB 1a mismatch confirms cost comparability still needs work for index-heavy queries. Full details are in [[docs/cost_model]], [[docs/simulation]], and [[sessions/2026-11-18_01]].
+
+## Next three actions
+
+1. Extend/review PG formula coverage and add a matched plan-cost calibration table before claiming cost parity.
+2. Decide whether to add Calcite physical/index operators or constrain PostgreSQL to the common operator set for a controlled pruning comparison.
+3. Use the generated simulation query in the presentation and scale table/query sizes only after preserving this baseline.
+
 Updated: 2026-11-16
 
 ## Prior review checkpoint (historic)
@@ -105,3 +159,37 @@ The earlier Phase A–E review was pushed to `phase1-ui` before this demo expans
 3. Begin Phase 2 plan forcing and larger JOB query experiments when ready.
 
 See [[06_PROBLEMS]] and [[05_RUNBOOK]] before attempting database operations. See [[04_EXPERIMENTS]] for command outputs.
+
+## 2026-11-18 — Live optimizer UI and replay (phase1-live)
+
+- Parts A and B were committed as `f117c62` (live PostgreSQL optimizer UI) and `a657ad0` (live Calcite events and memo panel). The live backend accepts arbitrary supported SELECT SQL, optimizes it in PostgreSQL and Calcite from that request, persists separate run artifacts, and returns the event streams to the frontend; it does not load seeded result logs as a response substitute.
+- Part C adds a replay timeline (step, skip, play/pause, speed, scrub), live counters and event inspection, selectable path/memo-node details, a side-by-side PostgreSQL EXPLAIN and Calcite memo plan tree, highlighted order/operator differences, and rationale text explaining why each engine chose its local plan. PG survivor-path and Calcite memo counters are explicitly not presented as the same measure.
+- Added `run_live.sh` for environment setup and startup plus a Playwright capture script. `npm run build` passed. Headless browser verification exposed missing D3 transition registration and an invalid default Faker query; both were corrected. Fresh capture then completed successfully at `report/figs/live-mid-run.png` and `report/figs/live-finished.png`.
+- The screenshot query ran against the Faker demo schema. Its API response contained 1,579 PostgreSQL events and 2,155 Calcite events; at replay midpoint the UI showed event 821/1,579. The finished page showed PG candidate counters of 179 generated, 37 retained and 692 pruned; Calcite showed 751 memo nodes, 234 duplicate drops, 15 best changes, 29 RelSets and 930 RelSubsets. These are UI-display counters from the actual response, with the engine-specific definitions retained in the UI notes and schema documentation.
+- Known caveats: PG and Calcite cost models/physical operator coverage remain partial (`pg_scalar_v1`), so costs are local planner scores, not an absolute engine winner. One-schema joins only. The Calcite memo graphic is horizontally scrollable and can exceed the viewport for larger queries. `run_live.sh` may return after starting services; when a host supervisor reaps its child process, keep Uvicorn in a terminal while capturing screenshots.
+- Exact browser verification and capture instructions are in [[05_RUNBOOK]]; full change notes are in [[sessions/2026-11-18_04]].
+
+## 2026-11-18 — Live tree visualizer, checkpoint A (phase1-live)
+
+- Replaced the PostgreSQL DP grid with a level-layered relation-set derivation graph. Edges are reconstructed from existing `children.outer` / `children.inner` path IDs by resolving those IDs to their logged relation sets; no PG patch or event-schema change was needed.
+- Relation-set nodes show current kept/generated path counts and use neutral/green/grey states rather than blanket red. Click or hover a set to view candidate mini-trees; rejected/removed candidates animate red with the logged cost and dominator path where available, accepted paths pulse green.
+- Added a reusable D3 tree renderer with node boxes, child edges sized by estimated rows, cost/row labels, animated top-down extraction, and a PG plan-node click into candidate alternatives. The final-plan comparison exposes “Build final plans” and automatically expands at the end of the shared replay.
+- `npm run build` passed: 66 modules transformed; output JS 222.05 kB and CSS 18.35 kB. `git diff --check` passed. Live query replays for `adbms_sim` and JOB 1a remain in the required final verification.
+- Checkpoint A committed as `845cc9b`; Calcite memo graph and synchronized phase labels are next.
+
+
+## 2026-11-18 — Calcite RelSet graph, checkpoint B (phase1-live)
+
+- Replaced Calcite's memo cards with a filtered RelSet graph, dependency edges, selectable expressions, current best stars, duplicate ghost styling, and a `Show internals` toggle for RelSubset/converter/MultiJoin nodes. Added a live best-plan tree that rebuilds from each best-change event and a final extraction control.
+- The listener now emits additive `input_set_ids` resolved through input RelSubsets; event normalization passes the field to the UI. `input_node_ids` remain present. Frozen persisted shared JSONL remains unchanged. Updated the live payload documentation.
+- Verification: `mvn -q -DskipTests compile` passed; `npm run build` passed (66 modules transformed; JS 226.57 kB, CSS 20.95 kB); `git diff --check` passed. End-to-end Faker and JOB 1a browser runs remain in checkpoint C.
+- Next: shared per-engine phase labels, final comparison summary, then actual live runs for adbms_sim and JOB 1a and fresh screenshots.
+
+## Live presentation UI — complete on `phase1-live` (2026-11-18)
+
+- Checkpoint A `845cc9b`: PG layered derivation graph, candidate alternatives and animated prune/winner states, reusable plan-tree renderer.
+- Checkpoint B `1f08c7c`: Calcite RelSet graph, memo-expression view, best-plan tree, and live-only `input_set_ids` edges.
+- Checkpoint C committed as `bd49e7c`: shared phases/timeline, final plan comparison/extraction, yellow plan differences, unique per-request PG candidate identity, built production bundle, and fresh captures.
+- `npm run build` passed. `npm run screenshots` passed against the running API: Faker simulation returned 1,579 PG / 2,155 Calcite events; JOB 1a returned 3,990 PG / 17,001 Calcite events. Captures: `report/figs/live-tree-replay-midpoint.png` and `report/figs/live-job1a-final-comparison.png`.
+- PG raw path pointers can be reused for multiple candidates; the live API assigns request-local candidate IDs for replay/aggregation while keeping raw `path_id` intact. Persisted logs/schema are unchanged. See D-026 and session 05.
+- Screenshot regeneration steps are in `report/SCREENSHOT_GUIDE.md` and the live section of `brain/05_RUNBOOK.md`.

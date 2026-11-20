@@ -1,5 +1,52 @@
 # Runbook
 
+## Live optimizer demo (Parts A and B: PostgreSQL + Calcite)
+
+Prerequisites: the instrumented PostgreSQL build is installed in `postgres-debug-install/`, the JOB cluster is `/opt/homebrew/var/postgresql@16`, and the `adbms_sim` five-table schema is loaded in database `job`.
+
+Build/install the event instrumentation after source edits:
+
+```bash
+cd postgres-src
+make -j8
+make install
+```
+
+Start the local cluster on port 5434 if it is stopped:
+
+```bash
+postgres-debug-install/bin/pg_ctl -D /opt/homebrew/var/postgresql@16 \
+  -o '-p 5434 -c logging_collector=off' \
+  -l /tmp/adbms-phase1-live.log start
+```
+
+Start the API from the repository root; its root route serves the committed Vite build in `ui/live-app/dist`:
+
+```bash
+.venv/bin/python -m pip install -r requirements.txt
+mvn -q -DskipTests compile dependency:build-classpath -Dmdep.outputFile=target/calcite.classpath
+.venv/bin/uvicorn backend.server:app --host 127.0.0.1 --port 8000
+```
+
+Open `http://localhost:8000`. Paste any single-schema SELECT/JOIN SQL or choose one of the two examples, then Run query. `POST /optimize` sends `EXPLAIN (FORMAT JSON)` inside a read-only transaction with `geqo=off`, `join_collapse_limit=20`, `from_collapse_limit=20`, and `pg_prune_log=on` only for the target EXPLAIN. PostgreSQL JSON events are captured by psycopg's notice handler, not by tailing server logs. Immediately after EXPLAIN, the endpoint disables the logging GUC before querying any stats; this avoids reusing planner-local event state. Calcite receives a fresh `pg_class`/`pg_stats`/cost-GUC snapshot and the current request's PG event/EXPLAIN row estimates. Its Volcano run uses the existing `pg_scalar_v1` cost provider and writes memo JSONL plus a plan dump. Each run has a unique ID; generated inputs and outputs are stored under `data/{stats,logs,plans}/live/`. Both engines cap events at 20,000 and the request timeout is 30 seconds. Calcite cross-schema joins are currently rejected with a readable message.
+
+For frontend development without rebuilding:
+
+```bash
+cd ui/live-app
+npm run dev
+```
+
+Vite proxies `/optimize`, `/examples`, and `/health` to `http://127.0.0.1:8000`. Production/static frontend build:
+
+```bash
+cd ui/live-app
+npm install
+npm run build
+```
+
+Stop the API with Ctrl-C and PostgreSQL with `postgres-debug-install/bin/pg_ctl -D /opt/homebrew/var/postgresql@16 stop -m fast`. The current web UI has the PostgreSQL lattice and plan; Calcite live service and the playback controls are the next work package.
+
 ## Local PostgreSQL debug setup
 
 Repository helper: `./pg-debug-setup.sh {status|start|connect|stop}`. It targets the local debug installation under `postgres-debug-install`, the data directory under `postgres-debug-data` (unless a Homebrew cluster containing the JOB marker OID 16388 is detected), and port 5433 by default. `PGPORT` overrides the port. `ADBMS_ROOT`, `PGUSER`, and `PGDATABASE` may also override helper defaults. The sample cluster remains on 5433; the JOB cluster is `/opt/homebrew/var/postgresql@16` and runs on port 5434.
@@ -146,3 +193,52 @@ Screenshot filenames and manual presentation steps are in `report/SCREENSHOT_GUI
 A seeded sample (`random.Random(20261116)`) selected `3b`, `5b`, and `6f` from the local pool of 20 JOB queries with 3–5 relations, excluding the original Phase 1 three. Recreate their PostgreSQL and Calcite data with the exact commands in [report/DEMO_RUN.md](../report/DEMO_RUN.md). The instrumented PG runner defaults to missing artifacts only; use explicit IDs and `--overwrite` only when intentionally replacing existing PG output. The current `data/stats/pg_stats.json` covers all relations found in `queries/job/*.sql`.
 
 For a clean presentation launch, activate `.venv` and run `streamlit run ui/app.py`. The sidebar currently discovers six completed query IDs. The playback timeline and high-cardinality Calcite memo detail are deterministic samples for browser performance; displayed aggregate counts and raw files remain based on complete JSONL traces.
+
+## 2026-11-18 — Shared PG scalar model and Faker simulation
+
+The default Calcite runner installs PostgreSQL row-count and `pg_scalar_v1` cost metadata before Volcano root registration. Run a dedicated JOB cost-model trace without replacing Phase 1 files:
+
+```sh
+mvn -q -DskipTests package
+mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args='1a pgcost'
+python3 analysis/validate_log.py data/logs/calcite_1a_pgcost.jsonl
+```
+
+The `pgcost` argument adds a suffix to output filenames; it preserves `calcite_1a.jsonl` and its plan.
+
+The Faker simulation uses a new schema in the existing JOB database and separate PostgreSQL stats:
+
+```sh
+python3 -m pip install -r requirements.txt
+python3 simulation/generate_demo.py
+PGPORT=5434 PGUSER=ayushpatel PGDATABASE=job ./pg-debug-setup.sh start
+PGPORT=5434 PGUSER=ayushpatel PGDATABASE=job postgres-debug-install/bin/psql -h localhost -p 5434 -U ayushpatel -d job -v ON_ERROR_STOP=1 -f data/simulation/seed_data.sql
+PGPORT=5434 PGUSER=ayushpatel PGDATABASE=job postgres-debug-install/bin/psql -h localhost -p 5434 -U ayushpatel -d job -v ON_ERROR_STOP=1 -q -c 'ANALYZE adbms_sim.department; ANALYZE adbms_sim.student; ANALYZE adbms_sim.instructor; ANALYZE adbms_sim.course; ANALYZE adbms_sim.enrollment;'
+PGPORT=5434 PGUSER=ayushpatel PGDATABASE=job python3 analysis/extract_pg_stats.py --schema adbms_sim --output-dir data/simulation/stats --query-dir queries/simulation
+PGPORT=5434 PGUSER=ayushpatel PGDATABASE=job python3 analysis/run_pg_instrumented.py enrollment_path --query-dir queries/simulation --server-log /opt/homebrew/var/postgresql@16/server.log --overwrite
+mvn -q -DskipTests package
+ADBMS_QUERY_DIR=queries/simulation ADBMS_CALCITE_MODEL=src/main/resources/model_simulation.json ADBMS_STATS_DIR=data/simulation/stats mvn -q exec:java -Dexec.mainClass=org.example.JobCalciteRunner -Dexec.args=enrollment_path
+python3 analysis/validate_log.py data/logs/pg_enrollment_path.jsonl
+python3 analysis/validate_log.py data/logs/calcite_enrollment_path.jsonl
+python3 analysis/compare_simulation_estimates.py
+```
+
+Seed inserts use `ON CONFLICT DO NOTHING`; they do not delete or update records. See [`docs/simulation.md`](../docs/simulation.md) for schema, SQL types, FDs, current results, and limits, and [`docs/cost_model.md`](../docs/cost_model.md) for formulas and unmodeled PostgreSQL path details.
+
+## 2026-11-18 — Live two-engine demo
+
+From the repository root, launch the live service and UI with `./run_live.sh`. It checks/starts the JOB PostgreSQL cluster on port 5434, compiles Calcite and its runtime classpath, starts the FastAPI service on port 8000, then opens the browser. Paste any supported SELECT query from one PostgreSQL schema, or use the built-in Faker and JOB examples, then press **Run query**. Events are collected while PostgreSQL and Calcite plan that request and stored under `data/{logs,plans,stats}/live/<run_id>/`; the UI replays those live events and displays both plans. The API restricts requests to joins within a single schema.
+
+For a capture from the repository's running services, use `npm run screenshots` from `ui/live-app/`. It records the halfway replay as `report/figs/live-mid-run.png` and the completed state as `report/figs/live-finished.png`. If the UI process needs a separate terminal, run `.venv/bin/uvicorn backend.server:app --host 127.0.0.1 --port 8000` from the root, then run the capture command. These screenshots were captured after a fresh Faker demo query; the two engines reported 1,579 PG events and 2,155 Calcite events in that live response.
+
+## Live UI visualizer and screenshots (phase1-live)
+
+Start from the repository root with `./run_live.sh`. The live page plans the entered SQL in both engines and replays those request-specific event streams. For a fresh Faker midpoint and JOB 1a final comparison capture, keep the API available at port 8000, then run:
+
+```sh
+cd ui/live-app
+npm run build
+npm run screenshots
+```
+
+This checks the Faker replay graph and selected `{e,s}` candidate-method panel, checks JOB 1a HTTP success and event counts, skips to the end to verify both final plan trees, and writes `report/figs/live-tree-replay-midpoint.png` and `report/figs/live-job1a-final-comparison.png`. If Chromium cannot launch under the workspace sandbox on macOS, run the capture in a permitted host context; the failure is the browser process permission, not the UI build. `report/SCREENSHOT_GUIDE.md` has manual launch/presentation instructions.

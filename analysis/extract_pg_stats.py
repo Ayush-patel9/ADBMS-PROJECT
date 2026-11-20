@@ -16,12 +16,13 @@ def discover_query_relations(query_dir: Path) -> dict[str, list[str]]:
     """Read relation names from every SQL file so new JOB queries need no code edits."""
     queries: dict[str, list[str]] = {}
     table_pattern = re.compile(
-        r'(?im)(?:\bFROM\s+|,\s*)(?:"([a-zA-Z0-9_]+)"|([a-zA-Z][a-zA-Z0-9_]*))\s+(?:AS\s+)?[a-zA-Z][a-zA-Z0-9_]*'
+        r'(?im)(?:\b(?:FROM|JOIN)\s+|,\s*)'
+        r'(?:(?:"?([a-zA-Z0-9_]+)"?)\s*\.\s*)?'
+        r'"?([a-zA-Z][a-zA-Z0-9_]*)"?\s+(?:AS\s+)?[a-zA-Z][a-zA-Z0-9_]*'
     )
     for sql_path in sorted(query_dir.glob("*.sql")):
         sql = sql_path.read_text()
-        relations = sorted({(match.group(1) or match.group(2)).lower()
-                            for match in table_pattern.finditer(sql)})
+        relations = sorted({match.group(2).lower() for match in table_pattern.finditer(sql)})
         if relations:
             queries[sql_path.stem] = relations
     return queries

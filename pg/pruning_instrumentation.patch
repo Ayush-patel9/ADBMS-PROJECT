@@ -742,3 +742,76 @@ index 00000000000..a2bbe25fced
 +                                  int level);
 +
 +#endif                          /* PRUNELOG_H */
+diff --git a/src/backend/optimizer/path/joinrels.c b/src/backend/optimizer/path/joinrels.c
+index 4125045f21a..e87e4e7bdbd 100644
+--- a/src/backend/optimizer/path/joinrels.c
++++ b/src/backend/optimizer/path/joinrels.c
+@@ -77,6 +77,11 @@ join_search_one_level(PlannerInfo *root, int level)
+ 	int			k;
+ 
+ 	Assert(joinrels[level] == NIL);
++	if (pg_prune_log)
++		pg_prune_log_event(root, "rule_fired", level, NULL,
++						   "JoinSearchLevelStart", "", -1, -1, -1,
++						   "not_pruned", NULL,
++						   "{\"source\":\"join_search_one_level\"}");
+ 
+ 	/* Set join_cur_level so that new joinrels are added to proper list */
+ 	root->join_cur_level = level;
+diff --git a/src/backend/optimizer/util/pathnode.c b/src/backend/optimizer/util/pathnode.c
+index ac18d1841c5..134e25c7367 100644
+--- a/src/backend/optimizer/util/pathnode.c
++++ b/src/backend/optimizer/util/pathnode.c
+@@ -67,6 +67,7 @@ static bool ris_contain_references_to(PlannerInfo *root, List *rinfos,
+ 									  Relids relids);
+ static char *pg_prune_path_extra(Path *path, const char *source,
+ 								 const char *action);
++static char *pg_prune_path_id(Path *path);
+ 
+ PlannerInfo *pg_prune_current_root = NULL;
+ static uint64 pg_prune_seq = 0;
+@@ -983,7 +984,7 @@ static char *
+ pg_prune_path_extra(Path *path, const char *source, const char *action)
+ {
+ 	StringInfoData extra;
+-	char	   *pathid = psprintf("%p", path);
++	char	   *pathid = pg_prune_path_id(path);
+ 
+ 	initStringInfo(&extra);
+ 	appendStringInfoString(&extra, "{\"source\":");
+@@ -996,12 +997,34 @@ pg_prune_path_extra(Path *path, const char *source, const char *action)
+ 	escape_json(&extra, nodeToString(path->pathkeys));
+ 	appendStringInfoString(&extra, ",\"required_outer\":");
+ 	escape_json(&extra, bmsToString(PATH_REQ_OUTER(path)));
+-	appendStringInfo(&extra, ",\"base_rows\":%.17g", path->parent->tuples);
++	appendStringInfo(&extra, ",\"base_rows\":%.17g,\"children\":", path->parent->tuples);
++	if (IsA(path, NestPath) || IsA(path, MergePath) || IsA(path, HashPath))
++	{
++		JoinPath *join_path = (JoinPath *) path;
++		char *outer_id = pg_prune_path_id(join_path->outerjoinpath);
++		char *inner_id = pg_prune_path_id(join_path->innerjoinpath);
++
++		appendStringInfoString(&extra, "{\"outer\":");
++		escape_json(&extra, outer_id);
++		appendStringInfoString(&extra, ",\"inner\":");
++		escape_json(&extra, inner_id);
++		appendStringInfoChar(&extra, '}');
++		pfree(outer_id);
++		pfree(inner_id);
++	}
++	else
++		appendStringInfoString(&extra, "null");
+ 	appendStringInfoChar(&extra, '}');
+ 	pfree(pathid);
+ 	return extra.data;
+ }
+ 
++static char *
++pg_prune_path_id(Path *path)
++{
++	return path ? psprintf("%p", path) : pstrdup("");
++}
++
+ /*
+  * add_path_precheck
+  *	  Check whether a proposed new path could possibly get accepted.

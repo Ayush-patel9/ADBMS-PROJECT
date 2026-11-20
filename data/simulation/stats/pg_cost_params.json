@@ -1,0 +1,24 @@
+{
+  "database": "job",
+  "parameters": {
+    "geqo": "on",
+    "work_mem": "4096",
+    "seq_page_cost": "1",
+    "cpu_tuple_cost": "0.01",
+    "enable_seqscan": "on",
+    "geqo_threshold": "12",
+    "enable_hashjoin": "on",
+    "enable_nestloop": "on",
+    "enable_indexscan": "on",
+    "enable_mergejoin": "on",
+    "random_page_cost": "4",
+    "cpu_operator_cost": "0.0025",
+    "enable_bitmapscan": "on",
+    "from_collapse_limit": "8",
+    "join_collapse_limit": "8",
+    "cpu_index_tuple_cost": "0.005",
+    "effective_cache_size": "524288",
+    "enable_indexonlyscan": "on"
+  },
+  "captured_at": "2026-11-18T17:43:44.756893+05:30"
+}
