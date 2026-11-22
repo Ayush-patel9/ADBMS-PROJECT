@@ -1,34 +1,137 @@
-import {useMemo,useState} from 'react';
-import type {PgEvent,PgState,PlanNode} from '../types';
+import { useMemo, useState } from 'react';
+import type { Derivation, DisplayTree, PgEvent } from '../types';
+import { formatNumber, operatorName } from '../state/plans';
+import { pgBuild, pgInputs, pgReason, pgReplay, pgTree, pruned, reducePg } from '../state/reducer';
+import OperatorBuild from './OperatorBuild';
+import SearchGraph from './SearchGraph';
+import Timeline, { useReplay } from './Timeline';
+import TreeGraph from './TreeGraph';
 
-type SetNode={key:string;level:number;set:string;events:PgEvent[];generated:number;kept:number;pruned:number};
-function CandidateMini({event,state,seen}:{event:PgEvent;state:PgState;seen:Set<string>}){
- const id=event.candidate_id??event.path_id??'',loop=Boolean(id&&seen.has(id)),next=new Set(seen);if(id)next.add(id);
- const children=event.children&&!loop?[0,1].map(index=>({id:event.child_candidate_ids[index]??null,pointer:[event.children!.outer,event.children!.inner][index],event:event.child_candidate_ids[index]?state.byId.get(event.child_candidate_ids[index]!):undefined})):[];
- return <div className="candidate-mini"><div className="candidate-root"><b>{event.op}</b><span>{event.relation_set} · cost {event.total_cost??'not logged'} · rows {event.rows??'not logged'}</span></div>{children.length>0?<div className="candidate-branches">{children.map(({id:childId,pointer,event:child},i)=>child?<CandidateMini key={child.candidate_id??child.path_id??i} event={child} state={state} seen={next}/>:<div className="candidate-leaf" key={childId??pointer??i}>child path #{childId??pointer??'not logged'}<small>Child candidate is outside the captured event prefix.</small></div>)}</div>:<div className="candidate-leaves"/>}</div>
+const pageSize = 8;
+
+function Candidate({ event, onClick, note, active }: {
+  event: PgEvent; onClick?: () => void; note?: string; active?: boolean;
+}) {
+  const content = <><strong>{operatorName(event.op)}</strong><span>{note ?? (event.join_order || 'Path')}</span>
+    <small>{formatNumber(event.total_cost)}</small></>;
+  return onClick
+    ? <button type="button" className="choice-row" aria-pressed={active} onClick={onClick}>{content}</button>
+    : <div className="choice-row">{content}</div>;
 }
-function CandidateTree({event,state}:{event:PgEvent;state:PgState}){return <div className="pg-candidate-tree"><CandidateMini event={event} state={state} seen={new Set()}/></div>}
-export default function PgPanel({state,plan,onSelect,phase}:{state:PgState;plan?:PlanNode;onSelect?:(event:PgEvent)=>void;phase:string}){
- const[selected,setSelected]=useState<string|null>(null);
- const nodes=useMemo(()=>{const grouped=new Map<string,PgEvent[]>();for(const event of state.byId.values()){if(!event.relation_set||event.relation_set==='{}')continue;const key=`${event.level}:${event.relation_set}`;grouped.set(key,[...(grouped.get(key)??[]),event]);}return [...grouped].map(([key,events])=>{const current=events.sort((a,b)=>a.seq-b.seq),generatedIds=new Set(state.visible.filter(e=>e.type==='path_event'&&e.candidate_id&&e.relation_set===current[0].relation_set).map(e=>e.candidate_id));return{key,level:current[0].level,set:current[0].relation_set,events:current,generated:generatedIds.size,kept:current.filter(e=>e.status==='accepted'||e.status==='final').length,pruned:current.filter(e=>e.status==='rejected'||e.status==='removed').length} as SetNode});},[state]);
- const selectedNode=nodes.find(n=>n.key===selected)??nodes[0]??null;
- const edges=useMemo(()=>{const byPath=state.byId,seen=new Set<string>(),result:{source:string;target:string}[]=[];for(const node of nodes){const first=node.events.find(e=>e.children);if(!first?.children)continue;for(const id of first.child_candidate_ids){const child=id?byPath.get(id):undefined;if(!child)continue;const target=`${child.level}:${child.relation_set}`,key=`${node.key}->${target}`;if(target!==node.key&&!seen.has(key)&&nodes.some(n=>n.key===target)){seen.add(key);result.push({source:node.key,target});}}}return result;},[nodes,state]);
- const all=nodes.flatMap(n=>n.events),current=state.visible[state.visible.length-1],kept=all.filter(e=>e.status==='accepted'||e.status==='final').length,generated=new Set(state.visible.filter(e=>e.type==='path_event'&&e.candidate_id&&e.relation_set!=='{}').map(e=>e.candidate_id)).size,pruned=all.filter(e=>e.status==='rejected'||e.status==='removed').length;
- const levelX=(level:number)=>30+(level-1)*205,levelGroups=new Map<number,SetNode[]>();for(const node of nodes)levelGroups.set(node.level,[...(levelGroups.get(node.level)??[]),node]);
- const pos=new Map<string,{x:number;y:number}>();for(const [level,group] of levelGroups)group.forEach((n,i)=>pos.set(n.key,{x:levelX(level),y:54+i*83}));
- const width=Math.max(700,...[...levelGroups.keys()].map(level=>levelX(level)+205)),height=Math.max(330,...[...levelGroups.values()].map(g=>54+g.length*83));
- return <section className="panel"><header><div><span className="eyebrow">POSTGRESQL · SYSTEM-R DP</span><h2>Join derivation tree</h2></div><div className="phase-stack"><span className="phase-label">{phase}</span><span className="pill blue">{state.visible.length} events</span></div></header><div className="metric-row"><div><b>{generated}</b><small>candidate paths generated</small></div><div><b className="green">{kept}</b><small>kept in current pathlists</small></div><div><b className="red">{pruned}</b><small>rejected or removed</small></div></div>
-  <div className="lattice-scroll"><svg className="lattice pg-derivation" viewBox={`0 0 ${width} ${height}`} style={{width:`${width}px`,height:`${height}px`}}>
-   <defs><marker id="pg-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#6685a9"/></marker></defs>
-   {edges.map((edge,i)=>{const a=pos.get(edge.source),b=pos.get(edge.target);if(!a||!b)return null;return <path key={`${edge.source}-${edge.target}-${i}`} className="derivation-edge" d={`M${a.x+166},${a.y+26} C${a.x+196},${a.y+26} ${b.x-24},${b.y+26} ${b.x-5},${b.y+26}`} markerEnd="url(#pg-arrow)"/>;})}
-   {[...levelGroups.keys()].sort((a,b)=>a-b).map(level=><text key={level} className="level" x={levelX(level)+76} y={height-10} textAnchor="middle">DP level {level}</text>)}
-   {nodes.map(node=>{const p=pos.get(node.key)!;const selectedNow=node.key===selectedNode?.key,fill=node.kept?'#164334':node.pruned&&node.generated===node.pruned?'#273142':'#23354d',stroke=node.kept?'#48ce92':selectedNow?'#fff':node.pruned&&node.generated===node.pruned?'#697789':'#5d93d0';return <g key={node.key} className="derivation-node" transform={`translate(${p.x},${p.y})`} tabIndex={0} role="button" aria-label={`Relation set ${node.set}, kept ${node.kept} of ${node.generated}`} onClick={()=>setSelected(node.key)} onMouseEnter={()=>setSelected(node.key)}>
-    <rect width="168" height="54" rx="9" fill={fill} stroke={stroke}/><text x="84" y="21" textAnchor="middle" className="set-label">{node.set}</text><text x="84" y="40" textAnchor="middle" className="set-count">kept {node.kept} / generated {node.generated}</text>
-   </g>;})}
-  </svg></div>
-  <div className="event-line">{current?`Step ${current.seq}: ${current.op} ${current.status??current.type} · ${current.relation_set} · cost ${current.total_cost??'not logged'} · rows ${current.rows??'not logged'}`:'Run a query to build the PostgreSQL search-space graph.'}</div>
-  {selectedNode&&<details open><summary>Candidates for {selectedNode.set} · kept {selectedNode.kept} / generated {selectedNode.generated}</summary><MethodSummary events={selectedNode.events}/><div className="candidate-list">{selectedNode.events.map(e=>{const removed=e.status==='rejected'||e.status==='removed',dominator=e.dominated_by_candidate_id?state.byId.get(e.dominated_by_candidate_id):null,reason=e.reason==='dominated_by_cheaper'&&dominator?`cost ${e.total_cost??'not logged'} > ${dominator.total_cost??'not logged'} (candidate ${e.dominated_by_candidate_id})`:e.reason==='dominated_by_pathkeys'?`pathkeys dominated by candidate ${e.dominated_by_candidate_id??'not logged'}`:e.reason==='precheck_reject'?'precheck rejected':e.reason??'candidate removed';return <article key={e.candidate_id??e.path_id??e.seq} className={`candidate-row ${removed?'candidate-pruned':''} ${e.status==='accepted'||e.status==='final'?'candidate-kept':''}`}><div className="candidate-status"><b>{e.status??'generated'}</b><span>{removed?`pruned: ${reason}`:e.status==='accepted'||e.status==='final'?'winner kept':'awaiting pathlist decision'}</span></div><CandidateTree event={e} state={state}/><button className="inspect-button" onClick={()=>onSelect?.(e)}>Inspect candidate {e.candidate_id??e.path_id}</button></article>;})}</div></details>}
-  {plan&&<details><summary>EXPLAIN input plan JSON</summary><pre className="memo-plan">{JSON.stringify(plan,null,2)}</pre></details>}
- </section>
+
+export default function PgPanel({ events, plan, running }: { events: PgEvent[]; plan: DisplayTree | null; running: boolean }) {
+  const [selection, setSelection] = useState<string | null>(null);
+  const [candidate, setCandidate] = useState<string | null>(null);
+  const [limit, setLimit] = useState(pageSize);
+  const points = useMemo(() => pgReplay(events), [events]);
+  const replay = useReplay(points, running);
+  const complete = useMemo(() => reducePg(events, events.length), [events]);
+  const nodes = useMemo(() => [...complete.sets.values()].map(group => group.graph), [complete]);
+  const state = useMemo(() => running || replay.final ? complete : reducePg(events, replay.frame?.index ?? 0),
+    [complete, events, running, replay.final, replay.frame]);
+  const branches = useMemo(() => replay.final ? [] : pgBuild(state, replay.frame, replay.scope),
+    [state, replay.final, replay.frame, replay.scope]);
+  const activeId = selection ?? replay.frame?.focus ?? null;
+  const active = activeId ? state.sets.get(activeId) : undefined;
+  const frameCandidate = replay.frame?.candidate ? state.paths.get(replay.frame.candidate) : undefined;
+  const explicit = candidate ? state.paths.get(candidate) : undefined;
+  const activeCandidate = explicit ?? (replay.frame?.focus === activeId ? frameCandidate : undefined);
+  const preview = activeCandidate && (explicit || !pruned(activeCandidate))
+    ? activeCandidate : active?.winner;
+  const display = preview ? pgTree(preview, state.paths) : null;
+  const groups = [...state.sets.values()];
+  const totals = groups.reduce((sum, group) => ({
+    generated: sum.generated + group.candidates.length,
+    kept: sum.kept + group.survivors.length,
+    pruned: sum.pruned + group.rejected.length,
+  }), { generated: 0, kept: 0, pruned: 0 });
+  const prunedShare = totals.generated ? Math.round(100 * totals.pruned / totals.generated) : 0;
+  const links: Derivation[] = groups.flatMap(group => {
+    const focusedPath = activeId === group.graph.id ? preview : undefined;
+    const path = focusedPath ?? group.winner ?? group.candidates.find(item => item.child_candidate_ids.length);
+    const inputs = pgInputs(path, state.paths).filter(input => input !== group.graph.id && state.sets.has(input));
+    return inputs.length ? [{ target: group.graph.id, inputs: [...new Set(inputs)] }] : [];
+  });
+  const reasons = new Map<string, number>();
+  for (const event of active?.rejected ?? []) {
+    const reason = pgReason(event);
+    reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+  }
+  const dominator = activeCandidate?.dominated_by_candidate_id
+    ? state.paths.get(activeCandidate.dominated_by_candidate_id) : undefined;
+
+  function select(id: string | null) {
+    setSelection(id);
+    setCandidate(null);
+    setLimit(pageSize);
+  }
+
+  return <section className="engine-panel" aria-labelledby="pg-title">
+    <header className="engine-heading">
+      <div className="engine-symbol pg-symbol" aria-hidden="true">Pg</div>
+      <div><div className="engine-name">PostgreSQL</div><h2 id="pg-title">Join search & pruning</h2></div>
+      <div className="engine-method">Dynamic programming</div>
+    </header>
+
+    <div className="pruning-overview">
+      <div className="metrics">
+        <div><b>{totals.generated.toLocaleString()}</b><span>Generated</span></div>
+        <div className="kept"><b>{totals.kept.toLocaleString()}</b><span>Kept</span></div>
+        <div className="pruned"><b>{totals.pruned.toLocaleString()}</b><span>Pruned</span></div>
+      </div>
+      <div className="pruning-meter">
+        <strong>{prunedShare}% pruned</strong>
+        <div className="meter-track" aria-hidden="true"><span style={{ width: prunedShare + '%' }}/></div>
+      </div>
+    </div>
+
+    <Timeline replay={replay} planId="postgresql-plan" scopeLabel={replay.scope ? complete.sets.get(replay.scope)?.graph.label : undefined}/>
+    {replay.final ? <section id="postgresql-plan" className="final-plan pg-final-tree">
+      <div className="plan-heading"><h3>Final extracted plan</h3>{plan && <span>Cost {formatNumber(plan.cost)}</span>}</div>
+      {plan ? <TreeGraph plan={plan}/> : <p>PostgreSQL did not return a plan tree.</p>}
+    </section> : <OperatorBuild branches={branches} status={running ? 'Live planner trace' : replay.frame?.label}/>}
+    <div className="graph-caption">
+      <div><h3>Join derivations</h3><p>Select a set to see what survived and why.</p></div>
+      {selection && <button type="button" className="quiet-button" onClick={() => select(null)}>Clear selection</button>}
+    </div>
+    <SearchGraph nodes={nodes} visible={new Map(groups.map(group => [group.graph.id, group.graph]))}
+      links={links} selection={activeId} onSelect={select}/>
+
+    {active && <div className="set-inspector">
+      <div className="inspector-heading">
+        <div><h3>{active.graph.label}</h3><p>{active.survivors.length} kept · {active.rejected.length} pruned{active.pending.length > 0 && ' · ' + active.pending.length + ' pending'}</p></div>
+        {!running && replay.scope !== activeId && <button type="button" className="quiet-button" onClick={() => {
+          select(null);
+          replay.replaySet(activeId);
+        }}>Replay this set</button>}
+      </div>
+      <div className="choice-columns">
+        <div><h4>Kept paths</h4>
+          {active.survivors.slice(0, limit).map(event => <Candidate key={event.seq} event={event}
+            active={candidate === event.candidate_id} onClick={() => setCandidate(event.candidate_id)}/>)}
+          {!active.survivors.length && <p>No path kept yet.</p>}
+        </div>
+        <div><h4>Pruning decisions</h4>
+          {[...reasons].map(([reason, count]) => <div key={reason} className="reason-row"><span>{reason}</span><b>{count}</b></div>)}
+          {active.rejected.length === 0 && <p>No paths pruned yet.</p>}
+          {active.rejected.length > 0 && <details>
+            <summary>Inspect pruned paths</summary>
+            {active.rejected.slice(0, limit).map(event => <Candidate key={event.seq} event={event}
+              active={candidate === event.candidate_id} note={pgReason(event)} onClick={() => setCandidate(event.candidate_id)}/>)}
+          </details>}
+        </div>
+      </div>
+      {Math.max(active.rejected.length, active.survivors.length) > limit &&
+        <button type="button" className="quiet-button" onClick={() => setLimit(limit + pageSize)}>Show more paths</button>}
+      {(explicit || activeCandidate && pruned(activeCandidate)) && <div className="plan-preview">
+        {explicit && <div className="plan-heading"><h4>Candidate path</h4></div>}
+        {activeCandidate && pruned(activeCandidate) && <p className="decision-note">
+          {pgReason(activeCandidate)}{dominator ? ' · ' + operatorName(dominator.op) + ' at ' + formatNumber(dominator.total_cost) : ''}
+          {!explicit && display ? ' · Continuing with a surviving path' : ''}
+        </p>}
+        {explicit && display && <TreeGraph plan={display}/>}
+      </div>}
+    </div>}
+
+  </section>;
 }
-function MethodSummary({events}:{events:PgEvent[]}){const methods=new Map<string,{generated:Set<string>;kept:Set<string>;lost:Set<string>}>();for(const e of events){if(!/^(HashJoin|NestLoop|MergeJoin)$/.test(e.op)||!e.candidate_id)continue;const m=methods.get(e.op)??{generated:new Set<string>(),kept:new Set<string>(),lost:new Set<string>()};m.generated.add(e.candidate_id);if(e.status==='accepted'||e.status==='final')m.kept.add(e.candidate_id);if(e.status==='rejected'||e.status==='removed')m.lost.add(e.candidate_id);methods.set(e.op,m)}if(!methods.size)return null;return <div className="method-summary"><b>{methods.size} join methods in this set</b>{[...methods].map(([op,m])=><span key={op}>{op}: {m.kept.size?`${m.kept.size} kept`:''}{m.kept.size&&m.lost.size?' · ':''}{m.lost.size?`${m.lost.size} pruned`:''}{!m.kept.size&&!m.lost.size?`${m.generated.size} pending`:''}</span>)}</div>}

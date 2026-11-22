@@ -1,19 +1,24 @@
 from __future__ import annotations
 
+import csv
 import json
+import logging
 import os
 import re
 import subprocess
 import tempfile
 import time
 import uuid
+from queue import SimpleQueue
+from threading import Thread
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Iterator
 
 import psycopg
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from psycopg import sql
 
@@ -24,6 +29,8 @@ DIST = ROOT / "ui/live-app/dist"
 LIVE_LOGS = ROOT / "data/logs/live"
 LIVE_PLANS = ROOT / "data/plans/live"
 _CALCITE_CLASSPATH: str | None = None
+LOGGER = logging.getLogger(__name__)
+Publish = Callable[[dict[str, Any]], None]
 
 app = FastAPI(title="ADBMS Live Optimizer", version="0.1.0")
 app.add_middleware(
@@ -36,6 +43,7 @@ app.add_middleware(
 
 class OptimizeRequest(BaseModel):
     sql: str
+    compact: bool = False
 
 
 def validate_select(statement: str) -> str:
@@ -43,7 +51,8 @@ def validate_select(statement: str) -> str:
     if not query:
         raise HTTPException(status_code=400, detail="Enter a SELECT query.")
     query = query[:-1].rstrip() if query.endswith(";") else query
-    if not re.match(r"(?is)^(select|with)\b", query):
+    first = re.sub(r"(?s)^(?:\s+|--[^\n]*(?:\n|$)|/\*.*?\*/)*", "", query)
+    if not re.match(r"(?i)^(select|with)\b", first):
         raise HTTPException(status_code=400, detail="Only SELECT queries are supported.")
     return query
 
@@ -70,9 +79,14 @@ def normalize_pg_event(record: dict[str, Any]) -> dict[str, Any]:
     elif op == "MakeJoinRel":
         event_type = "relation_candidate"
         status = None
+    elif event == "chosen" and extra.get("source") == "cheapest_total_path":
+        event_type = "chosen"
+        status = "final"
     elif extra.get("path_id") or op == "PathPrecheck":
         event_type = "path_event"
-        if reason == "precheck_reject" or action == "rejected":
+        if event == "generated":
+            status = "generated"
+        elif reason == "precheck_reject" or action == "rejected":
             status = "rejected"
         elif event == "pruned" and action == "removed":
             status = "removed"
@@ -112,34 +126,55 @@ def normalize_pg_event(record: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def normalize_pg_events(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Resolve reused PostgreSQL path pointers into unique per-run candidate IDs."""
-    candidates_by_pointer: dict[str, str] = {}
-    next_candidate = 0
-    normalized: list[dict[str, Any]] = []
-    for record in records:
+class PgTraceNormalizer:
+    """Resolve reused path pointers as planner notices arrive."""
+
+    def __init__(self) -> None:
+        self.candidates_by_pointer: dict[str, str] = {}
+        self.next_candidate = 0
+        self.pending_precheck: tuple[tuple[Any, ...], str] | None = None
+
+    def add(self, record: dict[str, Any]) -> dict[str, Any]:
         event = normalize_pg_event(record)
         extra = record.get("extra") or {}
         pointer = extra.get("path_id")
         action = extra.get("action")
-        is_precheck_reject = event["type"] == "path_event" and event["reason"] == "precheck_reject"
-        if event["type"] == "path_event" and ((pointer and action == "considered") or is_precheck_reject):
-            next_candidate += 1
-            candidate_id = f"pg-{next_candidate}"
+        precheck = event["op"] == "PathPrecheck" and event["type"] == "path_event"
+        precheck_key = (event["relation_set"], event["startup_cost"], event["total_cost"])
+        if precheck and event["status"] == "rejected" and self.pending_precheck and self.pending_precheck[0] == precheck_key:
+            candidate_id = self.pending_precheck[1]
+            self.pending_precheck = None
+        elif precheck or (event["type"] == "path_event" and pointer and action == "considered"):
+            self.next_candidate += 1
+            candidate_id = f"pg-{self.next_candidate}"
+            if precheck and event["status"] == "generated":
+                self.pending_precheck = (precheck_key, candidate_id)
             if pointer:
-                candidates_by_pointer[str(pointer)] = candidate_id
+                self.candidates_by_pointer[str(pointer)] = candidate_id
         else:
-            candidate_id = candidates_by_pointer.get(str(pointer)) if pointer else None
+            candidate_id = self.candidates_by_pointer.get(str(pointer)) if pointer else None
         children = extra.get("children") if isinstance(extra.get("children"), dict) else {}
-        child_ids = [candidates_by_pointer.get(str(children.get(side))) if children.get(side) else None
+        child_ids = [self.candidates_by_pointer.get(str(children.get(side))) if children.get(side) else None
                      for side in ("outer", "inner")]
         dominated_pointer = record.get("dominated_by")
         event["candidate_id"] = candidate_id
         event["child_candidate_ids"] = child_ids if children else []
-        event["dominated_by_candidate_id"] = (candidates_by_pointer.get(str(dominated_pointer))
+        event["dominated_by_candidate_id"] = (self.candidates_by_pointer.get(str(dominated_pointer))
                                                 if dominated_pointer else None)
-        normalized.append(event)
-    return normalized
+        return event
+
+
+def normalize_pg_events(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    normalizer = PgTraceNormalizer()
+    return [normalizer.add(record) for record in records]
+
+
+def compact_pg_event(event: dict[str, Any]) -> dict[str, Any] | None:
+    if event["type"] not in ("path_event", "chosen"):
+        return None
+    event["extra"] = {key: event["extra"][key] for key in ("source", "required_outer")
+                      if key in event["extra"]}
+    return event
 
 
 def connection_kwargs() -> dict[str, Any]:
@@ -155,17 +190,18 @@ def connection_kwargs() -> dict[str, Any]:
     return kwargs
 
 
-def live_schema(statement: str, cur: Any) -> str:
-    explicit = {m.group(1).replace('"', '').lower() for m in re.finditer(
-        r'(?i)(?:from|join)\s+(?:"([^".]+)"|([a-z_][\w$]*))\s*\.', statement)
-        for _ in [0] if m.group(1)}
-    # Include the unquoted schema capture without confusing unqualified table names.
-    for match in re.finditer(r"(?i)(?:from|join)\s+([a-z_][\w$]*)\s*\.", statement):
-        explicit.add(match.group(1).lower())
-    if len(explicit) > 1:
-        raise HTTPException(status_code=400, detail="Live Calcite currently supports joins within one PostgreSQL schema.")
-    if explicit:
-        return next(iter(explicit))
+def live_schema(plan: dict[str, Any], cur: Any) -> str:
+    def referenced_schemas(node: dict[str, Any]) -> set[str]:
+        schemas = {node["Schema"]} if node.get("Schema") else set()
+        for child in node.get("Plans", []):
+            schemas.update(referenced_schemas(child))
+        return schemas
+
+    schemas = referenced_schemas(plan)
+    if len(schemas) > 1:
+        raise HTTPException(status_code=400, detail="Live Calcite currently supports tables from one PostgreSQL schema per query.")
+    if schemas:
+        return schemas.pop()
     cur.execute("SELECT current_schema()")
     return str(cur.fetchone()[0])
 
@@ -241,8 +277,73 @@ def calcite_classpath() -> str:
     return _CALCITE_CLASSPATH
 
 
+def final_memo_snapshot(dump: str) -> tuple[dict[str, list[int]], list[int]]:
+    """Read final RelSet membership and distinct expressions leading a subset."""
+    sets: dict[str, set[int]] = {}
+    winners: set[int] = set()
+    members: set[int] | None = None
+    for line in dump.splitlines():
+        if match := re.match(r"^Set#(\d+),", line):
+            members = sets.setdefault(match[1], set())
+        elif members is not None and (match := re.match(r"^\t\trel#(\d+):", line)):
+            members.add(int(match[1]))
+        elif members is not None and (match := re.match(r"^\trel#\d+:RelSubset#.*?, best=rel#(\d+)\b", line)):
+            winners.add(int(match[1]))
+    return {key: sorted(ids) for key, ids in sets.items()}, sorted(winners)
+
+
+def normalize_calcite_event(record: dict[str, Any], compact: bool) -> dict[str, Any] | None:
+    extra = record.get("extra") or {}
+    op = record.get("op", "Unknown")
+    event = record.get("event")
+    reason = record.get("reason")
+    event_type = ("subset_winner" if extra.get("source") == "subset_winner" else
+                  "node_registered" if event == "generated" and not extra.get("source") else
+                  "rule_fired" if event == "rule_fired" else
+                  "duplicate_dropped" if event == "pruned" and reason == "duplicate" else
+                  "pruned" if event == "pruned" and reason == "cost_bound" else
+                  "best_changed" if event == "chosen" else
+                  "memo_snapshot" if op == "MemoStats" else "context")
+    if compact and event_type in ("rule_fired", "context"):
+        return None
+    return {"engine": "calcite", "seq": record.get("seq"), "type": event_type,
+            "node_id": extra.get("node_id"), "set_id": extra.get("set_id", record.get("set")),
+            "op": op, "input_node_ids": extra.get("input_node_ids", []),
+            "input_set_ids": extra.get("input_set_ids", []), "join_order": record.get("join_order", ""),
+            "level": record.get("level", 0), "cost": record.get("cost"), "rows": record.get("rows"),
+            "producing_rule": extra.get("rule"), "old_best_node_id": extra.get("old_best_node_id"),
+            "new_best_node_id": extra.get("new_best_node_id"), "old_best_cost": extra.get("old_best_cost"),
+            "new_best_cost": extra.get("new_best_cost"), "reason": reason, "extra": extra}
+
+
+def tail_calcite_log(path: Path, proc: subprocess.Popen, deadline: float) -> Iterator[list[dict[str, Any]]]:
+    offset = 0
+    while True:
+        finished = proc.poll() is not None
+        if time.monotonic() >= deadline and not finished:
+            raise HTTPException(status_code=408, detail="Calcite planning exceeded the 30 second request limit.")
+        batch = []
+        if path.exists():
+            with path.open("rb") as source:
+                source.seek(offset)
+                for line in source:
+                    if not line.endswith(b"\n"):
+                        break
+                    batch.append(json.loads(line))
+                    offset += len(line)
+                    if len(batch) == 256:
+                        yield batch
+                        batch = []
+        if batch:
+            yield batch
+        if finished:
+            return
+        time.sleep(0.025)
+
+
 def run_calcite_live(sql_text: str, run_id: str, stats_dir: Path, pg_log: Path, pg_plan: Path,
-                     remaining_seconds: float) -> tuple[list[dict[str, Any]], str, bool, bool]:
+                     remaining_seconds: float, compact: bool = False,
+                     publish: Publish | None = None) -> tuple[list[dict[str, Any]], str, bool, bool]:
     with tempfile.TemporaryDirectory(prefix="adbms-live-") as tmp:
         sql_dir = Path(tmp)
         (sql_dir / f"{run_id}.sql").write_text(sql_text)
@@ -254,55 +355,57 @@ def run_calcite_live(sql_text: str, run_id: str, stats_dir: Path, pg_log: Path, 
                     "ADBMS_LIVE_PG_LOG": str(pg_log), "ADBMS_LIVE_PG_PLAN": str(pg_plan),
                     "ADBMS_LIVE_CALCITE_LOG": str(calcite_log), "ADBMS_PLAN_DIR": str(LIVE_PLANS),
                     "ADBMS_LOG_DIR": str(LIVE_LOGS)})
-        try:
-            proc = subprocess.run(["java", "-cp", calcite_classpath(), "org.example.JobCalciteRunner", run_id, "live"],
-                                  cwd=ROOT, env=env, capture_output=True, text=True,
-                                  timeout=max(1, remaining_seconds))
-        except subprocess.TimeoutExpired:
-            raise HTTPException(status_code=408, detail="Calcite planning exceeded the 30 second request limit.")
-        if proc.returncode != 0:
-            error_text = (proc.stderr or proc.stdout or "Calcite could not plan the query.").strip()
-            (LIVE_LOGS / f"calcite_{run_id}.error.log").write_text(error_text + "\n")
-            message = error_text.splitlines()
-            detail = next((line for line in reversed(message)
-                           if "Caused by:" in line or "Exception" in line or "Error:" in line),
-                          next((line for line in message if line.strip()), "Calcite could not plan the query."))
-            raise HTTPException(status_code=400, detail=f"Calcite could not plan this query: {detail[-500:]}")
-        debug_lines = [line for line in (proc.stderr or "").splitlines()
+        command = ["java", "-cp", calcite_classpath(), "org.example.JobCalciteRunner", run_id, "live"]
+        deadline = time.monotonic() + max(1, remaining_seconds)
+        events: list[dict[str, Any]] = []
+        truncated = False
+        with (tempfile.TemporaryFile(mode="w+t") as stdout,
+              tempfile.TemporaryFile(mode="w+t") as stderr,
+              subprocess.Popen(command, cwd=ROOT, env=env, stdout=stdout, stderr=stderr) as proc):
+            try:
+                for records in tail_calcite_log(calcite_log, proc, deadline):
+                    batch = []
+                    for record in records:
+                        event = normalize_calcite_event(record, compact)
+                        if event is None:
+                            continue
+                        if len(events) >= EVENT_LIMIT and event["type"] != "memo_snapshot":
+                            truncated = True
+                            continue
+                        events.append(event)
+                        if event["type"] != "memo_snapshot":
+                            batch.append(event)
+                    if batch and publish:
+                        publish({"type": "calcite_events", "events": batch})
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+            stdout.seek(0)
+            stderr.seek(0)
+            error_output = stderr.read()
+            if proc.returncode != 0:
+                error_text = (error_output or stdout.read() or "Calcite could not plan the query.").strip()
+                (LIVE_LOGS / f"calcite_{run_id}.error.log").write_text(error_text + "\n")
+                message = error_text.splitlines()
+                detail = next((line for line in reversed(message)
+                               if "Caused by:" in line or "Exception" in line or "Error:" in line),
+                              next((line for line in message if line.strip()), "Calcite could not plan the query."))
+                raise HTTPException(status_code=400, detail=f"Calcite could not plan this query: {detail[-500:]}")
+        debug_lines = [line for line in error_output.splitlines()
                        if "PG_ROWCOUNT_PROVIDER_" in line or "PG_COST_PROVIDER_" in line]
         (stats_dir / "calcite_debug.log").write_text("\n".join(debug_lines) + ("\n" if debug_lines else ""))
         rowcount_provider_called = any("PG_ROWCOUNT_PROVIDER_CALLED" in line for line in debug_lines)
-    events: list[dict[str, Any]] = []
-    truncated = False
-    with calcite_log.open() as source:
-        for line in source:
-            if len(events) >= EVENT_LIMIT:
-                truncated = True
-                break
-            record = json.loads(line)
-            extra = record.get("extra") or {}
-            op = record.get("op", "Unknown")
-            event = record.get("event")
-            reason = record.get("reason")
-            event_type = ("node_registered" if event == "generated" else
-                          "rule_fired" if event == "rule_fired" else
-                          "duplicate_dropped" if event == "pruned" and reason == "duplicate" else
-                          "best_changed" if event == "chosen" else
-                          "memo_snapshot" if op == "MemoStats" else "context")
-            events.append({"engine": "calcite", "seq": record.get("seq"), "type": event_type,
-                           "node_id": extra.get("node_id"), "set_id": extra.get("set_id", record.get("set")),
-                           "op": op, "input_node_ids": extra.get("input_node_ids", []),
-                           "input_set_ids": extra.get("input_set_ids", []),
-                           "join_order": record.get("join_order", ""),
-                           "level": record.get("level", 0),
-                           "cost": record.get("cost"), "rows": record.get("rows"),
-                           "producing_rule": extra.get("rule"),
-                           "old_best_node_id": extra.get("old_best_node_id"),
-                           "new_best_node_id": extra.get("new_best_node_id"),
-                           "old_best_cost": extra.get("old_best_cost"),
-                           "new_best_cost": extra.get("new_best_cost"),
-                           "reason": reason, "extra": extra})
-    return events, calcite_plan.read_text() if calcite_plan.exists() else "", truncated, rowcount_provider_called
+    plan = calcite_plan.read_text() if calcite_plan.exists() else ""
+    if compact:
+        plan, _, dump = plan.partition("=== VOLCANO MEMO DUMP ===")
+        plan = plan.rstrip()
+        if events and events[-1]["type"] == "memo_snapshot":
+            membership, best = final_memo_snapshot(dump)
+            events[-1]["extra"]["memo_membership"] = membership
+            events[-1]["extra"]["memo_best_rel_ids"] = best
+    if publish and events and events[-1]["type"] == "memo_snapshot":
+        publish({"type": "calcite_events", "events": [events[-1]]})
+    return events, plan, truncated, rowcount_provider_called
 
 
 @app.get("/health")
@@ -315,22 +418,99 @@ def examples() -> list[dict[str, str]]:
     return [
         {"id": "adbms_sim", "label": "Faker demo: five-table join",
          "sql": (ROOT / "queries/simulation/enrollment_path.sql").read_text()},
-        {"id": "job_1a", "label": "JOB query 1a",
-         "sql": (ROOT / "queries/job/1a.sql").read_text()},
+        *({"id": f"job_{path.stem}", "label": f"JOB query {path.stem}", "sql": path.read_text()}
+          for path in sorted((ROOT / "queries/job").glob("*.sql"))),
     ]
+
+
+def saved_benchmark(query: str) -> dict[str, Any] | None:
+    path = ROOT / "data/results/forcing_comparison.csv"
+    if not path.is_file():
+        return None
+    try:
+        with path.open(newline="") as source:
+            rows = list(csv.DictReader(source))
+        for query_id in sorted({row["query"] for row in rows}):
+            if not re.fullmatch(r"[0-9]+[a-z]", query_id):
+                continue
+            original = ROOT / "data/queries/job" / f"{query_id}.sql"
+            if not original.is_file() or query != original.read_text().strip().removesuffix(";").rstrip():
+                continue
+            plans = {row["plan"]: row for row in rows if row["query"] == query_id}
+            measurements = {}
+            for key in ("native", "calcite_forced"):
+                row = plans[key]
+                measurements[key] = {
+                    "cost": float(row["pg_estimated_cost"]),
+                    "median_ms": float(row["actual_runtime_median_ms"]),
+                    "min_ms": float(row["actual_runtime_min_ms"]),
+                    "max_ms": float(row["actual_runtime_max_ms"]),
+                    "join_order": row["join_order"],
+                    "operators": row["operators"].split(";"),
+                }
+            return {"query_id": query_id, "method": "guc_fallback", "runs": 5,
+                    "match": plans["calcite_forced"]["forced_ok"], **measurements}
+    except (OSError, KeyError, ValueError):
+        LOGGER.warning("Could not read the saved PostgreSQL forcing benchmark", exc_info=True)
+    return None
 
 
 @app.post("/optimize")
 def optimize(request: OptimizeRequest) -> dict[str, Any]:
+    return optimize_query(validate_select(request.sql), request.compact, uuid.uuid4().hex[:12])
+
+
+@app.post("/optimize/stream")
+def optimize_stream(request: OptimizeRequest) -> StreamingResponse:
     query = validate_select(request.sql)
-    started = time.monotonic()
     run_id = uuid.uuid4().hex[:12]
+    messages: SimpleQueue[dict[str, Any]] = SimpleQueue()
+
+    def worker() -> None:
+        try:
+            result = optimize_query(query, True, run_id, messages.put)
+            messages.put({"type": "complete", "calcite_plan": result["calcite_plan"],
+                          "truncated": result["truncated"], "schema": result["schema"],
+                          "calcite_rowcount_provider_called": result["calcite_rowcount_provider_called"],
+                          "benchmark": saved_benchmark(query)})
+        except HTTPException as exc:
+            messages.put({"type": "error", "detail": exc.detail})
+        except Exception:
+            LOGGER.exception("Plan stream failed for run %s", run_id)
+            messages.put({"type": "error", "detail": "The planner stream failed."})
+
+    def stream() -> Iterator[str]:
+        Thread(target=worker, daemon=True).start()
+        yield json.dumps({"type": "start", "run_id": run_id}) + "\n"
+        while True:
+            message = messages.get()
+            yield json.dumps(message, separators=(",", ":"), allow_nan=False) + "\n"
+            if message["type"] in ("complete", "error"):
+                break
+
+    return StreamingResponse(stream(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
+def optimize_query(query: str, compact: bool, run_id: str, publish: Publish | None = None) -> dict[str, Any]:
+    started = time.monotonic()
     raw_events: list[dict[str, Any]] = []
+    events: list[dict[str, Any]] = []
+    pending: list[dict[str, Any]] = []
+    normalizer = PgTraceNormalizer()
+    last_flush = started
     truncated = False
     stats_dir: Path | None = None
     pg_log: Path | None = None
     pg_plan_file: Path | None = None
     schema = ""
+
+    def flush_pg() -> None:
+        nonlocal last_flush
+        if publish and pending:
+            publish({"type": "pg_events", "events": pending.copy()})
+            pending.clear()
+            last_flush = time.monotonic()
 
     def on_notice(diag: Any) -> None:
         nonlocal truncated
@@ -344,6 +524,15 @@ def optimize(request: OptimizeRequest) -> dict[str, Any]:
             return
         if len(raw_events) < EVENT_LIMIT:
             raw_events.append(record)
+            event = normalizer.add(record)
+            if compact:
+                event = compact_pg_event(event)
+            if event is not None:
+                events.append(event)
+                if publish:
+                    pending.append(event)
+                    if len(pending) >= 128 or (len(pending) >= 2 and time.monotonic() - last_flush >= 0.025):
+                        flush_pg()
         else:
             truncated = True
 
@@ -361,17 +550,20 @@ def optimize(request: OptimizeRequest) -> dict[str, Any]:
                 # Enable only for the actual query plan: even a SELECT used for
                 # setup would otherwise enter instrumentation with stale planner state.
                 cur.execute("SET LOCAL pg_prune_log = on")
-                cur.execute(sql.SQL("EXPLAIN (FORMAT JSON) {} ").format(sql.SQL(query)))
+                cur.execute(sql.SQL("EXPLAIN (VERBOSE, FORMAT JSON) {} ").format(sql.SQL(query)))
+                flush_pg()
                 explain_row = cur.fetchone()
                 pg_plan = explain_row[0]
                 if isinstance(pg_plan, str):
                     pg_plan = json.loads(pg_plan)
                 if isinstance(pg_plan, list):
                     pg_plan = pg_plan[0].get("Plan", pg_plan[0])
+                if publish:
+                    publish({"type": "pg_plan", "plan": pg_plan})
                 # The instrumentation keeps planner-local pointers for event IDs;
                 # disable it before issuing metadata queries on this connection.
                 cur.execute("SET LOCAL pg_prune_log = off")
-                schema = live_schema(query, cur)
+                schema = live_schema(pg_plan, cur)
                 stats_dir, pg_log, pg_plan_file = write_live_pg_inputs(cur, schema, run_id, raw_events, pg_plan)
     except psycopg.errors.QueryCanceled:
         raise HTTPException(status_code=408, detail="Query planning exceeded the 30 second limit.")
@@ -381,10 +573,10 @@ def optimize(request: OptimizeRequest) -> dict[str, Any]:
         message = getattr(exc.diag, "message_primary", None) or str(exc).splitlines()[0]
         raise HTTPException(status_code=400, detail=f"PostgreSQL could not plan this query: {message}")
 
-    events = normalize_pg_events(raw_events)
     assert stats_dir is not None and pg_log is not None and pg_plan_file is not None
     calcite_events, calcite_plan, calcite_truncated, rowcount_provider_called = run_calcite_live(
-        query, run_id, stats_dir, pg_log, pg_plan_file, TIMEOUT_MS / 1000 - (time.monotonic() - started))
+        query, run_id, stats_dir, pg_log, pg_plan_file, TIMEOUT_MS / 1000 - (time.monotonic() - started),
+        compact, publish)
     return {"run_id": run_id, "pg_events": events, "calcite_events": calcite_events,
             "pg_plan": pg_plan, "calcite_plan": calcite_plan,
             "truncated": truncated or calcite_truncated, "calcite_status": "complete",

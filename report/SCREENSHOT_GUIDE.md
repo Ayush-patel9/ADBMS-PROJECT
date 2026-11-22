@@ -8,7 +8,9 @@ The live optimizer is a separate interactive UI from the prepared-data Streamlit
 ./run_live.sh
 ```
 
-Wait for “Ready: http://localhost:8000”. Paste a supported SELECT with tables from one schema (or keep the default five-table Faker join) and click **Run query**. The backend plans the request in PostgreSQL and Calcite, then the UI exposes their recorded event sequences. For the presentation, show the top plan comparison, use the bottom timeline's step and play controls to demonstrate candidate generation/pruning and memo registration, then click a PG lattice item or Calcite memo node to inspect its event history and rejection/selection details. The **Skip to end** button reveals final planner state. The footer describes the current cost-model limit; displayed engine-local costs should not be presented as a cross-engine winner score.
+Wait for “Ready: http://localhost:8000”. Paste a SELECT supported by both engines with tables from one schema, or keep the five-table example, then click **Run query**. PostgreSQL and Calcite stream planner events into their operator trees as they run. After planning, each tree shows the extracted plan. Use **Play replay**, the step buttons, and speeds from **1×** to **20×** to watch the operator trees build again. Select a PostgreSQL relation set to inspect kept paths and pruning reasons, or select a Calcite RelSet to browse its plan alternatives. **Replay this set** focuses playback on that set. The final comparison shows join order and methods, and each tree shows its own planner's cost estimates.
+
+Use **Jump to final summary** to compare the chosen plans and recorded pruning. **Compare operators by relation set** pairs scans and joins with estimated rows. For matching JOB SQL, **Saved execution benchmark** shows the earlier native and GUC-fallback PostgreSQL measurements. **pg_lab plan forcing** exports current-plan hints for supported inner joins. Run the exported SQL on a pg_lab server and verify its EXPLAIN before collecting execution timings.
 
 To recreate the included live screenshots, leave the app running and in a second terminal run:
 
@@ -17,7 +19,7 @@ cd ui/live-app
 npm run screenshots
 ```
 
-This writes `report/figs/live-tree-replay-midpoint.png` (candidate generation and pruning) and `report/figs/live-job1a-final-comparison.png` (JOB 1a final plan comparison). It also runs JOB 1a and checks that both engines return event streams and final trees. If the launcher returns but the API is no longer reachable, keep it running in another terminal with `.venv/bin/uvicorn backend.server:app --host 127.0.0.1 --port 8000`, then rerun the screenshot command. Every live request's artifacts are stored under `data/logs/live/`, `data/plans/live/`, and `data/stats/live/` under its run ID.
+This writes `report/figs/live-tree-replay-midpoint.png` and `report/figs/live-job1a-final-comparison.png`. The script checks both planners, operator-tree construction, pruning, and mobile layout. It also runs a custom CTE join. Set `ADBMS_SCREENSHOT_DIR` to write the screenshots elsewhere. If the launcher returns but the API is no longer reachable, keep it running in another terminal with `.venv/bin/uvicorn backend.server:app --host 127.0.0.1 --port 8000`, then rerun the screenshot command. Every live request stores artifacts under `data/logs/live/`, `data/plans/live/`, and `data/stats/live/` using its run ID.
 
 ## Launch the Streamlit dashboard
 

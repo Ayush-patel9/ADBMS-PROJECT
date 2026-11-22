@@ -1,8 +1,71 @@
-import {useEffect,useState} from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { ReplayPoint } from '../types';
 
-export default function Timeline({step,max,onStep,onSkip}:{step:number;max:number;onStep:(n:number)=>void;onSkip:()=>void}){
- const [playing,setPlaying]=useState(false),[speed,setSpeed]=useState(max>5000?8:2);
- useEffect(()=>{if(max>5000)setSpeed(v=>Math.max(v,8));},[max]);
- useEffect(()=>{if(!playing)return;if(step>=max){setPlaying(false);return;}const timer=window.setTimeout(()=>onStep(step+1),1000/speed);return()=>window.clearTimeout(timer);},[playing,step,max,speed,onStep]);
- return <section className="timeline panel"><div className="timeline-title"><div><span className="eyebrow">EVENT REPLAY</span><h2>Planner timeline</h2></div><div className="timeline-count">{step.toLocaleString()} <span>/ {max.toLocaleString()}</span></div></div><div className="timeline-controls"><button aria-label="Step backward" className="control-button" disabled={step<=0} onClick={()=>{setPlaying(false);onStep(Math.max(0,step-1));}}>←</button><button aria-label={playing?'Pause replay':'Play replay'} className="play-button" onClick={()=>setPlaying(v=>!v)}>{playing?'Ⅱ Pause':'▶ Play'}</button><button aria-label="Step forward" className="control-button" disabled={step>=max} onClick={()=>{setPlaying(false);onStep(Math.min(max,step+1));}}>→</button><label className="speed-control">Speed <input aria-label="Replay speed" type="range" min="0.25" max="20" step="0.25" value={speed} onChange={e=>setSpeed(Number(e.target.value))}/><b>{speed}×</b></label><button className="end" disabled={!max} onClick={()=>{setPlaying(false);onSkip();}}>Skip to end</button>{max>5000&&step<max&&<span className="fast-note">Large trace · speed raised</span>}</div><input className="timeline-scrub" aria-label="Replay position" type="range" min="0" max={max} step="1" value={step} onChange={e=>{setPlaying(false);onStep(Number(e.target.value));}}/><div className="timeline-track"><div style={{width:`${max?Math.min(100,step/max*100):0}%`}}/></div></section>
+const speeds = [1, 2, 4, 8, 12, 16, 20];
+
+export function useReplay(points: ReplayPoint[], running: boolean) {
+  const [position, setPosition] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [scope, setScope] = useState<string | null>(null);
+  const [speed, setSpeed] = useState(1);
+  const frames = useMemo(() => scope ? points.filter(point => point.focus === scope) : points, [points, scope]);
+  const step = running ? frames.length : position ?? frames.length + 1;
+  const final = !running && step > frames.length;
+  const frame = frames[step - 1];
+  const max = frames.length + 1;
+
+  useEffect(() => {
+    if (!playing || final || running) return;
+    const timer = setTimeout(() => {
+      const next = step + 1;
+      setPosition(next);
+      if (next === max) setPlaying(false);
+    }, 640 / speed);
+    return () => clearTimeout(timer);
+  }, [playing, final, running, speed, step, max]);
+
+  function seek(next: number) {
+    setPlaying(false);
+    setPosition(Math.max(0, Math.min(max, next)));
+  }
+
+  return {
+    step, final, frame, playing, scope, max, seek, running, speed, setSpeed,
+    toggle() {
+      if (playing) setPlaying(false);
+      else {
+        if (final) setPosition(1);
+        setPlaying(true);
+      }
+    },
+    replaySet(id: string | null) {
+      setScope(id);
+      setPosition(1);
+      setPlaying(true);
+    },
+  };
+}
+
+export type Replay = ReturnType<typeof useReplay>;
+
+export default function Timeline({ replay, scopeLabel, planId }: { replay: Replay; scopeLabel?: string; planId: string }) {
+  return <div className="timeline">
+    <button type="button" className="play-button" onClick={replay.toggle} disabled={replay.running || replay.max === 1}>
+      {replay.playing ? 'Ⅱ Pause' : '▶ Play replay'}
+    </button>
+    <div className="step-controls">
+      <button type="button" aria-label="Previous decision" disabled={replay.running || replay.step === 0} onClick={() => replay.seek(replay.step - 1)}>←</button>
+      <button type="button" aria-label="Next decision" disabled={replay.running || replay.final} onClick={() => replay.seek(replay.step + 1)}>→</button>
+    </div>
+    <select aria-label="Replay speed" className="replay-speed" value={replay.speed}
+      onChange={event => replay.setSpeed(Number(event.target.value))}>
+      {speeds.map(speed => <option key={speed} value={speed}>{speed}×</option>)}
+    </select>
+    <input type="range" aria-label="Replay position" min="0" max={replay.max} value={replay.step} disabled={replay.running}
+      onChange={event => replay.seek(Number(event.target.value))}/>
+    {scopeLabel && <button type="button" className="quiet-button" onClick={() => replay.replaySet(null)}>All sets</button>}
+    <span className="replay-count">{scopeLabel && scopeLabel + ' · '}{replay.running ? 'Live' : replay.final ? 'Complete' : replay.step + ' / ' + (replay.max - 1)}</span>
+    {replay.final ? <a className="quiet-button" href={'#' + planId}>View final plan</a>
+      : <button type="button" className="quiet-button" disabled={replay.running} onClick={() => replay.seek(replay.max)}>Final plan</button>}
+  </div>;
 }

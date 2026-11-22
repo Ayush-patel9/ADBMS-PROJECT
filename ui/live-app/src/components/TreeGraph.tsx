@@ -1,17 +1,79 @@
-import {useEffect,useMemo,useRef} from 'react';
-import * as d3 from 'd3';
-import 'd3-transition';
+import { hierarchy, tree, type HierarchyPointNode } from 'd3';
+import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { DisplayTree } from '../types';
+import { formatNumber, isBaseScan, RelationColors } from '../state/plans';
+import { colorsFor } from './SearchGraph';
 
-export type DisplayTree={name:string;rows:number|null;cost:number|null;detail:string;children:DisplayTree[]};
-export default function TreeGraph({tree,className='',animationKey=0,highlightJoins=false,onNodeClick}:{tree:DisplayTree;className?:string;animationKey?:number;highlightJoins?:boolean;onNodeClick?:(node:DisplayTree)=>void}){
- const ref=useRef<SVGSVGElement>(null),layout=useMemo(()=>{const hierarchy=d3.hierarchy(tree),leaves=Math.max(1,hierarchy.leaves().length),depth=Math.max(1,hierarchy.height),width=Math.max(560,leaves*150+40),height=Math.max(360,(depth+1)*105),root=d3.tree<DisplayTree>().size([width-150,height-105])(hierarchy);return{root,width,height};},[tree]);
- useEffect(()=>{if(!ref.current)return;const svg=d3.select(ref.current).attr('viewBox',`0 0 ${layout.width} ${layout.height}`).attr('width',layout.width).attr('height',layout.height);svg.selectAll('*').remove();const content=svg.append('g').attr('class','tree-content');const links=layout.root.links();content.selectAll<SVGPathElement,d3.HierarchyPointLink<DisplayTree>>('path.plan-edge').data(links).join('path').attr('class','plan-edge').attr('fill','none').attr('stroke','#52708f').attr('stroke-width',d=>Math.max(1.5,Math.min(8,1+Math.log10(Math.max(1,d.target.data.rows??1))))).attr('d',d=>`M${d.source.x},${d.source.y+60} C${d.source.x},${d.source.y+80} ${d.target.x},${d.target.y-20} ${d.target.x},${d.target.y}`).attr('opacity',0).transition().delay(d=>d.target.depth*100).duration(280).attr('opacity',.9);
-  const groups=content.selectAll<SVGGElement,d3.HierarchyPointNode<DisplayTree>>('g.plan-node-box').data(layout.root.descendants()).join('g').attr('class','plan-node-box').attr('transform',d=>`translate(${d.x-70},${d.y})`).attr('opacity',0).style('cursor',onNodeClick?'pointer':'default').on('click',(_e,d)=>onNodeClick?.(d.data));
-  groups.append('rect').attr('width',140).attr('height',60).attr('rx',8).attr('fill',d=>highlightJoins&&d.data.name.toLowerCase().includes('join')?'#352d17':'#0d1b2d').attr('stroke',d=>highlightJoins&&d.data.name.toLowerCase().includes('join')?'#d4aa49':'#4b78aa');
-  groups.append('text').attr('x',7).attr('y',16).attr('class','plan-box-title').text(d=>`${d.data.name}${d.data.detail?` · ${d.data.detail}`:''}`).each(function(){const el=d3.select(this),txt=el.text()??'';el.text('');const max=20,words=txt.split(/\s+/);let line='',row=0;for(const word of words){const next=line?`${line} ${word}`:word;if(next.length>max&&line){el.append('tspan').attr('x',7).attr('dy',row===0?0:11).text(line);line=word;row++;}else line=next;}if(line)el.append('tspan').attr('x',7).attr('dy',row===0?0:11).text(line);});
-  groups.append('text').attr('x',7).attr('y',53).attr('class','plan-box-meta').text(d=>`cost ${d.data.cost??'not logged'} · rows ${d.data.rows??'not logged'}`);
-  groups.transition().delay(d=>d.depth*100).duration(280).attr('opacity',1);
-  void animationKey;
- },[layout,animationKey,highlightJoins,onNodeClick]);
- return <div className={`tree-graph-scroll ${className}`}><svg ref={ref} className="tree-graph" role="img" aria-label="Plan tree with operator nodes and child edges"/></div>;
+const boxHeight = 56;
+const rowGap = 65;
+
+export default function TreeGraph({ plan, branches }: { plan?: DisplayTree; branches?: DisplayTree[] }) {
+  const palette = useContext(RelationColors);
+  const arrow = useId();
+  const container = useRef<HTMLDivElement>(null);
+  const [availableWidth, setAvailableWidth] = useState(0);
+  useEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => setAvailableWidth(element.clientWidth));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const layout = useMemo(() => {
+    const single = plan ?? (branches?.length === 1 ? branches[0] : undefined);
+    const input = hierarchy(single ?? { id: 'forest', name: '', relations: [], cost: null, rows: null, children: branches ?? [] });
+    const depth = Math.max(0, input.height - (single ? 0 : 1));
+    const columnGap = depth >= 7 ? 25 : 36;
+    const fits = Math.floor((availableWidth - 28 - depth * columnGap) / (depth + 1));
+    const boxWidth = availableWidth ? Math.max(104, Math.min(146, fits)) : 146;
+    const root = tree<DisplayTree>().nodeSize([rowGap, boxWidth + columnGap])(input);
+    const nodes = root.descendants().filter(node => single || node !== root);
+    const minX = nodes.length ? Math.min(...nodes.map(node => node.x)) : 0;
+    const maxX = nodes.length ? Math.max(...nodes.map(node => node.x)) : 0;
+    const columns = new Map<HierarchyPointNode<DisplayTree>, number>();
+    root.eachBefore(node => {
+      const parent = node.parent && columns.get(node.parent);
+      if (single || node !== root) columns.set(node, parent == null ? node.height : parent - 1);
+    });
+    return {
+      nodes, boxWidth, links: root.links().filter(link => single || link.source !== root), height: maxX - minX + boxHeight + 24,
+      width: depth * (boxWidth + columnGap) + boxWidth + 28,
+      left: (node: HierarchyPointNode<DisplayTree>) => 14 + (columns.get(node) ?? 0) * (boxWidth + columnGap),
+      top: (x: number) => 12 + x - minX,
+    };
+  }, [plan, branches, availableWidth]);
+
+  return <div ref={container} className="tree-scroll" tabIndex={0} aria-label="Operator plan tree">
+    <div className="tree-graph" style={{ width: layout.width, height: layout.height }}>
+      <svg className="search-edges" width={layout.width} height={layout.height} aria-hidden="true">
+        <defs><marker id={arrow} markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto">
+          <path d="M0 0L6 3L0 6Z" fill="context-stroke"/>
+        </marker></defs>
+        {layout.links.map(({ source, target }, index) => {
+          const x = layout.left(target) + layout.boxWidth;
+          const y = layout.top(target.x) + boxHeight / 2;
+          const tx = layout.left(source);
+          const ty = layout.top(source.x) + boxHeight / 2;
+          const mid = (x + tx) / 2;
+          return <path key={index} data-input={target.data.name} data-output={source.data.name}
+            d={'M' + x + ',' + y + ' C' + mid + ',' + y + ' ' + mid + ',' + ty + ' ' + tx + ',' + ty}
+            markerEnd={'url(#' + arrow + ')'}/>;
+        })}
+      </svg>
+      {layout.nodes.map((node, index) => {
+        const { data, x } = node;
+        return (
+        <div key={data.id + ':' + index} className="plan-node" data-operator={data.name} data-relations={data.relations.join(',')}
+          data-base-scan={isBaseScan(data) || undefined}
+          style={{ ...colorsFor(palette, data.relations, data.children.map(child => child.relations)),
+            left: layout.left(node), top: layout.top(x), width: layout.boxWidth, height: boxHeight }}
+          title={[data.name, data.label, data.rows !== null ? formatNumber(data.rows) + ' estimated rows' : ''].filter(Boolean).join(' · ')}>
+          <strong>{data.name}</strong>
+          <span>{data.label ?? (data.relations.length ? data.relations.join(', ') : '')}</span>
+          {data.cost !== null && <small>Cost {formatNumber(data.cost)}</small>}
+        </div>);
+      })}
+    </div>
+  </div>;
 }

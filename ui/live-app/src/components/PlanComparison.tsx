@@ -1,23 +1,130 @@
-import {useEffect,useMemo,useState}from'react';
-import type{CalciteEvent,PgEvent,PlanNode}from'../types';
-import TreeGraph,{type DisplayTree}from'./TreeGraph';
+import type { ReactNode } from 'react';
+import type { DisplayTree, Result, SavedBenchmark } from '../types';
+import { planAgreement, planOperators, pgLabHints, searchSummary } from '../state/comparison';
+import { formatNumber } from '../state/plans';
 
-function pgTree(node:PlanNode):DisplayTree{const type=String(node['Node Type']??'Plan'),join=String(node['Join Type']??''),alias=String(node.Alias??node['Relation Name']??''),detail=[join,alias].filter(Boolean).join(' · ');return{name:type,rows:typeof node['Plan Rows']==='number'?node['Plan Rows']:null,cost:typeof node['Total Cost']==='number'?node['Total Cost']:null,detail,children:(node.Plans??[]).map(pgTree)}}
-function calciteTree(text:string):DisplayTree|null{const lines=text.split('=== VOLCANO MEMO DUMP ===')[0].split('\n').slice(1),stack:{indent:number;node:DisplayTree}[]=[];let root:DisplayTree|null=null;for(const line of lines){const trimmed=line.trim(),m=/^([A-Za-z][\w]*)/.exec(trimmed);if(!m)continue;const indent=line.length-line.trimStart().length,rows=/rowcount\s*=\s*([0-9.eE+-]+)/.exec(line),cost=/cumulative cost\s*=\s*\{[^,]+,\s*([0-9.eE+-]+)\s+cpu/.exec(line),table=/table=\[\[([^,]+),\s*([^\]]+)\]\]/.exec(line);const node:DisplayTree={name:m[1],rows:rows?Number(rows[1]):null,cost:cost?Number(cost[1]):null,detail:table?`${table[1]}.${table[2]}`:'',children:[]};while(stack.length&&stack[stack.length-1].indent>=indent)stack.pop();if(stack.length)stack[stack.length-1].node.children.push(node);else if(!root)root=node;stack.push({indent,node});}return root}
-function aliasSet(tree:DisplayTree):string{const names:string[]=[];const visit=(n:DisplayTree)=>{if(!n.children.length&&n.detail){const parts=n.detail.split(/[.\s]/);names.push(parts[parts.length-1])}n.children.forEach(visit)};visit(tree);return`{${[...new Set(names)].sort().join(',')}}`}
-function joinOps(tree:DisplayTree):string[]{return[...(tree.name.toLowerCase().includes('join')?[tree.name.replace(/^Enumerable/,'')]:[]),...tree.children.flatMap(joinOps)]}
-function pretty(order:string){return order?order.replace(/\s/g,''):'not logged'}
-export default function PlanComparison({pgPlan,calcitePlan,pgEvents,calciteEvents,atEnd,onSelect}:{pgPlan:PlanNode;calcitePlan:string;pgEvents:PgEvent[];calciteEvents:CalciteEvent[];atEnd:boolean;onSelect:(event:PgEvent)=>void}){
- const[extract,setExtract]=useState(false),pg=useMemo(()=>pgTree(pgPlan),[pgPlan]),calcite=useMemo(()=>calciteTree(calcitePlan),[calcitePlan]);
- useEffect(()=>{if(atEnd)setExtract(true)},[atEnd]);
- const pgChoice=[...pgEvents].reverse().find(e=>e.extra.source==='cheapest_total_path')??null,maxLevel=Math.max(0,...calciteEvents.filter(e=>e.type==='best_changed').map(e=>e.level)),calcCandidates=calciteEvents.filter(e=>e.type==='best_changed'&&e.level===maxLevel),calcChoice=calcCandidates.find(e=>e.op.toLowerCase().includes('join'))??calcCandidates[0]??null,pgOrder=pretty(pgChoice?.join_order??''),calciteOrder=pretty(calcChoice?.join_order??''),sameOrder=pgOrder===calciteOrder,pgOps=joinOps(pg),cOps=calcite?joinOps(calcite):[],sameOps=pgOps.map(x=>x.toLowerCase().replace(/[\s_]/g,'')).join('|')===cOps.map(x=>x.toLowerCase().replace(/[\s_]/g,'')).join('|'),delta=pg.cost!==null&&calcite?.cost!==null&&calcite?calcite.cost-pg.cost:null;
- const generatedIds=new Set(pgEvents.filter(e=>e.type==='path_event'&&e.candidate_id).map(e=>e.candidate_id)),finalPaths=new Map<string,string>();for(const e of pgEvents)if(e.type==='path_event'&&e.candidate_id)finalPaths.set(e.candidate_id,e.status??'generated');const pgTotal=generatedIds.size,pgKept=[...finalPaths.values()].filter(s=>s==='accepted'||s==='final').length,dups=calciteEvents.filter(e=>e.type==='duplicate_dropped').length,snapshot=[...calciteEvents].reverse().find(e=>e.type==='memo_snapshot')?.extra,best=Number(snapshot?.best_per_subset_retained??new Set(calciteEvents.filter(e=>e.type==='best_changed'&&e.new_best_node_id).map(e=>e.new_best_node_id)).size);
- const selectTreeNode=(node:DisplayTree)=>{const set=aliasSet(node),event=[...pgEvents].reverse().find(e=>e.relation_set===set);if(event)onSelect(event)};
- return <section className="plan-compare panel"><header><div><span className="eyebrow">CHOSEN PLAN COMPARISON</span><h2>Selected plans and optimizer decisions</h2></div><span className={`pill ${sameOrder&&sameOps?'match-pill':'different-pill'}`}>{sameOrder&&sameOps?'Same order and operators':'Plan differences highlighted'}</span></header>
-  <div className="diff-grid"><div className={`diff-card ${sameOrder?'match':'different'}`}><small>PG join order</small><code>{pgOrder}</code></div><div className={`diff-card ${sameOrder?'match':'different'}`}><small>Calcite join order</small><code>{calciteOrder}</code></div><div className={`diff-card ${sameOps?'match':'different'}`}><small>Join operators</small><code>PG: {pgOps.join(' → ')||'not logged'}</code><code>Calcite: {cOps.join(' → ')||'not logged'}</code></div><div className="diff-card"><small>Root estimates · local costs</small><code>PG cost {pg.cost??'not logged'} · rows {pg.rows??'not logged'}</code><code>Calcite cost {calcite?.cost??'not logged'} · rows {calcite?.rows??'not logged'}</code>{delta!==null&&<code className={delta===0?'green':'orange'}>Calcite − PG cost: {delta.toFixed(3)}</code>}</div><div className="diff-card different"><small>Forced plan (GUC fallback)</small><code>Target: {calciteOrder}</code><code>Forced status: active (GUC fallback)</code></div></div>
-  {atEnd&&<div className="pruning-story"><p>PG kept <b>{pgKept} of {pgTotal}</b> unique candidate paths after dominance checks.</p><p>Calcite retained <b>{best}</b> best memo nodes and dropped <b>{dups}</b> duplicate expressions.</p><p>Retained counts use different units: PG pathlist survivors vs. Calcite best memo nodes.</p></div>}
-  <button className="extract-button" onClick={()=>setExtract(true)}>{extract?'Final plans extracted':'Build final plans'}</button>
-  {extract&&<div className="plan-trees"><div className="tree-card pg-tree-card"><h3>PostgreSQL EXPLAIN tree · edges weighted by estimated rows</h3><TreeGraph tree={pg} className="pg-final-tree" animationKey={1} highlightJoins={!sameOrder||!sameOps} onNodeClick={selectTreeNode}/></div><div className="tree-card calc-tree-card"><h3>Calcite Volcano best plan · extracted from planner dump</h3>{calcite?<TreeGraph tree={calcite} className="calc-final-tree" animationKey={1} highlightJoins={!sameOrder||!sameOps}/>:<p>Calcite tree was not logged.</p>}</div></div>}
-  <div className="best-explanation"><b>Why each plan was selected</b><span>PostgreSQL reports its cheapest total-cost path for the root relation set. Volcano reports its best memo expression using `pg_scalar_v1`; injected PostgreSQL row estimates are used where a matching alias-set key exists. The scalar model and physical operator sets are only partly aligned, so a lower displayed cost is not a cross-engine winner score.</span></div>
- </section>
+function ComparisonTable({ label, pg = 'PostgreSQL', calcite = 'Apache Calcite', rows }: {
+  label: string; pg?: string; calcite?: string; rows: [string, ReactNode, ReactNode][];
+}) {
+  return <div className="comparison-scroll" tabIndex={0} aria-label={label}>
+    <table className="comparison-table" aria-label={label}>
+      <thead><tr><th scope="col">Measure</th><th scope="col">{pg}</th><th scope="col">{calcite}</th></tr></thead>
+      <tbody>{rows.map(([metric, native, candidate]) => <tr key={metric}>
+        <th scope="row">{metric}</th><td>{native}</td><td>{candidate}</td>
+      </tr>)}</tbody>
+    </table>
+  </div>;
+}
+
+function SavedExecution({ benchmark }: { benchmark: SavedBenchmark }) {
+  const { native, calcite_forced: forced } = benchmark;
+  return <details className="comparison-detail">
+    <summary>Saved execution benchmark · JOB {benchmark.query_id}</summary>
+    <p className="comparison-note">Earlier PostgreSQL measurements using explicit join grouping and query-wide settings (GUC fallback). Median of {benchmark.runs} warm runs.
+      {' '}{benchmark.match === 'yes' ? 'Join-level match reported.' : benchmark.match === 'partial' ? 'Partial operator match reported.' : 'Plan match unconfirmed.'}</p>
+    <ComparisonTable label="Saved PostgreSQL execution benchmark" pg="Native PostgreSQL" calcite="Calcite-shaped PostgreSQL plan"
+      rows={[
+        ['PostgreSQL estimated cost', formatNumber(native.cost), formatNumber(forced.cost)],
+        ['Median execution time', formatNumber(native.median_ms) + ' ms', formatNumber(forced.median_ms) + ' ms'],
+        ['Execution time range', formatNumber(native.min_ms) + '–' + formatNumber(native.max_ms) + ' ms',
+          formatNumber(forced.min_ms) + '–' + formatNumber(forced.max_ms) + ' ms'],
+        ['Measured join order', <code>{native.join_order}</code>, <code>{forced.join_order}</code>],
+        ['Measured join methods', compactMethods(native.operators), compactMethods(forced.operators)],
+      ]}/>
+  </details>;
+}
+
+function compactMethods(methods: string[]) {
+  const counts = new Map<string, number>();
+  for (const method of methods) if (method) counts.set(method, (counts.get(method) ?? 0) + 1);
+  return [...counts].map(([method, count]) => method + (count > 1 ? ' × ' + count : '')).join(' · ') || '—';
+}
+
+function operatorCell(node?: DisplayTree) {
+  if (!node) return '—';
+  return <>{node.name}{node.rows !== null && <small>{formatNumber(node.rows)} estimated rows</small>}</>;
+}
+
+function OperatorDetails({ pg, calcite }: { pg: DisplayTree; calcite: DisplayTree }) {
+  const native = planOperators(pg);
+  const candidate = planOperators(calcite);
+  const scans = [...new Set([...native.scans.keys(), ...candidate.scans.keys()])].sort();
+  const joins = [...new Set([...native.joins.keys(), ...candidate.joins.keys()])].sort((a, b) =>
+    a.split(', ').length - b.split(', ').length || a.localeCompare(b));
+  if (!scans.length && !joins.length) return null;
+  return <details className="comparison-detail">
+    <summary>Compare operators by relation set</summary>
+    <ComparisonTable label="Matched scans and joins" rows={[
+      ...scans.map((key): [string, ReactNode, ReactNode] =>
+        ['Scan ' + key, operatorCell(native.scans.get(key)), operatorCell(candidate.scans.get(key))]),
+      ...joins.map((key): [string, ReactNode, ReactNode] =>
+        ['Join {' + key + '}', operatorCell(native.joins.get(key)), operatorCell(candidate.joins.get(key))]),
+    ]}/>
+  </details>;
+}
+
+const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
+const recordedShare = (pruned: number, generated: number) => generated ? percent.format(pruned / generated) : '—';
+
+export default function PlanComparison({ pg, calcite, result, sql }: {
+  pg: DisplayTree; calcite: DisplayTree; result: Result; sql: string;
+}) {
+  const plans = planAgreement(pg, calcite);
+  const search = searchSummary(result);
+  const pgReasons = [...search.pg.reasons].sort((a, b) => b[1] - a[1]);
+  const difference = search.pg.generated && search.calcite.generated
+    ? search.pg.pruned / search.pg.generated - search.calcite.pruned / search.calcite.generated : null;
+  const higherShare = result.truncated || difference === null ? null : difference > 0 ? 'PostgreSQL' : difference < 0 ? 'Calcite' : null;
+  const hints = pgLabHints(pg, calcite);
+  const sameRows = pg.rows !== null && calcite.rows !== null && pg.rows === calcite.rows;
+  const rows: [string, ReactNode, ReactNode][] = [
+    ['Search strategy', 'System-R dynamic programming over relation sets', 'Rule-driven exploration of equivalent expressions in a memo'],
+    ['Join order', plans.pgMethods.length ? <code>{plans.pgOrder || 'Unavailable'}</code> : 'No joins',
+      plans.calciteMethods.length ? <code>{plans.calciteOrder || 'Unavailable'}</code> : 'No joins'],
+    ['Join methods', compactMethods(plans.pgMethods), compactMethods(plans.calciteMethods)],
+    ['Root estimated rows', formatNumber(pg.rows), formatNumber(calcite.rows)],
+    ['Root estimated cost', <>{formatNumber(pg.cost)}<small>PostgreSQL cost</small></>,
+      <>{formatNumber(calcite.cost)}<small>PostgreSQL-derived Calcite cost</small></>],
+    ['Generated', <>{formatNumber(search.pg.generated)}<small>Candidate paths</small></>,
+      <>{formatNumber(search.calcite.generated)}<small>{formatNumber(search.calcite.registered)} registered expressions plus rejected productions</small></>],
+    ['Retained', <>{formatNumber(search.pg.retained)}<small>Surviving paths in relation pathlists</small></>,
+      <>{formatNumber(search.calcite.retained)}<small>{search.calcite.retentionLabel}</small></>],
+    ['Pruned', <>{formatNumber(search.pg.pruned)}<small>Paths rejected or later removed</small></>,
+      <>{formatNumber(search.calcite.pruned)}<small>Duplicate or cost-bound productions</small></>],
+    ['Why pruned', pgReasons.length ? pgReasons.map(([reason, count]) => <small key={reason}>{reason} · {formatNumber(count)}</small>) : 'No pruning recorded',
+      <><small>Duplicate productions · {formatNumber(search.calcite.duplicates)}</small><small>Recorded cost bounds · {formatNumber(search.calcite.costBounds)}</small></>],
+    ['Recorded prune share', recordedShare(search.pg.pruned, search.pg.generated), recordedShare(search.calcite.pruned, search.calcite.generated)],
+  ];
+
+  return <section className="comparison" id="final-summary" aria-labelledby="comparison-title">
+    <div className="comparison-heading">
+      <h2 id="comparison-title">Final optimizer summary</h2>
+      <div className="comparison-tags">{[...plans.matches, ...(sameRows ? ['Same root row estimate'] : [])].map(match =>
+        <span key={match}>{match}</span>)}</div>
+    </div>
+    <ComparisonTable label="Final optimizer comparison" rows={rows}/>
+    <p className="comparison-note">
+      {higherShare && <strong>{higherShare} recorded the higher pruning share for this query. </strong>}
+      {result.truncated && <strong>Search event counts cover the captured portion of the trace. </strong>}
+      Each share uses its engine’s candidate definition. Calcite’s summary includes internal expressions and earlier memo sets.
+    </p>
+    <OperatorDetails pg={pg} calcite={calcite}/>
+    <details className="comparison-detail">
+      <summary>Shared statistics, costs, and comparison limits</summary>
+      <p className="comparison-note">Calcite uses the PostgreSQL statistics snapshot{result.schema ? ' for ' + result.schema : ''} and PostgreSQL cost parameters.
+        {result.calcite_rowcount_provider_called ? ' The trace confirmed that Calcite used matching PostgreSQL row estimates.' : ' PostgreSQL row estimate reuse was unconfirmed for this query.'}
+        {' '}Unmatched estimates fall back to Calcite metadata. The partial model omits PostgreSQL index paths, parallel overhead, and spill behavior. Use PostgreSQL execution measurements to compare runtime.</p>
+    </details>
+    {result.benchmark && <SavedExecution benchmark={result.benchmark}/>}
+    <details className="comparison-detail">
+      <summary>pg_lab plan forcing</summary>
+      <p className="comparison-note">{result.benchmark
+        ? 'The saved execution benchmark used the settings-based fallback. This live query run measured planning only.'
+        : 'This live query run measured planning only.'}
+        {' '}A pg_lab server is required to apply the hints. Verify join order, join methods, and scans in its EXPLAIN output before timing execution.</p>
+      {hints ? <a className="quiet-button" download="calcite-pg-lab.sql"
+        href={'data:text/plain;charset=utf-8,' + encodeURIComponent(hints + '\n' + sql.trim() + '\n')}>Download pg_lab SQL</a>
+        : <p className="comparison-note">Hint export requires an inner-join tree with supported operators and uniquely matched table aliases.</p>}
+    </details>
+  </section>;
 }

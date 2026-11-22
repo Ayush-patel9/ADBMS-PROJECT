@@ -1,84 +1,178 @@
+import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '../../..');
-const figs = path.join(root, 'report/figs');
+const figures = process.env.ADBMS_SCREENSHOT_DIR ?? path.resolve(here, '../../../report/figs');
 const baseUrl = process.env.ADBMS_LIVE_URL ?? 'http://127.0.0.1:8000';
-await mkdir(figs, { recursive: true });
+await mkdir(figures, { recursive: true });
 
 const browser = await chromium.launch({ headless: true });
 try {
-  const page = await browser.newPage({ viewport: { width: 1600, height: 1100 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1050 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error));
   await page.goto(baseUrl, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: /Run query/ }).click();
-  await page.locator('.query-meta').waitFor({ timeout: 30_000 });
 
-  const progress = page.locator('input[aria-label="Replay position"]');
-  const maxText = await page.locator('.timeline-count').innerText();
-  const total = Number(maxText.split('/')[1].replaceAll(',', '').trim());
-  const midpoint = Math.floor(total * 0.52);
-  await progress.evaluate((el, value) => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-    setter.call(el, String(value));
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, midpoint);
-  await page.waitForFunction((expected) => document.querySelector('.timeline-count')?.textContent?.includes(expected), String(midpoint));
-  await page.locator('.derivation-node').first().waitFor({ timeout: 10_000 });
-  await page.locator('.memo-set-node').first().waitFor({ timeout: 10_000 });
-  if (!(await page.locator('.memo-graph .memo-edge').count())) throw new Error('Calcite graph has no resolved input-set edges');
-  const pgSetIndex = await page.locator('.derivation-node').evaluateAll(nodes => {
-    const demoSet = nodes.findIndex(node => node.querySelector('.set-label')?.textContent?.replace(/\s/g, '') === '{e,s}');
-    if (demoSet >= 0) return demoSet;
-    return nodes.reduce((best, node, i) => {
-    const count = node.querySelector('.set-label')?.textContent?.split(',').length ?? 0;
-    const bestCount = nodes[best]?.querySelector('.set-label')?.textContent?.split(',').length ?? 0;
-    return count > bestCount ? i : best;
-    }, 0);
-  });
-  await page.locator('.derivation-node').nth(pgSetIndex).click();
-  await page.locator('.candidate-list .candidate-row').first().waitFor({ timeout: 5000 });
-  await page.locator('.method-summary').waitFor({ timeout: 5000 });
-  await page.waitForTimeout(450);
-  await page.screenshot({ path: path.join(figs, 'live-tree-replay-midpoint.png'), fullPage: true, animations: 'disabled' });
+  async function run({ example, sql }) {
+    if (example) await page.getByRole('combobox', { name: 'Example query' }).selectOption(example);
+    else await page.getByRole('textbox', { name: 'SQL query' }).fill(sql);
+    const response = page.waitForResponse(r => r.url().endsWith('/optimize/stream') && r.request().method() === 'POST',
+      { timeout: 45_000 });
+    await page.getByRole('button', { name: 'Run query' }).click();
+    const result = await response;
+    assert.ok(result.ok(), await result.text());
+    const messages = (await result.text()).trim().split('\n').map(line => JSON.parse(line));
+    assert.equal(messages[0].type, 'start');
+    assert.equal(messages.at(-1).type, 'complete', messages.at(-1).detail);
+    const collect = type => messages.filter(message => message.type === type).flatMap(message => message.events);
+    const pgPlanIndex = messages.findIndex(message => message.type === 'pg_plan');
+    assert.ok(pgPlanIndex > messages.findIndex(message => message.type === 'pg_events'));
+    assert.ok(messages.findIndex(message => message.type === 'calcite_events') > pgPlanIndex);
+    const runId = messages[0].run_id;
+    await page.locator('[data-run-id="' + runId + '"] .calc-final-tree .plan-node').first().waitFor();
+    return { run_id: runId, pg_events: collect('pg_events'), calcite_events: collect('calcite_events'), benchmark: messages.at(-1).benchmark };
+  }
 
-  await page.getByRole('button', { name: 'Skip to end' }).click();
-  await page.getByText('Final planner states').waitFor({ timeout: 10_000 });
-  await page.locator('.pg-final-tree .tree-graph').waitFor({ timeout: 10_000 });
-  await page.locator('.calc-final-tree .tree-graph').waitFor({ timeout: 10_000 });
-  await page.locator('.memo-set-node').first().waitFor({ timeout: 10_000 });
+  const demo = await run({ example: 'adbms_sim' });
+  const pg = page.getByRole('region', { name: 'Join search & pruning' });
+  const calcite = page.getByRole('region', { name: 'Volcano exploration' });
+  const summary = page.getByRole('region', { name: 'Final optimizer summary' });
+  assert.ok(await pg.locator('.pg-final-tree .plan-node').count() > 5);
+  assert.ok(await calcite.locator('.calc-final-tree .plan-node').count() > 5);
+  assert.doesNotMatch(await calcite.innerText(), /enumerable|jdbc|converter/i);
+  const expectedGenerated = new Set(demo.pg_events.filter(event => event.relation_set !== '{}' && event.candidate_id)
+    .map(event => event.candidate_id)).size;
+  assert.equal(await pg.locator('.metrics b').first().innerText(), String(expectedGenerated));
+  const memo = demo.calcite_events.find(event => event.type === 'memo_snapshot');
+  assert.ok(Object.keys(memo.extra.memo_membership).length > 5);
+  assert.ok(memo.extra.memo_best_rel_ids.length > 0);
+  const finalTable = summary.getByRole('table', { name: 'Final optimizer comparison' });
+  await finalTable.waitFor();
+  const summaryCount = finalTable.getByRole('row', { name: /^Generated/ }).getByRole('cell').first();
+  assert.match(await summaryCount.innerText(), new RegExp('^' + expectedGenerated + '\\b'));
+  assert.match(await finalTable.getByRole('row', { name: /^Retained/ }).getByRole('cell').last().innerText(),
+    new RegExp('^' + memo.extra.memo_best_rel_ids.length + '\\b'));
+  await summary.getByText('Compare operators by relation set', { exact: true }).click();
+  await summary.getByRole('table', { name: 'Matched scans and joins' }).getByRole('row', { name: /^Join \{e, s\}/ }).waitFor();
+  await summary.getByText('pg_lab plan forcing', { exact: true }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    summary.getByRole('link', { name: 'Download pg_lab SQL' }).click(),
+  ]);
+  const hintedSql = await readFile(await download.path(), 'utf8');
+  assert.match(hintedSql, /JoinOrder\(\(/);
+  assert.match(hintedSql, /SeqScan\(c\)/);
+  assert.match(hintedSql, /HashJoin\(/);
+  assert.match(hintedSql, /SELECT/i);
+  assert.equal(demo.benchmark, null);
+  for (const engine of [pg, calcite]) {
+    const scans = engine.locator('.final-plan .plan-node[data-base-scan]');
+    assert.ok(await scans.count() >= 5);
+    assert.ok(await scans.evaluateAll(nodes => nodes.every(node => getComputedStyle(node).backgroundImage === 'none')));
+    assert.notEqual(await engine.locator('.final-plan .plan-node[data-operator="Hash Join"]').first()
+      .evaluate(node => getComputedStyle(node).backgroundImage), 'none');
+  }
+  assert.ok(await calcite.locator('.memo-set-node').count() >= 20);
+  assert.ok(await calcite.locator('path[data-source][data-target]').count() > 15);
+  assert.ok(demo.calcite_events.some(event => event.type === 'subset_winner' && event.extra.root_subset));
+  const baseColors = await pg.locator('.derivation-node').evaluateAll(nodes => nodes
+    .filter(node => /^\{[^,]+\}$/.test(node.querySelector('strong').textContent))
+    .map(node => node.style.getPropertyValue('--relation-color')));
+  assert.equal(new Set(baseColors).size, baseColors.length);
+  await page.waitForFunction(() => [...document.querySelectorAll('.final-plan .tree-scroll')]
+    .every(tree => tree.scrollWidth <= tree.clientWidth));
+  const simplifiedEdges = await calcite.locator('path[data-source][data-target]').count();
+  await calcite.getByRole('button', { name: 'All dependencies' }).click();
+  assert.ok(await calcite.locator('path[data-source][data-target]').count() > simplifiedEdges);
+  await calcite.getByRole('button', { name: 'All dependencies' }).click();
 
-  const previousRun = (await page.locator('.query-meta').innerText()).match(/Run ([a-f0-9]+)/)?.[1];
-  await page.locator('select').selectOption('job_1a');
-  const jobResponse = page.waitForResponse(r => r.url().endsWith('/optimize') && r.request().method() === 'POST', { timeout: 60_000 });
-  await page.getByRole('button', { name: /Run query/ }).click();
-  const jobRun = await jobResponse;
-  if (!jobRun.ok()) throw new Error(`JOB 1a failed with HTTP ${jobRun.status()}`);
-  await page.waitForFunction((oldRun) => {
-    const match = document.querySelector('.query-meta')?.textContent?.match(/Run ([a-f0-9]+)/);
-    return Boolean(match && match[1] !== oldRun);
-  }, previousRun, { timeout: 30_000 });
-  const jobMeta = await page.locator('.query-meta').innerText();
-  const counts = jobMeta.match(/PostgreSQL ([\d,]+) events · Calcite ([\d,]+) events/);
-  if (!counts) throw new Error(`JOB 1a displayed no event counts: ${jobMeta}`);
-  await page.getByRole('button', { name: 'Skip to end' }).click();
-  await page.getByText('Final planner states').waitFor({ timeout: 10_000 });
-  await page.locator('.pg-final-tree .tree-graph').waitFor({ timeout: 10_000 });
-  await page.locator('.calc-final-tree .tree-graph').waitFor({ timeout: 10_000 });
-  const calciteSetIndex = await page.locator('.memo-set-node').evaluateAll(nodes => nodes.reduce((best, node, i) => {
-    const count = node.querySelector('.memo-set-name')?.textContent?.split(',').length ?? 0;
-    const bestCount = nodes[best]?.querySelector('.memo-set-name')?.textContent?.split(',').length ?? 0;
-    return count > bestCount ? i : best;
-  }, 0));
-  await page.locator('.memo-set-node').nth(calciteSetIndex).click();
-  await page.waitForTimeout(450);
-  await page.screenshot({ path: path.join(figs, 'live-job1a-final-comparison.png'), fullPage: true, animations: 'disabled' });
-  console.log(`JOB 1a verified: ${counts[1]} PG events, ${counts[2]} Calcite events`);
-  console.log(`saved ${path.join(figs, 'live-tree-replay-midpoint.png')}`);
-  console.log(`saved ${path.join(figs, 'live-job1a-final-comparison.png')}`);
+  // Both input routes reach the join; base relations have no incoming route.
+  const inputArrows = pg.locator('path[data-source][data-target="c,d"]');
+  assert.deepEqual((await inputArrows.evaluateAll(edges => edges.map(edge => edge.dataset.source))).sort(), ['c', 'd']);
+  assert.equal(await pg.locator('path[data-target="c"]').count(), 0);
+  assert.equal(await pg.locator('.set-inspector').count(), 0);
+  await pg.getByRole('button', { name: /^\{c, d\}/ }).click();
+  await pg.getByRole('heading', { name: 'Pruning decisions' }).waitFor();
+  assert.ok(await pg.locator('.reason-row').count());
+  assert.ok(await pg.locator('.choice-row').count() > 0);
+  const costs = await page.locator('.plan-node small, .choice-row small').allTextContents();
+  assert.ok(costs.every(value => !/\.\d{4}/.test(value)));
+
+  // Start a set replay, pause, and step from a real scan consideration to a decision.
+  await pg.getByRole('button', { name: /^\{c\}/ }).click();
+  await pg.getByRole('button', { name: 'Replay this set' }).click();
+  await pg.getByRole('button', { name: 'Pause' }).click();
+  const pgBuild = pg.getByRole('region', { name: 'Operator tree build' });
+  await pgBuild.locator('.plan-node').first().waitFor();
+  assert.match(await pgBuild.innerText(), /Seq Scan/);
+  await pg.getByRole('button', { name: 'Next decision' }).click();
+  assert.match(await pgBuild.innerText(), /kept/);
+  await page.screenshot({ path: path.join(figures, 'live-tree-replay-midpoint.png'), fullPage: true });
+  await pg.getByRole('button', { name: 'Final plan', exact: true }).click();
+
+  await calcite.locator('.memo-set-node').filter({ hasText: '{e, s}' }).first().click();
+  const alternatives = calcite.getByRole('heading', { name: 'Plan alternatives' });
+  await alternatives.waitFor();
+  await calcite.locator('button.choice-row').first().click();
+  await calcite.locator('.plan-preview .plan-node').first().waitFor();
+
+  const job = await run({ example: 'job_1a' });
+  assert.notEqual(job.run_id, demo.run_id);
+  assert.ok(job.pg_events.length > demo.pg_events.length);
+  assert.ok(await pg.locator('.pg-final-tree .plan-node').count() > 5);
+  assert.ok(await calcite.locator('.calc-final-tree .plan-node').count() > 5);
+  assert.ok(await pg.locator('.final-plan [data-base-scan][data-operator="Index Scan"]').count() > 0);
+  assert.equal(job.benchmark.method, 'guc_fallback');
+  await summary.getByText('Saved execution benchmark · JOB 1a', { exact: true }).click();
+  const benchmark = summary.getByRole('table', { name: 'Saved PostgreSQL execution benchmark' });
+  assert.match(await benchmark.getByRole('row', { name: /^Median execution time/ }).innerText(), /113\.854 ms[\s\S]*550\.557 ms/);
+  const jobArrows = pg.locator('path[data-source][data-target="ct,mc"]');
+  assert.deepEqual((await jobArrows.evaluateAll(edges => edges.map(edge => edge.dataset.source))).sort(), ['ct', 'mc']);
+  await page.waitForFunction(() => [...document.querySelectorAll('.final-plan .tree-scroll')]
+    .every(tree => tree.scrollWidth <= tree.clientWidth));
+  await page.screenshot({ path: path.join(figures, 'live-job1a-final-comparison.png'), fullPage: true });
+
+  const adhoc = await run({ sql: `-- A custom join with a CTE and a filter
+WITH filtered_course AS (SELECT course_id, department_id FROM adbms_sim.course WHERE course_id > 3)
+SELECT d.department_name, COUNT(*) AS course_count FROM filtered_course c
+JOIN adbms_sim.department d ON c.department_id = d.department_id GROUP BY d.department_name` });
+  assert.notEqual(adhoc.run_id, job.run_id);
+  assert.equal(adhoc.benchmark, null);
+  assert.ok(adhoc.pg_events.some(event => event.op === 'SeqScan'));
+  assert.ok(adhoc.calcite_events.some(event => /HashJoin$/.test(event.op)));
+
+  for (const engine of [pg, calcite]) {
+    const speed = engine.getByRole('combobox', { name: 'Replay speed' });
+    await speed.selectOption('20');
+    assert.equal(await speed.inputValue(), '20');
+    const position = engine.getByRole('slider', { name: 'Replay position' });
+    await position.press('Home');
+    const build = engine.getByRole('region', { name: 'Operator tree build' });
+    const next = engine.getByRole('button', { name: 'Next decision' });
+    let sawIndependentScans = false;
+    let sawBothInputsAtJoin = false;
+    for (let step = 0; step < 50 && await next.isEnabled(); step++) {
+      await next.click();
+      const scans = build.locator('[data-operator$="Scan"]');
+      const joinEdges = build.locator('path[data-output$="Join"], path[data-output="Nested Loop"]');
+      if (await scans.count() === 2 && await joinEdges.count() === 0) sawIndependentScans = true;
+      if (await joinEdges.count() === 2) {
+        sawBothInputsAtJoin = true;
+        break;
+      }
+    }
+    assert.ok(sawIndependentScans, 'expected two independent scans before joining');
+    assert.ok(sawBothInputsAtJoin, 'expected two paths into a join in the operator tree');
+    await engine.getByRole('button', { name: 'Final plan', exact: true }).click();
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.deepEqual(errors, []);
+  console.log('Verified both live planners, 20× controls, and operator builds for the demo, JOB 1a, and an ad hoc CTE join.');
 } finally {
   await browser.close();
 }
