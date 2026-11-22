@@ -1,30 +1,24 @@
 # Current state
 
-Updated: 2026-11-18
+Updated: 2026-11-22
 
-## Latest status — Phase 2 Plan Forcing with GUC Fallback (2026-11-19)
+## Latest status — Phase 2 Live Optimizer & Plan Forcing (2026-11-22)
 
-- Current branch: `phase2-forcing`, tracked and pushed to `origin/phase2-forcing` (HEAD at `3443da2`).
-- Proved `forced_ok: no` in previous run was caused by absence of `postgres-pglab` fork hooks on the port 5434 instrumented server (`SHOW shared_preload_libraries;` was empty, sanity test showed identical plans).
-- Implemented GUC + query rewrite fallback:
-  - Queries rewritten with explicit syntactic join hierarchy (`1a_forced.sql`, `2a_forced.sql`, `3a_forced.sql`).
-  - Executed under `SET join_collapse_limit = 1; SET from_collapse_limit = 1; SET enable_nestloop = off;`.
-- Re-ran 5-run warm-cache benchmark in `run_forcing_benchmark.py`:
-  - **1a**: Native `113.85 ms` (cost `19537.11`) vs Forced `550.56 ms` (cost `104698.77`). Bushy join order matched; `forced_ok: partial` (HashJoin at branch merge instead of MergeJoin due to query-wide GUC).
-  - **2a**: Native `837.07 ms` (cost `3928.86`) vs Forced `951.91 ms` (cost `141071.78`). Exact left-deep join order and all 4 HashJoins matched; `forced_ok: yes`.
-  - **3a**: Native `424.05 ms` (cost `74382.90`) vs Forced `2143.07 ms` (cost `391296.60`). Join order matched; `forced_ok: partial` (HashJoin for movie_info instead of MergeJoin due to query-wide GUC).
-- Documented in:
-  - `docs/forcing_limits.md` (methodology, limitations, empirical cost/runtime analysis).
-  - `report/REPORT.md` Section 9 (Phase 2 physical plan forcing benchmark findings).
-  - `report/optimizer_studio_offline.html` & `ui/live-app/src/components/PlanComparison.tsx` (Compare tab updated with latest numbers).
-  - `data/results/forcing_comparison.csv` and `data/results/forcing_gaps.csv`.
-- Committed (`96ebc0b`, `4c68bc5`, `e652c4a`, `3443da2`) and pushed to `origin/phase2-forcing`.
+- Current branch: `phase2-live`, branched from `phase2-forcing`. Tracked and pushed to `origin/phase2-live`.
+- Live two-optimizer web application complete and fully functional:
+  - FastAPI streaming backend (`backend/server.py`), live Calcite Volcano runner (`src/main/java/org/example/JobCalciteRunner.java`), and instrumented PostgreSQL 16 on port 5434.
+  - Interactive UI with Search Graph, Operator Build tree, DP Lattice, Volcano Memo viewer, and synchronized playback controls (`ui/live-app/`).
+  - Production bundle compiled in `ui/live-app/dist/` and served at `http://localhost:8000`.
+- Phase 2 Plan Forcing results preserved and documented:
+  - `forcing_comparison.csv` and `forcing_gaps.csv` in `data/results/`.
+  - Forcing limits and methodology in `docs/forcing_limits.md`.
+  - Academic findings integrated into `report/REPORT.md`.
 
 ## Next three actions
 
-1. Maintain `forcing_comparison.csv` and `forcing_gaps.csv` alongside Phase 1 results.
-2. Present forced plan performance degradation (1.1x to 5.1x runtime, 5x to 36x cost) demonstrating Calcite's lack of index-awareness.
-3. Review UI Compare tab integration with updated measurements.
+1. Maintain `phase2-live` as the demonstration branch for the interactive two-optimizer demo.
+2. Capture screenshot artifacts using `capture_live.mjs` for presentation decks if needed.
+3. Keep port 5434 PostgreSQL and port 8000 FastAPI running for live interactive evaluation.
 
 ## Latest status — live two-optimizer demo (2026-11-18)
 

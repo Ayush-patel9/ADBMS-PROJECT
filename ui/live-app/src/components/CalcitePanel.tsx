@@ -1,41 +1,112 @@
-import {useEffect,useMemo,useState} from 'react';
-import TreeGraph,{type DisplayTree}from'./TreeGraph';
-import type {CalciteEvent} from '../types';
+import { useMemo, useState } from 'react';
+import type { CalciteEvent, DisplayTree } from '../types';
+import { formatNumber, operatorName } from '../state/plans';
+import { calciteBuild, calciteReplay, calciteTree, reduceCalcite } from '../state/reducer';
+import OperatorBuild from './OperatorBuild';
+import SearchGraph from './SearchGraph';
+import Timeline, { useReplay } from './Timeline';
+import TreeGraph from './TreeGraph';
 
-const INTERNAL=/(^RelSubset$|AbstractConverter|MultiJoin|Converter$)/i;
-function aliasCount(set:string){const body=set.replace(/[{}\s]/g,'');return body?body.split(',').length:0}
-function bestTree(events:CalciteEvent[]):DisplayTree|null{
- const byId=new Map<string,CalciteEvent>(),bestBySet=new Map<string,CalciteEvent>();for(const e of events){if(e.node_id&&(e.type==='node_registered'||e.type==='duplicate_dropped'||e.type==='best_changed'))byId.set(e.node_id,e);if(e.type==='best_changed'&&e.new_best_node_id)bestBySet.set(e.set_id,e)}
- const roots=[...bestBySet.values()].filter(e=>e.set_id!=='{}').sort((a,b)=>aliasCount(b.set_id)-aliasCount(a.set_id)||b.seq-a.seq);if(!roots.length)return null;
- const build=(event:CalciteEvent,seen:Set<string>):DisplayTree=>{const key=event.set_id;if(seen.has(key))return{name:event.op||'Memo reference',rows:event.rows,cost:event.cost,detail:key,children:[]};const next=new Set(seen);next.add(key);const childSets=event.input_set_ids??[];const children=childSets.map(set=>{if(!set)return{name:'Input relation',rows:null,cost:null,detail:'input set not resolved by listener',children:[]};const choice=bestBySet.get(set)??events.filter(e=>e.set_id===set&&e.type==='node_registered'&&!INTERNAL.test(e.op)).sort((a,b)=>b.seq-a.seq)[0];return choice?build(byId.get(choice.new_best_node_id??choice.node_id??'')??choice,next):{name:'Input relation',rows:null,cost:null,detail:set,children:[]}});return{name:event.op||'Best expression',rows:event.rows,cost:event.cost,detail:event.set_id,children}};
- const root=roots[0],node=byId.get(root.new_best_node_id??root.node_id??'')??root;return build(node,new Set());
-}
-export default function CalcitePanel({events,step,plan,onSelect,phase}:{events:CalciteEvent[];step:number;plan:string;onSelect?:(event:CalciteEvent)=>void;phase:string}){
- const visible=events.slice(0,step),[selected,setSelected]=useState<string|null>(null),[showInternals,setShowInternals]=useState(false),[extracted,setExtracted]=useState(false),latest=visible[visible.length-1];
- useEffect(()=>{setExtracted(phase==='extracting plan')},[phase]);
- const sets=useMemo(()=>{const grouped=new Map<string,CalciteEvent[]>();for(const e of visible){if(!e.set_id||e.set_id==='{}')continue;if(e.type!=='node_registered'&&e.type!=='duplicate_dropped'&&e.type!=='best_changed'&&e.type!=='rule_fired')continue;grouped.set(e.set_id,[...(grouped.get(e.set_id)??[]),e]);}return[...grouped].map(([id,items])=>({id,items,level:Math.max(aliasCount(id),...items.map(e=>e.level)),best:[...items].reverse().find(e=>e.type==='best_changed')?.new_best_node_id??null}));},[visible]);
- const active=sets.find(s=>s.id===selected)??sets[0]??null;
- const pos=new Map<string,{x:number;y:number}>(),levels=new Map<number,typeof sets>();for(const s of sets)levels.set(s.level,[...(levels.get(s.level)??[]),s]);for(const[level,group]of levels)group.forEach((s,i)=>pos.set(s.id,{x:36+(level-1)*205,y:48+i*92}));
- const width=Math.max(680,...[...levels.keys()].map(level=>36+(level-1)*205+190)),height=Math.max(300,...[...levels.values()].map(g=>48+g.length*92));
- const edges=new Set<string>();for(const s of sets)for(const e of s.items)for(const child of e.input_set_ids??[])if(child&&child!==s.id&&pos.has(child))edges.add(`${s.id}\u0000${child}`);
- const chosen=active?.items.filter(e=>e.type==='node_registered'||e.type==='duplicate_dropped'||e.type==='best_changed').filter(e=>showInternals||!INTERNAL.test(e.op)).sort((a,b)=>a.seq-b.seq)??[];
- const rules=active?.items.filter(e=>e.type==='rule_fired')??[],memo=[...visible].reverse().find(e=>e.type==='memo_snapshot')?.extra,best=bestTree(visible),rootChosen=[...visible].reverse().find(e=>e.type==='best_changed'&&e.level===Math.max(0,...visible.filter(x=>x.type==='best_changed').map(x=>x.level)));
- return <section className="panel calcite"><header><div><span className="eyebrow">CALCITE · VOLCANO MEMO</span><h2>RelSet graph & expression search</h2></div><div className="phase-stack"><span className="phase-label">{phase}</span><span className="pill orange">{visible.length} events</span></div></header>
-  <div className="metric-row"><div><b>{visible.filter(e=>e.type==='node_registered').length}</b><small>memo expressions registered</small></div><div><b className="red">{visible.filter(e=>e.type==='duplicate_dropped').length}</b><small>duplicate drops</small></div><div><b className="green">{visible.filter(e=>e.type==='best_changed').length}</b><small>best changes</small></div></div>
-  <div className="memo-stats">{memo?`RelSets ${String(memo.rel_sets??'not logged')} · RelSubsets ${String(memo.rel_subsets??'not logged')} · best-per-subset ${String(memo.best_per_subset_retained??'not logged')}`:'Memo totals are recorded when planning finishes.'}</div>
-  <label className="internals-toggle"><input type="checkbox" checked={showInternals} onChange={e=>setShowInternals(e.target.checked)}/> Show internals (RelSubset, converters, MultiJoin)</label>
-  <div className="memo-scroll"><svg className="memo-graph" viewBox={`0 0 ${width} ${height}`} style={{width:`${width}px`,height:`${height}px`}}>
-   <defs><marker id="memo-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9a714d"/></marker></defs>
-   {[...edges].map(edge=>{const [from,to]=edge.split('\u0000'),a=pos.get(from)!,b=pos.get(to)!;return <path key={edge} className="memo-edge" d={`M${a.x},${a.y+32} C${a.x-48},${a.y+32} ${b.x+48},${b.y+32} ${b.x},${b.y+32}`} markerEnd="url(#memo-arrow)"/>})}
-   {[...levels.keys()].sort((a,b)=>a-b).map(level=><text key={level} className="level" x={36+(level-1)*205+67} y={height-8} textAnchor="middle">{level===1?'base RelSets':`${level} relations`}</text>)}
-   {sets.map(s=>{const p=pos.get(s.id)!,isBest=Boolean(s.best),isSelected=active?.id===s.id;return <g key={s.id} className="memo-set-node" transform={`translate(${p.x-66},${p.y})`} tabIndex={0} role="button" aria-label={`Calcite RelSet ${s.id}`} onClick={()=>setSelected(s.id)}><rect width="132" height="62" rx="10" fill={isBest?'#243b30':'#30251d'} stroke={isSelected?'#fff':isBest?'#57cf92':'#c0854e'}/><text x="66" y="25" textAnchor="middle" className="memo-set-name">{s.id}</text><text x="66" y="45" textAnchor="middle" className="memo-set-count">{s.items.filter(e=>e.type==='node_registered').length} expressions</text>{isBest&&<text x="118" y="13" className="memo-star">★</text>}</g>})}
-  </svg></div>
-  {active&&<section className="expression-inspector"><header><div><span className="eyebrow">RELSET EXPRESSIONS</span><h3>{active.id}</h3></div><span>{chosen.length} visible · {rules.length} rule events</span></header>
-   {rules.map(e=><div key={`rule-${e.seq}`} className="rule-chip">Rule fired · {e.producing_rule??e.op} · event {e.seq}</div>)}
-   <div className="expression-list">{chosen.map(e=>{const isBest=e.node_id===active.best||e.new_best_node_id===active.best,duplicate=e.type==='duplicate_dropped';return <article key={`${e.seq}-${e.node_id}`} className={`memo-expression ${duplicate?'expression-duplicate':''} ${isBest?'expression-best':''}`} onClick={()=>onSelect?.(e)}><div className="expression-top"><b>{e.op||'Expression'}</b>{isBest&&<span className="memo-star-inline">★ best</span>}</div><div className="expression-meta">cost {e.cost??'not logged'} · rows {e.rows??'not logged'} · {e.producing_rule??'rule not logged'}</div>{duplicate&&<small>Duplicate already represented in memo</small>}{e.type==='best_changed'&&<small>best cost {e.old_best_cost??'—'} → {e.new_best_cost??e.cost??'not logged'}</small>}</article>})}</div>
-  </section>}
-  <section className="best-so-far"><header><div><span className="eyebrow">{extracted?'EXTRACTED FINAL PLAN':'BEST PLAN SO FAR'}</span><h3>{rootChosen?`Best root update · event ${rootChosen.seq}`:'Waiting for Volcano best-choice event'}</h3></div><div className="phase-stack">{rootChosen&&<span className="pill orange">{rootChosen.op}</span>}<button className="extract-button" onClick={()=>setExtracted(true)}>{extracted?'Plan extracted':'Extract final plan'}</button></div></header>{best?<TreeGraph tree={best} className="calcite-best-tree" animationKey={extracted?events.length:latest?.seq??0}/>:<p>Plan tree appears as best expressions are chosen.</p>}</section>
-  <div className="event-line">{latest?`Step ${latest.seq}: ${latest.type} · ${latest.producing_rule??latest.op} · ${latest.set_id} · cost ${latest.cost??'not logged'} · rows ${latest.rows??'not logged'}`:'Calcite events will appear here as Volcano explores the memo.'}</div>
-  {plan&&<details><summary>Calcite chosen plan and full memo dump</summary><pre className="memo-plan">{plan}</pre></details>}
- </section>
+const pageSize = 8;
+
+export default function CalcitePanel({ events, plan, running }: { events: CalciteEvent[]; plan: DisplayTree | null; running: boolean }) {
+  const [selection, setSelection] = useState<string | null>(null);
+  const [expression, setExpression] = useState<string | null>(null);
+  const [limit, setLimit] = useState(pageSize);
+  const [allDependencies, setAllDependencies] = useState(false);
+  const points = useMemo(() => calciteReplay(events), [events]);
+  const replay = useReplay(points, running);
+  const complete = useMemo(() => reduceCalcite(events, events.length, true), [events]);
+  const history = useMemo(() => reduceCalcite(events, events.length), [events]);
+  const source = replay.final ? complete : history;
+  const nodes = useMemo(() => [...source.sets.values()].map(group => group.graph), [source]);
+  const state = useMemo(() => replay.final ? complete : running ? history : reduceCalcite(events, replay.frame?.index ?? 0),
+    [complete, events, history, running, replay.final, replay.frame]);
+  const branches = useMemo(() => replay.final ? [] : calciteBuild(state, replay.frame, replay.scope),
+    [state, replay.final, replay.frame, replay.scope]);
+  const activeId = selection ?? replay.frame?.focus ?? null;
+  const active = activeId ? state.sets.get(activeId) : undefined;
+  const best = new Set([...state.best.values()].map(event => event.node_id));
+  const expressions = [...(active?.expressions.values() ?? [])].sort((a, b) =>
+    Number(state.chosen.has(b.node_id!)) - Number(state.chosen.has(a.node_id!)) ||
+    Number(best.has(b.node_id)) - Number(best.has(a.node_id)) || a.seq - b.seq);
+  const preview = expression ? active?.expressions.get(expression) : undefined;
+  const trees = preview ? calciteTree(preview, state) : [];
+  const all = [...state.sets.values()];
+  const registered = new Set(all.flatMap(group => [...group.expressions.keys()])).size;
+  const duplicates = all.reduce((total, group) => total + group.rejected.filter(event => event.type === 'duplicate_dropped').length, 0);
+  const duplicateOps = new Map<string, number>();
+  for (const event of active?.rejected ?? []) {
+    const label = (event.type === 'pruned' ? 'Cost bound · ' : 'Duplicate · ') + operatorName(event.op);
+    duplicateOps.set(label, (duplicateOps.get(label) ?? 0) + 1);
+  }
+
+  function select(id: string | null) {
+    setSelection(id);
+    setExpression(null);
+    setLimit(pageSize);
+  }
+
+  return <section className="engine-panel" aria-labelledby="calcite-title">
+    <header className="engine-heading">
+      <div className="engine-symbol calcite-symbol" aria-hidden="true">Ca</div>
+      <div><div className="engine-name">Apache Calcite</div><h2 id="calcite-title">Volcano exploration</h2></div>
+      <div className="engine-method">Memo-based search</div>
+    </header>
+
+    <div className="metrics">
+      <div><b>{all.length.toLocaleString()}</b><span>RelSets</span></div>
+      <div><b>{registered.toLocaleString()}</b><span>Expressions shown</span></div>
+      <div className="pruned"><b>{duplicates.toLocaleString()}</b><span>Duplicates in shown sets</span></div>
+    </div>
+
+    <Timeline replay={replay} planId="calcite-plan" scopeLabel={replay.scope ? history.sets.get(replay.scope)?.graph.label : undefined}/>
+    {replay.final ? <section id="calcite-plan" className="final-plan calc-final-tree">
+      <div className="plan-heading"><h3>Final extracted plan</h3>{plan && <span>Cost {formatNumber(plan.cost)}</span>}</div>
+      {plan ? <TreeGraph plan={plan}/> : <p>Calcite did not return a plan tree.</p>}
+    </section> : <OperatorBuild branches={branches} status={running ? 'Live planner trace' : replay.frame?.label}/>}
+    <div className="graph-caption">
+      <div><h3>RelSet graph</h3><p>Select a set to browse its plan alternatives and highlight its dependencies.</p></div>
+      {selection && <button type="button" className="quiet-button" onClick={() => select(null)}>Clear selection</button>}
+      {!activeId && <button type="button" className="quiet-button" aria-pressed={allDependencies}
+        onClick={() => setAllDependencies(!allDependencies)}>All dependencies</button>}
+    </div>
+    <SearchGraph nodes={nodes} visible={new Map(all.map(group => [group.graph.id, group.graph]))}
+      links={state.links} selection={activeId} onSelect={select} memo allDependencies={allDependencies}/>
+
+    {active && <div className="set-inspector">
+      <div className="inspector-heading">
+        <div><h3>{active.graph.label}{!activeId?.startsWith('aliases:') ? ' · RelSet #' + activeId : ''}</h3>
+          <p>{expressions.length} expressions · {active.rejected.length} dropped</p></div>
+        {!running && replay.scope !== activeId && <button type="button" className="quiet-button" onClick={() => {
+          select(null);
+          replay.replaySet(activeId);
+        }}>Replay this set</button>}
+      </div>
+      <div className="choice-columns">
+        <div><h4>Plan alternatives</h4>
+          {expressions.slice(0, limit).map(event => <button type="button" key={event.node_id} className="choice-row"
+            aria-pressed={event.node_id === expression} onClick={() => setExpression(event.node_id)}>
+            <strong>{operatorName(event.op)}</strong>
+            <span>{state.chosen.has(event.node_id!) ? 'In final plan' : best.has(event.node_id) ? 'Best in subset' : event.join_order || 'Alternative'}</span>
+            <small>{formatNumber(event.cost)}</small>
+          </button>)}
+          {expressions.length > limit && <button type="button" className="quiet-button"
+            onClick={() => setLimit(limit + pageSize)}>Show more alternatives</button>}
+        </div>
+        <div><h4>Dropped alternatives</h4>
+          {!duplicateOps.size && <p>No drops recorded for this set.</p>}
+          {[...duplicateOps].slice(0, limit).map(([label, count]) =>
+            <div key={label} className="reason-row"><span>{label}</span><b>{count}</b></div>)}
+          {duplicateOps.size > limit && <button type="button" className="quiet-button"
+            onClick={() => setLimit(limit + pageSize)}>Show more reasons</button>}
+        </div>
+      </div>
+      {trees.length > 0 && <div className="plan-preview">
+        <div className="plan-heading"><h4>Expression tree</h4></div>
+        {trees.map(tree => <TreeGraph key={tree.id} plan={tree}/>)}
+      </div>}
+    </div>}
+
+  </section>;
 }

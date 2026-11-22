@@ -1,5 +1,7 @@
 package org.example;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.calcite.adapter.enumerable.EnumerableRules;
 import org.apache.calcite.plan.RelOptCost;
 import org.apache.calcite.plan.RelOptListener;
@@ -25,7 +27,10 @@ import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
+import java.util.ArrayDeque;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -44,6 +49,7 @@ public final class JobCalciteRunner {
         String queryName = args[0];
         boolean topDown = args.length == 2 && args[1].equalsIgnoreCase("topdown");
         boolean pgCostRun = args.length == 2 && args[1].equalsIgnoreCase("pgcost");
+        boolean live = args.length == 2 && args[1].equalsIgnoreCase("live");
         String suffix = topDown ? "_topdown" : pgCostRun ? "_pgcost" : "";
         Path sqlPath = Path.of(System.getenv().getOrDefault("ADBMS_QUERY_DIR", "queries/job"), queryName + ".sql");
         Path planDir = Path.of(System.getenv().getOrDefault("ADBMS_PLAN_DIR", "data/plans"));
@@ -57,8 +63,8 @@ public final class JobCalciteRunner {
         String sql = Files.readString(sqlPath).trim().replaceFirst(";\\s*$", "");
         String explainSql = "EXPLAIN PLAN INCLUDING ALL ATTRIBUTES WITH IMPLEMENTATION FOR " + sql;
 
-        Map<String, String> aliases = aliasesFromSql(sql);
-        CalciteTraceListener listener = new CalciteTraceListener(queryName, logPath, aliases, topDown);
+        Map<String, String> aliases = live ? aliasesFromLivePlan() : aliasesFromSql(sql);
+        CalciteTraceListener listener = new CalciteTraceListener(queryName, logPath, aliases, topDown, live);
         Pattern exclude = Pattern.compile(".*(Jdbc(Join|Sort|Filter|Project)Rule|Enumerable(Project|Filter)Rule).*");
         Consumer<RelOptPlanner> plannerHook = planner -> {
             planner.setRuleDescExclusionFilter(exclude);
@@ -100,6 +106,7 @@ public final class JobCalciteRunner {
                     ? rel : planner.changeTraits(rel, requiredTraits);
             planner.setRoot(root);
             RelOptPlanner delegate = planner.chooseDelegate();
+            if (delegate instanceof VolcanoPlanner volcano) listener.observeWinners(volcano);
             RelNode best = delegate.findBestExp();
             StringBuilder output = new StringBuilder("=== CHOSEN PLAN (Volcano " + (topDown ? "top-down" : "bottom-up") + ") ===\n")
                     .append(RelOptUtil.toString(best, SqlExplainLevel.ALL_ATTRIBUTES))
@@ -147,6 +154,27 @@ public final class JobCalciteRunner {
         return aliases;
     }
 
+    private static Map<String, String> aliasesFromLivePlan() throws IOException {
+        Path path = Path.of(System.getenv("ADBMS_LIVE_PG_PLAN"));
+        JsonNode plan = new ObjectMapper().readTree(path.toFile()).path("Plan");
+        Map<String, Set<String>> names = new HashMap<>();
+        collectPlanAliases(plan, names);
+        Map<String, String> aliases = new HashMap<>();
+        names.forEach((table, values) -> {
+            if (values.size() == 1) aliases.put(table, values.iterator().next());
+        });
+        return aliases;
+    }
+
+    private static void collectPlanAliases(JsonNode plan, Map<String, Set<String>> names) {
+        String table = plan.path("Relation Name").asText();
+        if (!table.isEmpty()) {
+            names.computeIfAbsent(table.toLowerCase(Locale.ROOT), key -> new TreeSet<>())
+                    .add(plan.path("Alias").asText(table));
+        }
+        for (JsonNode child : plan.path("Plans")) collectPlanAliases(child, names);
+    }
+
     private static TableScan firstScan(RelNode rel) {
         if (rel instanceof TableScan scan) return scan;
         for (RelNode input : rel.getInputs()) {
@@ -167,12 +195,19 @@ public final class JobCalciteRunner {
         private final Map<String, BestChoice> bestBySet = new HashMap<>();
         private boolean suppressMetadata;
         private final boolean topDown;
+        private final boolean live;
+        private final Map<String, RelSubset> observedSubsets = new LinkedHashMap<>();
+        private final Map<String, RelNode> observedWinners = new HashMap<>();
+        private final ArrayDeque<Integer> productionStarts = new ArrayDeque<>();
+        private int expressionRegistrations;
 
-        private CalciteTraceListener(String query, Path output, Map<String, String> aliases, boolean topDown) throws IOException {
+        private CalciteTraceListener(String query, Path output, Map<String, String> aliases,
+                                     boolean topDown, boolean live) throws IOException {
             this.query = query;
             this.writer = new PrintWriter(Files.newBufferedWriter(output));
             this.aliases = aliases;
             this.topDown = topDown;
+            this.live = live;
             writeRecord("rule_fired", 0, "{}", "RunHeader", "", null, null, null,
                     "not_pruned", null, "{\"source\":\"run_header\",\"planner_mode\":" + quote(topDown ? "topdown" : "bottomup")
                             + ",\"cost_model\":\"pg_scalar_v1\"}");
@@ -182,11 +217,23 @@ public final class JobCalciteRunner {
         public void relEquivalenceFound(RelEquivalenceEvent event) {
             if (event.getRel() != null) {
                 String id = nodeId(event.getRel());
-                registeredNodeIds.add(id);
-                newlyRegisteredSinceProduction.add(id);
+                if (registeredNodeIds.add(id) && !(event.getRel() instanceof RelSubset)) {
+                    expressionRegistrations++;
+                }
+                if (!live) newlyRegisteredSinceProduction.add(id);
+            }
+            Object equivalence = event.getEquivalenceClass();
+            RelSubset subset = equivalence instanceof RelSubset s ? s : null;
+            if (live && event.getRel() instanceof RelSubset s) subset = s;
+            if (live && subset != null) observedSubsets.put(nodeId(subset), subset);
+            String memo = "";
+            if (live && subset != null) {
+                memo = ",\"memo_set_id\":" + memoSetId(subset) + ",\"subset_id\":" + quote(nodeId(subset));
+            } else if (live && equivalence instanceof String name && name.startsWith("equivalence class ")) {
+                memo = ",\"memo_set_id\":" + quote(name.substring("equivalence class ".length()));
             }
             emit("generated", event.getRel(), "memo_registration",
-                    "{\"physical\":" + event.isPhysical() + "}");
+                    "{\"physical\":" + event.isPhysical() + memo + "}");
         }
 
         @Override
@@ -199,14 +246,37 @@ public final class JobCalciteRunner {
 
         @Override
         public void ruleProductionSucceeded(RuleProductionEvent event) {
-            if (!event.isBefore()) {
+            if (event.isBefore()) {
+                if (live) productionStarts.push(expressionRegistrations);
+            } else {
                 String rule = event.getRuleCall().getRule().toString();
                 emit("rule_fired", event.getRel(), "rule_produced",
                         "{\"rule\":" + quote(rule) + ",\"phase\":\"produced\"}");
-                if (event.getRel() != null && !newlyRegisteredSinceProduction.remove(nodeId(event.getRel()))) {
+                // Registration can copy the output to replace its inputs with subsets.
+                // A different object ID alone is insufficient evidence of a duplicate.
+                boolean noNewExpression = live ? productionStarts.pop() == expressionRegistrations
+                        : event.getRel() != null && !newlyRegisteredSinceProduction.remove(nodeId(event.getRel()));
+                if (event.getRel() != null && noNewExpression) {
+                    RelSubset match = live ? subsetOf(event.getRuleCall().rel(0)) : null;
+                    String memo = match == null ? "" : ",\"memo_set_id\":" + memoSetId(match);
                     emit("pruned", event.getRel(), "duplicate",
-                            "{\"source\":\"duplicate_production\",\"rule\":" + quote(rule) + "}");
+                            "{\"source\":\"duplicate_production\",\"rule\":" + quote(rule) + memo + "}");
                 }
+                if (live && event.getSource() instanceof VolcanoPlanner volcano) observeWinners(volcano);
+            }
+        }
+
+        void observeWinners(VolcanoPlanner planner) {
+            if (!live) return;
+            RelNode root = planner.getRoot();
+            for (var entry : observedSubsets.entrySet()) {
+                RelSubset subset = entry.getValue();
+                RelNode winner = subset.getBest();
+                if (winner == null || observedWinners.put(entry.getKey(), winner) == winner) continue;
+                emit("rule_fired", winner, "not_pruned",
+                        "{\"source\":\"subset_winner\",\"memo_set_id\":" + memoSetId(subset)
+                                + ",\"subset_id\":" + quote(entry.getKey())
+                                + ",\"root_subset\":" + (root == subset) + "}");
             }
         }
 
@@ -320,21 +390,43 @@ public final class JobCalciteRunner {
             if (!body.equals("{")) body += ",";
             StringBuilder inputs = new StringBuilder("[");
             StringBuilder inputSets = new StringBuilder("[");
+            StringBuilder inputMemos = new StringBuilder("[");
             if (rel != null) {
                 for (int i = 0; i < rel.getInputs().size(); i++) {
-                    if (i > 0) { inputs.append(','); inputSets.append(','); }
+                    if (i > 0) { inputs.append(','); inputSets.append(','); inputMemos.append(','); }
                     inputs.append(quote(nodeId(rel.getInput(i))));
                     inputSets.append(inputSetId(rel.getInput(i)));
+                    if (live) inputMemos.append(memoSetId(subsetOf(rel.getInput(i))));
                 }
             }
             inputs.append(']');
             inputSets.append(']');
+            inputMemos.append(']');
+            RelSubset subset = live ? subsetOf(rel) : null;
+            if (subset != null && !extra.contains("\"memo_set_id\"")) {
+                body += "\"memo_set_id\":" + memoSetId(subset) + ",\"subset_id\":" + quote(nodeId(subset)) + ",";
+            }
             return body + "\"node_id\":" + quote(rel == null ? "planner" : nodeId(rel))
                     + ",\"set_id\":" + quote(set) + ",\"input_node_ids\":" + inputs
                     + ",\"input_set_ids\":" + inputSets
+                    + (live ? ",\"input_memo_set_ids\":" + inputMemos
+                            + ",\"rel_id\":" + (rel == null ? "null" : rel.getId()) : "")
                     + ",\"calciteCost\":{" + "\"rows\":" + number(rows)
                     + ",\"cpu\":" + number(cpu) + ",\"io\":" + number(io)
                     + "},\"cost_model\":\"pg_scalar_v1\"}";
+        }
+
+        private static RelSubset subsetOf(RelNode rel) {
+            if (rel instanceof RelSubset subset) return subset;
+            return rel != null && rel.getCluster().getPlanner() instanceof VolcanoPlanner planner
+                    ? planner.getSubset(rel) : null;
+        }
+
+        private static String memoSetId(RelSubset subset) {
+            if (subset == null) return "null";
+            // RelSubset's public digest starts with the Volcano set ID, followed by traits.
+            String digest = subset.getDigest();
+            return quote(digest.substring("RelSubset#".length(), digest.indexOf('.')));
         }
 
         private double nodeCost(RelNode rel) {
