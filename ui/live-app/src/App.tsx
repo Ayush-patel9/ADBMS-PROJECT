@@ -56,6 +56,9 @@ export default function App() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ sql }),
       });
+      if (response.status === 405) {
+        throw new Error('This server is missing live query support. Restart Optimizer Studio with ./run_live.sh.');
+      }
       if (!response.ok) {
         const data = await response.json();
         throw new Error(typeof data.detail === 'string' ? data.detail : 'Optimization failed.');

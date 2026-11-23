@@ -1,24 +1,22 @@
 # Current state
 
-Updated: 2026-11-22
+Updated: 2026-11-23
 
-## Latest status — Phase 2 Live Optimizer & Plan Forcing (2026-11-22)
+## Latest status — Viva Presentation Guide & Launcher Hardening (2026-11-23)
 
-- Current branch: `phase2-live`, branched from `phase2-forcing`. Tracked and pushed to `origin/phase2-live`.
-- Live two-optimizer web application complete and fully functional:
-  - FastAPI streaming backend (`backend/server.py`), live Calcite Volcano runner (`src/main/java/org/example/JobCalciteRunner.java`), and instrumented PostgreSQL 16 on port 5434.
-  - Interactive UI with Search Graph, Operator Build tree, DP Lattice, Volcano Memo viewer, and synchronized playback controls (`ui/live-app/`).
-  - Production bundle compiled in `ui/live-app/dist/` and served at `http://localhost:8000`.
-- Phase 2 Plan Forcing results preserved and documented:
-  - `forcing_comparison.csv` and `forcing_gaps.csv` in `data/results/`.
-  - Forcing limits and methodology in `docs/forcing_limits.md`.
-  - Academic findings integrated into `report/REPORT.md`.
+- Current branch: `viva-presentation`, branched from `phase2-live`. Tracked and pushed to `origin/viva-presentation`.
+- Added `PROJECT_EXPLAINED.md`: master Viva and Presentation document providing plain-English explanations of all system components, analogies, metrics, UI tour, and a step-by-step presentation script.
+- Hardened launcher in `run_live.sh`:
+  - Added live streaming capability verification (`/optimize/stream` check).
+  - Automatically restarts stale or older backend server instances on port 8000.
+- Enhanced UI error handling in `ui/live-app/src/App.tsx` and compiled production build in `ui/live-app/dist/`.
+- All Phase 1 and Phase 2 optimizer artifacts, measurements, and plan forcing results remain intact and documented.
 
 ## Next three actions
 
-1. Maintain `phase2-live` as the demonstration branch for the interactive two-optimizer demo.
-2. Capture screenshot artifacts using `capture_live.mjs` for presentation decks if needed.
-3. Keep port 5434 PostgreSQL and port 8000 FastAPI running for live interactive evaluation.
+1. Use `PROJECT_EXPLAINED.md` for oral examination (viva) and presentation defense.
+2. Launch interactive optimizer demonstration via `./run_live.sh`.
+3. Reference `docs/forcing_limits.md` and `data/results/forcing_comparison.csv` for empirical plan forcing questions.
 
 ## Latest status — live two-optimizer demo (2026-11-18)
 

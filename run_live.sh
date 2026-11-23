@@ -10,6 +10,19 @@ PG_CTL="$ROOT/postgres-debug-install/bin/pg_ctl"
 PG_ISREADY="$ROOT/postgres-debug-install/bin/pg_isready"
 API_PID_FILE="${TMPDIR:-/tmp}/adbms-live-api.pid"
 API_LOG="${TMPDIR:-/tmp}/adbms-live-api.log"
+API_URL="http://127.0.0.1:8000"
+
+api_running() {
+  curl --silent --fail --max-time 2 "$API_URL/health" >/dev/null 2>&1
+}
+
+api_ready() {
+  local status
+  # Empty SQL validates the route without starting either planner.
+  status=$(curl --silent --max-time 2 --output /dev/null --write-out '%{http_code}' \
+    -H 'Content-Type: application/json' --data '{"sql":""}' "$API_URL/optimize/stream") || return 1
+  [[ "$status" == "400" ]]
+}
 
 cd "$ROOT"
 for tool in "$PG_CTL" "$PG_ISREADY" .venv/bin/uvicorn; do
@@ -30,25 +43,45 @@ mvn -q -DskipTests compile dependency:build-classpath \
 
 export PGHOST="${PGHOST:-localhost}"
 export PGPORT PGUSER PGDATABASE
-if ! curl --silent --fail http://127.0.0.1:8000/health >/dev/null 2>&1; then
-  echo "Starting FastAPI on http://localhost:8000..."
-  nohup .venv/bin/uvicorn backend.server:app --host 127.0.0.1 --port 8000 \
-    >"$API_LOG" 2>&1 </dev/null &
-  echo $! > "$API_PID_FILE"
+if api_running && ! api_ready; then
+  api_pid=$(cat "$API_PID_FILE" 2>/dev/null || true)
+  if ! [[ "$api_pid" =~ ^[0-9]+$ ]] ||
+    [[ "$(lsof -nP -a -p "$api_pid" -iTCP:8000 -sTCP:LISTEN -t 2>/dev/null)" != "$api_pid" ]] ||
+    [[ "$(ps -p "$api_pid" -o command= 2>/dev/null)" != *'backend.server:app'* ]]; then
+    echo "The server on port 8000 does not support live query streaming and was not started by this launcher." >&2
+    exit 1
+  fi
+
+  echo "Restarting the older Optimizer Studio backend..."
+  kill -TERM "$api_pid"
   for _ in $(seq 1 50); do
-    if curl --silent --fail http://127.0.0.1:8000/health >/dev/null 2>&1; then
+    if ! api_running; then
       break
     fi
     sleep 0.2
   done
 fi
 
-if ! curl --silent --fail http://127.0.0.1:8000/health >/dev/null 2>&1; then
-  echo "FastAPI did not become ready. Check $API_LOG" >&2
+if ! api_running; then
+  echo "Starting FastAPI on $API_URL..."
+  nohup .venv/bin/uvicorn backend.server:app --host 127.0.0.1 --port 8000 \
+    --reload --reload-dir "$ROOT/backend" \
+    >"$API_LOG" 2>&1 </dev/null &
+  echo $! > "$API_PID_FILE"
+  for _ in $(seq 1 50); do
+    if api_ready; then
+      break
+    fi
+    sleep 0.2
+  done
+fi
+
+if ! api_ready; then
+  echo "The live query endpoint did not become ready. Check $API_LOG" >&2
   exit 1
 fi
 
-echo "Ready: http://localhost:8000"
+echo "Ready: $API_URL"
 if [[ "${ADBMS_NO_OPEN:-0}" != "1" ]] && command -v open >/dev/null 2>&1; then
-  open http://localhost:8000
+  open "$API_URL"
 fi
