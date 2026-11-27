@@ -418,6 +418,8 @@ def examples() -> list[dict[str, str]]:
     return [
         {"id": "adbms_sim", "label": "Faker demo: five-table join",
          "sql": (ROOT / "queries/simulation/enrollment_path.sql").read_text()},
+        {"id": "adbms_sim_three_table", "label": "Faker demo: three-table join",
+         "sql": (ROOT / "queries/simulation/enrollment_by_city.sql").read_text()},
         *({"id": f"job_{path.stem}", "label": f"JOB query {path.stem}", "sql": path.read_text()}
           for path in sorted((ROOT / "queries/job").glob("*.sql"))),
     ]
