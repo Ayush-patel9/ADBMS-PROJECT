@@ -129,8 +129,10 @@ export default function App() {
       </section>
 
       {result && <RelationColors.Provider value={colors}><div className="results" key={result.run_id} data-run-id={result.run_id}>
-        <PgPanel events={result.pg_events} plan={pgPlan} running={busy && !pgPlan}/>
-        <CalcitePanel events={result.calcite_events} plan={calciteTree} running={busy && !result.calcite_plan}/>
+        <div className="engine-comparison">
+          <PgPanel events={result.pg_events} plan={pgPlan} running={busy && !pgPlan}/>
+          <CalcitePanel events={result.calcite_events} plan={calciteTree} running={busy && !result.calcite_plan}/>
+        </div>
         {!busy && pgPlan && calciteTree && <PlanComparison pg={pgPlan} calcite={calciteTree} result={result} sql={submittedSql}/>}
       </div></RelationColors.Provider>}
     </main>
