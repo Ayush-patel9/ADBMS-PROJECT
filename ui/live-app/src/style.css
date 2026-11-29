@@ -125,6 +125,7 @@ textarea { display: block; width: 100%; min-height: 90px; max-height: 420px; res
   color: var(--ink); border: 1px solid var(--line); background: #fff; border-radius: 6px; text-align: left; margin-bottom: 4px; font-size: 11px; }
 .choice-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) auto; }
 .choice-row strong, .choice-row span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.choice-row .path-detail { white-space: normal; overflow-wrap: anywhere; }
 .choice-row span, .choice-row small { color: var(--muted); }
 .choice-row small, .reason-row b { font-size: 11px; font-variant-numeric: tabular-nums; }
 button.choice-row:hover, .choice-row[aria-pressed="true"] { background: #eaf3eb; border-color: #b4cbbb; }

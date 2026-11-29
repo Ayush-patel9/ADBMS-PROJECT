@@ -57,8 +57,9 @@ export function reducePg(events: PgEvent[], count: number) {
 export function pgInputs(candidate: PgEvent | undefined, paths: Map<string, PgEvent>) {
   if (!candidate) return [];
   const order = pgJoinInputs(candidate.join_order);
+  const childIds = candidate.child_candidate_ids.length === 2 ? candidate.child_candidate_ids : [];
   return [0, 1].flatMap(index => {
-    const id = candidate.child_candidate_ids[index];
+    const id = childIds[index];
     const path = id ? paths.get(id) : undefined;
     const relations = path ? pgKey(path) : order[index]?.join(',');
     return relations ? [relations] : [];
@@ -69,11 +70,11 @@ function pgJoinInputs(order: string): string[][] {
   if (!order.startsWith('(') || !order.endsWith(')')) return [];
   let depth = 0;
   for (let i = 1; i < order.length - 1; i++) {
-    if (order[i] === '(') depth++;
-    if (order[i] === ')') depth--;
+    if (order[i] === '(' || order[i] === '{') depth++;
+    if (order[i] === ')' || order[i] === '}') depth--;
     if (depth === 0 && order[i] === ',') {
       return [order.slice(1, i), order.slice(i + 1, -1)]
-        .map(input => input.replace(/[()]/g, '').split(',').map(alias => alias.trim()).filter(Boolean).sort());
+        .map(input => input.replace(/[(){}]/g, '').split(',').map(alias => alias.trim()).filter(alias => alias && alias !== '?').sort());
     }
   }
   return [];
@@ -86,8 +87,15 @@ export function pgTree(candidate: PgEvent, paths: Map<string, PgEvent>, seen = n
   const next = new Set(seen).add(id);
   const children = seen.has(id) ? [] : candidate.child_candidate_ids.map((childId, index) => {
     const child = childId ? paths.get(childId) : undefined;
+    const recorded = candidate.extra.input_path;
+    // A temporary input can reuse the address of a different path seen earlier.
+    if (recorded && (!child || child.op !== recorded.op || child.join_order !== recorded.join_order ||
+        child.total_cost !== recorded.cost || child.rows !== recorded.rows)) {
+      return { id: id + '.input.' + index, name: operatorName(recorded.op), rows: recorded.rows, cost: recorded.cost,
+        label: relations.join(', '), relations, children: [] };
+    }
     if (!child) {
-      const input = order[index] ?? [];
+      const input = candidate.child_candidate_ids.length === 1 ? relations : order[index] ?? [];
       return { id: id + '.input.' + index, name: 'Unresolved input', rows: null, cost: null,
         label: input.join(', '), relations: input, children: [] };
     }

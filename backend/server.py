@@ -154,11 +154,12 @@ class PgTraceNormalizer:
         else:
             candidate_id = self.candidates_by_pointer.get(str(pointer)) if pointer else None
         children = extra.get("children") if isinstance(extra.get("children"), dict) else {}
+        sides = ("input",) if "input" in children else ("outer", "inner")
         child_ids = [self.candidates_by_pointer.get(str(children.get(side))) if children.get(side) else None
-                     for side in ("outer", "inner")]
+                     for side in sides] if children else []
         dominated_pointer = record.get("dominated_by")
         event["candidate_id"] = candidate_id
-        event["child_candidate_ids"] = child_ids if children else []
+        event["child_candidate_ids"] = child_ids
         event["dominated_by_candidate_id"] = (self.candidates_by_pointer.get(str(dominated_pointer))
                                                 if dominated_pointer else None)
         return event
@@ -172,7 +173,7 @@ def normalize_pg_events(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def compact_pg_event(event: dict[str, Any]) -> dict[str, Any] | None:
     if event["type"] not in ("path_event", "chosen"):
         return None
-    event["extra"] = {key: event["extra"][key] for key in ("source", "required_outer")
+    event["extra"] = {key: event["extra"][key] for key in ("source", "required_outer", "input_path")
                       if key in event["extra"]}
     return event
 

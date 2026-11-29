@@ -11,19 +11,6 @@ const columnGap = 9;
 const levelGap = 26;
 const padding = 10;
 
-const hiddenWrappers = new Set([
-  'Aggregate', 'Group Aggregate', 'Hash Aggregate',
-  'Calc', 'Project', 'Filter', 'Sort', 'Incremental Sort', 'Limit', 'Hash',
-]);
-
-function joinAndScanTree(node: DisplayTree): DisplayTree {
-  // Collapse only single-input wrappers so subplans and branch points stay intact.
-  if (node.children.length === 1 && hiddenWrappers.has(node.name)) {
-    return joinAndScanTree(node.children[0]);
-  }
-  return { ...node, children: node.children.map(joinAndScanTree) };
-}
-
 export default function TreeGraph({ plan, branches }: { plan?: DisplayTree; branches?: DisplayTree[] }) {
   const palette = useContext(RelationColors);
   const arrow = useId();
@@ -41,8 +28,8 @@ export default function TreeGraph({ plan, branches }: { plan?: DisplayTree; bran
 
   const { root, firstDepth } = useMemo(() => {
     const single = plan ?? (branches?.length === 1 ? branches[0] : undefined);
-    const displayed = single ? joinAndScanTree(single) : {
-      id: 'forest', name: '', relations: [], cost: null, rows: null, children: (branches ?? []).map(joinAndScanTree),
+    const displayed = single ?? {
+      id: 'forest', name: '', relations: [], cost: null, rows: null, children: branches ?? [],
     };
     // Measure the tree in units of sibling spacing before fitting the node boxes.
     const root = tree<DisplayTree>().nodeSize([1, 1]).separation(() => 1)(hierarchy(displayed));
@@ -68,7 +55,7 @@ export default function TreeGraph({ plan, branches }: { plan?: DisplayTree; bran
   }, [root, firstDepth, availableWidth]);
 
   const scrollable = availableWidth > 0 && layout.width > availableWidth;
-  return <div ref={container} className="tree-scroll" role="region" tabIndex={scrollable ? 0 : undefined} aria-label="Join and scan tree">
+  return <div ref={container} className="tree-scroll" role="region" tabIndex={scrollable ? 0 : undefined} aria-label="Operator tree">
     <div className="tree-graph" style={{ width: layout.width, height: layout.height }}>
       <svg className="search-edges tree-edges" width={layout.width} height={layout.height} aria-hidden="true">
         <defs><marker id={arrow} markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto">

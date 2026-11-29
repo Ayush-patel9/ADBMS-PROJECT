@@ -12,7 +12,10 @@ export type PgEvent = {
   rows: number | null;
   join_order: string;
   reason: string | null;
-  extra: { required_outer?: string };
+  extra: {
+    required_outer?: string;
+    input_path?: { op: string; join_order: string; cost: number | null; rows: number | null };
+  };
 };
 
 export type CalciteEvent = {

@@ -28,6 +28,7 @@ export function operatorName(op: string) {
   if (clean === 'NestLoop' || clean === 'NestedLoopJoin') return 'Nested Loop';
   if (clean === 'SeqScan') return 'Seq Scan';
   if (clean === 'PathPrecheck') return 'Early cost check';
+  if (clean === 'OtherPath') return 'Unclassified path';
   return clean.replace(/([a-z0-9])([A-Z])/g, '$1 $2');
 }
 

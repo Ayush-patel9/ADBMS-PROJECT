@@ -71,7 +71,7 @@ index f105582d5e1..ea4297cc509 100644
  	return rel;
  }
 diff --git a/src/backend/optimizer/path/joinrels.c b/src/backend/optimizer/path/joinrels.c
-index 015a0b3cbe0..4125045f21a 100644
+index 015a0b3cbe0..e87e4e7bdbd 100644
 --- a/src/backend/optimizer/path/joinrels.c
 +++ b/src/backend/optimizer/path/joinrels.c
 @@ -17,8 +17,10 @@
@@ -85,7 +85,19 @@ index 015a0b3cbe0..4125045f21a 100644
  #include "partitioning/partbounds.h"
  #include "utils/memutils.h"
  
-@@ -270,6 +272,18 @@ join_search_one_level(PlannerInfo *root, int level)
+@@ -75,6 +77,11 @@ join_search_one_level(PlannerInfo *root, int level)
+ 	int			k;
+ 
+ 	Assert(joinrels[level] == NIL);
++	if (pg_prune_log)
++		pg_prune_log_event(root, "rule_fired", level, NULL,
++						   "JoinSearchLevelStart", "", -1, -1, -1,
++						   "not_pruned", NULL,
++						   "{\"source\":\"join_search_one_level\"}");
+ 
+ 	/* Set join_cur_level so that new joinrels are added to proper list */
+ 	root->join_cur_level = level;
+@@ -270,6 +277,18 @@ join_search_one_level(PlannerInfo *root, int level)
  			!root->hasLateralRTEs)
  			elog(ERROR, "failed to build any %d-way joins", level);
  	}
@@ -104,7 +116,7 @@ index 015a0b3cbe0..4125045f21a 100644
  }
  
  /*
-@@ -701,6 +715,11 @@ make_join_rel(PlannerInfo *root, RelOptInfo *rel1, RelOptInfo *rel2)
+@@ -701,6 +720,11 @@ make_join_rel(PlannerInfo *root, RelOptInfo *rel1, RelOptInfo *rel2)
  
  	/* Construct Relids set that identifies the joinrel (without OJ as yet). */
  	joinrelids = bms_union(rel1->relids, rel2->relids);
@@ -116,8 +128,40 @@ index 015a0b3cbe0..4125045f21a 100644
  
  	/* Check validity and determine join type. */
  	if (!join_is_legal(root, rel1, rel2, joinrelids,
+diff --git a/src/backend/optimizer/plan/planner.c b/src/backend/optimizer/plan/planner.c
+index c0f752672f0..17639ffd8fd 100644
+--- a/src/backend/optimizer/plan/planner.c
++++ b/src/backend/optimizer/plan/planner.c
+@@ -54,6 +54,7 @@
+ #include "optimizer/planmain.h"
+ #include "optimizer/planner.h"
+ #include "optimizer/prep.h"
++#include "optimizer/prunelog.h"
+ #include "optimizer/subselect.h"
+ #include "optimizer/tlist.h"
+ #include "parser/analyze.h"
+@@ -612,6 +613,7 @@ subquery_planner(PlannerGlobal *glob, Query *parse,
+ 	bool		hasResultRTEs;
+ 	RelOptInfo *final_rel;
+ 	ListCell   *l;
++	PlannerInfo *previous_prune_root = pg_prune_current_root;
+ 
+ 	/* Create a PlannerInfo data structure for this subquery */
+ 	root = makeNode(PlannerInfo);
+@@ -1094,7 +1096,11 @@ subquery_planner(PlannerGlobal *glob, Query *parse,
+ 	/*
+ 	 * Do the main planning.
+ 	 */
++	if (pg_prune_log)
++		pg_prune_current_root = root;
+ 	grouping_planner(root, tuple_fraction);
++	if (pg_prune_log)
++		pg_prune_current_root = previous_prune_root;
+ 
+ 	/*
+ 	 * Capture the set of outer-level param IDs we have access to, for use in
 diff --git a/src/backend/optimizer/util/pathnode.c b/src/backend/optimizer/util/pathnode.c
-index bd02b7b1cb3..ac18d1841c5 100644
+index bd02b7b1cb3..ed20fdd16b7 100644
 --- a/src/backend/optimizer/util/pathnode.c
 +++ b/src/backend/optimizer/util/pathnode.c
 @@ -17,6 +17,7 @@
@@ -143,12 +187,13 @@ index bd02b7b1cb3..ac18d1841c5 100644
  #include "utils/memutils.h"
  #include "utils/selfuncs.h"
  
-@@ -61,6 +65,276 @@ static bool contain_references_to(PlannerInfo *root, Node *clause,
+@@ -61,6 +65,339 @@ static bool contain_references_to(PlannerInfo *root, Node *clause,
  								  Relids relids);
  static bool ris_contain_references_to(PlannerInfo *root, List *rinfos,
  									  Relids relids);
 +static char *pg_prune_path_extra(Path *path, const char *source,
 +								 const char *action);
++static char *pg_prune_path_id(Path *path);
 +
 +PlannerInfo *pg_prune_current_root = NULL;
 +static uint64 pg_prune_seq = 0;
@@ -269,42 +314,65 @@ index bd02b7b1cb3..ac18d1841c5 100644
 +	return buf.data;
 +}
 +
++/* These paths preserve the join order of their single input. */
++static Path *
++pg_prune_unary_subpath(Path *path)
++{
++	switch (nodeTag(path))
++	{
++		case T_ProjectionPath:
++			return ((ProjectionPath *) path)->subpath;
++		case T_ProjectSetPath:
++			return ((ProjectSetPath *) path)->subpath;
++		case T_SortPath:
++			return ((SortPath *) path)->subpath;
++		case T_IncrementalSortPath:
++			return ((IncrementalSortPath *) path)->spath.subpath;
++		case T_MaterialPath:
++			return ((MaterialPath *) path)->subpath;
++		case T_MemoizePath:
++			return ((MemoizePath *) path)->subpath;
++		case T_GatherPath:
++			return ((GatherPath *) path)->subpath;
++		case T_GatherMergePath:
++			return ((GatherMergePath *) path)->subpath;
++		case T_GroupPath:
++			return ((GroupPath *) path)->subpath;
++		case T_AggPath:
++			return ((AggPath *) path)->subpath;
++		case T_GroupingSetsPath:
++			return ((GroupingSetsPath *) path)->subpath;
++		case T_WindowAggPath:
++			return ((WindowAggPath *) path)->subpath;
++		case T_UniquePath:
++			return ((UniquePath *) path)->subpath;
++		case T_UpperUniquePath:
++			return ((UpperUniquePath *) path)->subpath;
++		case T_SetOpPath:
++			return ((SetOpPath *) path)->subpath;
++		case T_LockRowsPath:
++			return ((LockRowsPath *) path)->subpath;
++		case T_LimitPath:
++			return ((LimitPath *) path)->subpath;
++		default:
++			return NULL;
++	}
++}
++
 +static void
 +append_path_order(StringInfo buf, PlannerInfo *root, Path *path)
 +{
++	Path	   *subpath;
++
 +	if (path == NULL)
 +	{
 +		appendStringInfoString(buf, "?");
 +		return;
 +	}
-+	if (IsA(path, ProjectionPath))
++	subpath = pg_prune_unary_subpath(path);
++	if (subpath != NULL)
 +	{
-+		append_path_order(buf, root, ((ProjectionPath *) path)->subpath);
-+		return;
-+	}
-+	if (IsA(path, ProjectSetPath))
-+	{
-+		append_path_order(buf, root, ((ProjectSetPath *) path)->subpath);
-+		return;
-+	}
-+	if (IsA(path, SortPath))
-+	{
-+		append_path_order(buf, root, ((SortPath *) path)->subpath);
-+		return;
-+	}
-+	if (IsA(path, MaterialPath))
-+	{
-+		append_path_order(buf, root, ((MaterialPath *) path)->subpath);
-+		return;
-+	}
-+	if (IsA(path, GatherPath))
-+	{
-+		append_path_order(buf, root, ((GatherPath *) path)->subpath);
-+		return;
-+	}
-+	if (IsA(path, GatherMergePath))
-+	{
-+		append_path_order(buf, root, ((GatherMergePath *) path)->subpath);
++		append_path_order(buf, root, subpath);
 +		return;
 +	}
 +	if (IsA(path, AppendPath) && list_length(((AppendPath *) path)->subpaths) == 1)
@@ -382,6 +450,45 @@ index bd02b7b1cb3..ac18d1841c5 100644
 +			return "Gather";
 +		case T_GatherMerge:
 +			return "GatherMerge";
++		case T_Agg:
++			if (IsA(path, AggPath))
++			{
++				AggStrategy strategy = ((AggPath *) path)->aggstrategy;
++
++				if (strategy == AGG_HASHED)
++					return "HashAggregate";
++				if (strategy == AGG_SORTED)
++					return "GroupAggregate";
++			}
++			if (IsA(path, GroupingSetsPath))
++				return "GroupingSets";
++			return "Aggregate";
++		case T_Group:
++			return "Group";
++		case T_Sort:
++			return "Sort";
++		case T_IncrementalSort:
++			return "IncrementalSort";
++		case T_WindowAgg:
++			return "WindowAggregate";
++		case T_Unique:
++			return "Unique";
++		case T_Material:
++			return "Materialize";
++		case T_Memoize:
++			return "Memoize";
++		case T_Limit:
++			return "Limit";
++		case T_SetOp:
++			return "SetOp";
++		case T_LockRows:
++			return "LockRows";
++		case T_ProjectSet:
++			return "ProjectSet";
++		case T_Result:
++			return IsA(path, ProjectionPath) ? "Projection" : "Result";
++		case T_SubqueryScan:
++			return "SubqueryScan";
 +		default:
 +			return "OtherPath";
 +	}
@@ -420,7 +527,7 @@ index bd02b7b1cb3..ac18d1841c5 100644
  
  
  /*****************************************************************************
-@@ -430,12 +704,28 @@ add_path(RelOptInfo *parent_rel, Path *new_path)
+@@ -430,12 +767,28 @@ add_path(RelOptInfo *parent_rel, Path *new_path)
  	int			insert_at = 0;	/* where to insert new item */
  	List	   *new_path_pathkeys;
  	ListCell   *p1;
@@ -449,7 +556,7 @@ index bd02b7b1cb3..ac18d1841c5 100644
  
  	/* Pretend parameterized paths have no pathkeys, per comment above */
  	new_path_pathkeys = new_path->param_info ? NIL : new_path->pathkeys;
-@@ -589,6 +879,26 @@ add_path(RelOptInfo *parent_rel, Path *new_path)
+@@ -589,6 +942,26 @@ add_path(RelOptInfo *parent_rel, Path *new_path)
  		 */
  		if (remove_old)
  		{
@@ -476,7 +583,7 @@ index bd02b7b1cb3..ac18d1841c5 100644
  			parent_rel->pathlist = foreach_delete_current(parent_rel->pathlist,
  														  p1);
  
-@@ -611,7 +921,10 @@ add_path(RelOptInfo *parent_rel, Path *new_path)
+@@ -611,7 +984,10 @@ add_path(RelOptInfo *parent_rel, Path *new_path)
  		 * new_path cannot dominate any other elements of the pathlist.
  		 */
  		if (!accept_new)
@@ -487,7 +594,7 @@ index bd02b7b1cb3..ac18d1841c5 100644
  	}
  
  	if (accept_new)
-@@ -619,13 +932,74 @@ add_path(RelOptInfo *parent_rel, Path *new_path)
+@@ -619,13 +995,120 @@ add_path(RelOptInfo *parent_rel, Path *new_path)
  		/* Accept the new path: insert it at proper place in pathlist */
  		parent_rel->pathlist =
  			list_insert_nth(parent_rel->pathlist, insert_at, new_path);
@@ -542,7 +649,8 @@ index bd02b7b1cb3..ac18d1841c5 100644
 +pg_prune_path_extra(Path *path, const char *source, const char *action)
 +{
 +	StringInfoData extra;
-+	char	   *pathid = psprintf("%p", path);
++	char	   *pathid = pg_prune_path_id(path);
++	Path	   *subpath = pg_prune_unary_subpath(path);
 +
 +	initStringInfo(&extra);
 +	appendStringInfoString(&extra, "{\"source\":");
@@ -555,14 +663,59 @@ index bd02b7b1cb3..ac18d1841c5 100644
 +	escape_json(&extra, nodeToString(path->pathkeys));
 +	appendStringInfoString(&extra, ",\"required_outer\":");
 +	escape_json(&extra, bmsToString(PATH_REQ_OUTER(path)));
-+	appendStringInfo(&extra, ",\"base_rows\":%.17g", path->parent->tuples);
++	appendStringInfo(&extra, ",\"base_rows\":%.17g,\"children\":", path->parent->tuples);
++	if (IsA(path, NestPath) || IsA(path, MergePath) || IsA(path, HashPath))
++	{
++		JoinPath *join_path = (JoinPath *) path;
++		char *outer_id = pg_prune_path_id(join_path->outerjoinpath);
++		char *inner_id = pg_prune_path_id(join_path->innerjoinpath);
++
++		appendStringInfoString(&extra, "{\"outer\":");
++		escape_json(&extra, outer_id);
++		appendStringInfoString(&extra, ",\"inner\":");
++		escape_json(&extra, inner_id);
++		appendStringInfoChar(&extra, '}');
++		pfree(outer_id);
++		pfree(inner_id);
++	}
++	else if (subpath)
++	{
++		char	   *input_id = pg_prune_path_id(subpath);
++		char	   *order = pg_prune_path_join_order(pg_prune_current_root, subpath);
++
++		appendStringInfoString(&extra, "{\"input\":");
++		escape_json(&extra, input_id);
++		appendStringInfoString(&extra, "},\"input_path\":{\"op\":");
++		escape_json(&extra, pg_prune_path_type(subpath));
++		appendStringInfoString(&extra, ",\"join_order\":");
++		escape_json(&extra, order);
++		if (isfinite(subpath->total_cost) && subpath->total_cost >= 0)
++			appendStringInfo(&extra, ",\"cost\":%.17g", subpath->total_cost);
++		else
++			appendStringInfoString(&extra, ",\"cost\":null");
++		if (isfinite(subpath->rows) && subpath->rows >= 0)
++			appendStringInfo(&extra, ",\"rows\":%.17g", subpath->rows);
++		else
++			appendStringInfoString(&extra, ",\"rows\":null");
++		appendStringInfoChar(&extra, '}');
++		pfree(order);
++		pfree(input_id);
++	}
++	else
++		appendStringInfoString(&extra, "null");
 +	appendStringInfoChar(&extra, '}');
 +	pfree(pathid);
 +	return extra.data;
++}
++
++static char *
++pg_prune_path_id(Path *path)
++{
++	return path ? psprintf("%p", path) : pstrdup("");
  }
  
  /*
-@@ -653,9 +1027,36 @@ add_path_precheck(RelOptInfo *parent_rel,
+@@ -653,9 +1136,36 @@ add_path_precheck(RelOptInfo *parent_rel,
  	List	   *new_path_pathkeys;
  	bool		consider_startup;
  	ListCell   *p1;
@@ -599,7 +752,7 @@ index bd02b7b1cb3..ac18d1841c5 100644
  
  	/* Decide whether new path's startup cost is interesting */
  	consider_startup = required_outer ? parent_rel->consider_param_startup : parent_rel->consider_startup;
-@@ -692,7 +1093,38 @@ add_path_precheck(RelOptInfo *parent_rel,
+@@ -692,7 +1202,38 @@ add_path_precheck(RelOptInfo *parent_rel,
  					if (bms_equal(required_outer, PATH_REQ_OUTER(old_path)))
  					{
  						/* Found an old path that dominates the new one */
@@ -639,7 +792,7 @@ index bd02b7b1cb3..ac18d1841c5 100644
  					}
  				}
  			}
-@@ -708,7 +1140,24 @@ add_path_precheck(RelOptInfo *parent_rel,
+@@ -708,7 +1249,24 @@ add_path_precheck(RelOptInfo *parent_rel,
  		}
  	}
  
@@ -742,76 +895,3 @@ index 00000000000..a2bbe25fced
 +                                  int level);
 +
 +#endif                          /* PRUNELOG_H */
-diff --git a/src/backend/optimizer/path/joinrels.c b/src/backend/optimizer/path/joinrels.c
-index 4125045f21a..e87e4e7bdbd 100644
---- a/src/backend/optimizer/path/joinrels.c
-+++ b/src/backend/optimizer/path/joinrels.c
-@@ -77,6 +77,11 @@ join_search_one_level(PlannerInfo *root, int level)
- 	int			k;
- 
- 	Assert(joinrels[level] == NIL);
-+	if (pg_prune_log)
-+		pg_prune_log_event(root, "rule_fired", level, NULL,
-+						   "JoinSearchLevelStart", "", -1, -1, -1,
-+						   "not_pruned", NULL,
-+						   "{\"source\":\"join_search_one_level\"}");
- 
- 	/* Set join_cur_level so that new joinrels are added to proper list */
- 	root->join_cur_level = level;
-diff --git a/src/backend/optimizer/util/pathnode.c b/src/backend/optimizer/util/pathnode.c
-index ac18d1841c5..134e25c7367 100644
---- a/src/backend/optimizer/util/pathnode.c
-+++ b/src/backend/optimizer/util/pathnode.c
-@@ -67,6 +67,7 @@ static bool ris_contain_references_to(PlannerInfo *root, List *rinfos,
- 									  Relids relids);
- static char *pg_prune_path_extra(Path *path, const char *source,
- 								 const char *action);
-+static char *pg_prune_path_id(Path *path);
- 
- PlannerInfo *pg_prune_current_root = NULL;
- static uint64 pg_prune_seq = 0;
-@@ -983,7 +984,7 @@ static char *
- pg_prune_path_extra(Path *path, const char *source, const char *action)
- {
- 	StringInfoData extra;
--	char	   *pathid = psprintf("%p", path);
-+	char	   *pathid = pg_prune_path_id(path);
- 
- 	initStringInfo(&extra);
- 	appendStringInfoString(&extra, "{\"source\":");
-@@ -996,12 +997,34 @@ pg_prune_path_extra(Path *path, const char *source, const char *action)
- 	escape_json(&extra, nodeToString(path->pathkeys));
- 	appendStringInfoString(&extra, ",\"required_outer\":");
- 	escape_json(&extra, bmsToString(PATH_REQ_OUTER(path)));
--	appendStringInfo(&extra, ",\"base_rows\":%.17g", path->parent->tuples);
-+	appendStringInfo(&extra, ",\"base_rows\":%.17g,\"children\":", path->parent->tuples);
-+	if (IsA(path, NestPath) || IsA(path, MergePath) || IsA(path, HashPath))
-+	{
-+		JoinPath *join_path = (JoinPath *) path;
-+		char *outer_id = pg_prune_path_id(join_path->outerjoinpath);
-+		char *inner_id = pg_prune_path_id(join_path->innerjoinpath);
-+
-+		appendStringInfoString(&extra, "{\"outer\":");
-+		escape_json(&extra, outer_id);
-+		appendStringInfoString(&extra, ",\"inner\":");
-+		escape_json(&extra, inner_id);
-+		appendStringInfoChar(&extra, '}');
-+		pfree(outer_id);
-+		pfree(inner_id);
-+	}
-+	else
-+		appendStringInfoString(&extra, "null");
- 	appendStringInfoChar(&extra, '}');
- 	pfree(pathid);
- 	return extra.data;
- }
- 
-+static char *
-+pg_prune_path_id(Path *path)
-+{
-+	return path ? psprintf("%p", path) : pstrdup("");
-+}
-+
- /*
-  * add_path_precheck
-  *	  Check whether a proposed new path could possibly get accepted.

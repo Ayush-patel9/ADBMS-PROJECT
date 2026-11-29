@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Derivation, DisplayTree, PgEvent } from '../types';
-import { formatNumber, operatorName } from '../state/plans';
+import { aliases, formatNumber, operatorName } from '../state/plans';
 import { pgBuild, pgInputs, pgReason, pgReplay, pgTree, pruned, reducePg } from '../state/reducer';
 import OperatorBuild from './OperatorBuild';
 import SearchGraph from './SearchGraph';
@@ -9,10 +9,17 @@ import TreeGraph from './TreeGraph';
 
 const pageSize = 8;
 
+function pathOrder(event: PgEvent) {
+  const order = event.join_order.trim();
+  const relations = aliases(event.relation_set);
+  if (order && order !== '?' && !order.startsWith('{')) return order;
+  return relations.length === 1 ? relations[0] : 'Join order not recorded';
+}
+
 function Candidate({ event, onClick, note, active }: {
   event: PgEvent; onClick?: () => void; note?: string; active?: boolean;
 }) {
-  const content = <><strong>{operatorName(event.op)}</strong><span>{note ?? (event.join_order || 'Path')}</span>
+  const content = <><strong>{operatorName(event.op)}</strong><span className="path-detail">{note ?? pathOrder(event)}</span>
     <small>{formatNumber(event.total_cost)}</small></>;
   return onClick
     ? <button type="button" className="choice-row" aria-pressed={active} onClick={onClick}>{content}</button>
@@ -87,7 +94,7 @@ export default function PgPanel({ events, plan, running }: { events: PgEvent[]; 
 
     <Timeline replay={replay} planId="postgresql-plan" scopeLabel={replay.scope ? complete.sets.get(replay.scope)?.graph.label : undefined}/>
     {replay.final ? <section id="postgresql-plan" className="final-plan pg-final-tree">
-      <div className="plan-heading"><h3>Final join and scan tree</h3>{plan && <span>Full plan cost {formatNumber(plan.cost)}</span>}</div>
+      <div className="plan-heading"><h3>Final plan tree</h3>{plan && <span>Full plan cost {formatNumber(plan.cost)}</span>}</div>
       {plan ? <TreeGraph plan={plan}/> : <p>PostgreSQL did not return a plan tree.</p>}
     </section> : <OperatorBuild branches={branches} status={running ? 'Live planner trace' : replay.frame?.label}/>}
     <div className="graph-caption">
@@ -124,7 +131,7 @@ export default function PgPanel({ events, plan, running }: { events: PgEvent[]; 
       {Math.max(active.rejected.length, active.survivors.length) > limit &&
         <button type="button" className="quiet-button" onClick={() => setLimit(limit + pageSize)}>Show more paths</button>}
       {(explicit || activeCandidate && pruned(activeCandidate)) && <div className="plan-preview">
-        {explicit && <div className="plan-heading"><h4>Candidate path</h4></div>}
+        {explicit && <div className="plan-heading"><h4>Candidate path</h4><span>{pathOrder(explicit)}</span></div>}
         {activeCandidate && pruned(activeCandidate) && <p className="decision-note">
           {pgReason(activeCandidate)}{dominator ? ' · ' + operatorName(dominator.op) + ' at ' + formatNumber(dominator.total_cost) : ''}
           {!explicit && display ? ' · Continuing with a surviving path' : ''}
