@@ -62,7 +62,7 @@ export default function CalcitePanel({ events, plan, running }: { events: Calcit
 
     <Timeline replay={replay} planId="calcite-plan" scopeLabel={replay.scope ? history.sets.get(replay.scope)?.graph.label : undefined}/>
     {replay.final ? <section id="calcite-plan" className="final-plan calc-final-tree">
-      <div className="plan-heading"><h3>Final plan tree</h3>{plan && <span>Full plan cost {formatNumber(plan.cost)}</span>}</div>
+      <div className="plan-heading"><h3>Final join and scan tree</h3>{plan && <span>Full plan cost {formatNumber(plan.cost)}</span>}</div>
       {plan ? <TreeGraph plan={plan}/> : <p>Calcite did not return a plan tree.</p>}
     </section> : <OperatorBuild branches={branches} status={running ? 'Live planner trace' : replay.frame?.label}/>}
     <div className="graph-caption">

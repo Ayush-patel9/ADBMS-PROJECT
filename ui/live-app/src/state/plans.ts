@@ -5,6 +5,13 @@ const numberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }
 export const formatNumber = (value: number | null) =>
   value !== null && Number.isFinite(value) ? numberFormat.format(value) : '—';
 
+export function joinTypeLabel(type?: string) {
+  const normalized = type?.trim().toLowerCase().replace(/_/g, ' ');
+  if (!normalized) return undefined;
+  const label = normalized[0].toUpperCase() + normalized.slice(1);
+  return ['left', 'right', 'full'].includes(normalized) ? label + ' outer' : label;
+}
+
 const palette = ['#4979c3', '#008976', '#a6527c', '#aa661d', '#7262bd', '#3c829a', '#9a6f32', '#6b8444'];
 
 export const RelationColors = createContext(new Map<string, string>());
@@ -54,6 +61,7 @@ export function postgresPlan(node: PlanNode, id = 'pg-root'): DisplayTree {
   const alias = node.Alias ?? node['Relation Name'];
   return {
     id, name: operatorName(node['Node Type'] ?? 'Plan'),
+    joinType: node['Join Type'],
     rows: node['Plan Rows'] ?? null, cost: node['Total Cost'] ?? null,
     label: alias && node['Relation Name'] && alias !== node['Relation Name'] ? alias + ' · ' + node['Relation Name'] : alias,
     relations: alias ? [alias] : relationNames(children),

@@ -26,10 +26,12 @@ export default function App() {
   useEffect(() => {
     const controller = new AbortController();
     fetch('/examples', { signal: controller.signal }).then(response => response.json()).then((items: Example[]) => {
-      setExamples(items);
-      if (items[0]) {
-        setSql(current => current || items[0].sql);
-        setExample(current => current || items[0].id);
+      const visibleExamples = items.filter(item => !item.id.startsWith('job_'));
+      setExamples(visibleExamples);
+      const firstExample = visibleExamples[0];
+      if (firstExample) {
+        setSql(current => current || firstExample.sql);
+        setExample(current => current || firstExample.id);
       }
     }).catch(() => {});
     return () => controller.abort();
@@ -150,7 +152,8 @@ function applyRunMessage(current: Result | null, message: RunMessage): Result | 
     case 'pg_plan': return { ...current, pg_plan: message.plan };
     case 'complete': return { ...current, calcite_plan: message.calcite_plan, truncated: message.truncated,
       schema: message.schema, calcite_rowcount_provider_called: message.calcite_rowcount_provider_called,
-      benchmark: message.benchmark };
+      recorded_matching_rows: message.recorded_matching_rows,
+      pg_lab_eligible: message.pg_lab_eligible, pg_lab_configured: message.pg_lab_configured };
     default: return current;
   }
 }

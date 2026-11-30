@@ -9,8 +9,9 @@ import subprocess
 import tempfile
 import time
 import uuid
+from hashlib import sha256
 from queue import SimpleQueue
-from threading import Thread
+from threading import Lock, Thread
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
@@ -20,6 +21,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
+
+from backend import pglab
 from psycopg import sql
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,6 +33,7 @@ LIVE_LOGS = ROOT / "data/logs/live"
 LIVE_PLANS = ROOT / "data/plans/live"
 _CALCITE_CLASSPATH: str | None = None
 LOGGER = logging.getLogger(__name__)
+PG_LAB_BENCHMARK = Lock()
 Publish = Callable[[dict[str, Any]], None]
 
 app = FastAPI(title="ADBMS Live Optimizer", version="0.1.0")
@@ -421,6 +425,8 @@ def examples() -> list[dict[str, str]]:
          "sql": (ROOT / "queries/simulation/enrollment_path.sql").read_text()},
         {"id": "adbms_sim_three_table", "label": "Faker demo: three-table join",
          "sql": (ROOT / "queries/simulation/enrollment_by_city.sql").read_text()},
+        {"id": "adbms_sim_department", "label": "Faker demo: four-table join (different plans)",
+         "sql": (ROOT / "queries/simulation/enrollment_by_department.sql").read_text()},
         *({"id": f"job_{path.stem}", "label": f"JOB query {path.stem}", "sql": path.read_text()}
           for path in sorted((ROOT / "queries/job").glob("*.sql"))),
     ]
@@ -458,6 +464,19 @@ def saved_benchmark(query: str) -> dict[str, Any] | None:
     return None
 
 
+def recorded_matching_rows(query: str, schema: str) -> int | None:
+    path = ROOT / "data/results/matching_rows.csv"
+    fingerprint = sha256(query.encode()).hexdigest()
+    try:
+        with path.open(newline="") as source:
+            for row in csv.DictReader(source):
+                if row["schema"] == schema and row["sql_sha256"] == fingerprint:
+                    return int(row["matching_rows"])
+    except (OSError, KeyError, ValueError):
+        LOGGER.warning("Could not read the recorded matching row counts", exc_info=True)
+    return None
+
+
 @app.post("/optimize")
 def optimize(request: OptimizeRequest) -> dict[str, Any]:
     return optimize_query(validate_select(request.sql), request.compact, uuid.uuid4().hex[:12])
@@ -475,6 +494,9 @@ def optimize_stream(request: OptimizeRequest) -> StreamingResponse:
             messages.put({"type": "complete", "calcite_plan": result["calcite_plan"],
                           "truncated": result["truncated"], "schema": result["schema"],
                           "calcite_rowcount_provider_called": result["calcite_rowcount_provider_called"],
+                          "recorded_matching_rows": result["recorded_matching_rows"],
+                          "pg_lab_eligible": result["pg_lab_eligible"],
+                          "pg_lab_configured": bool(os.environ.get("ADBMS_PGLAB_DSN")),
                           "benchmark": saved_benchmark(query)})
         except HTTPException as exc:
             messages.put({"type": "error", "detail": exc.detail})
@@ -493,6 +515,40 @@ def optimize_stream(request: OptimizeRequest) -> StreamingResponse:
 
     return StreamingResponse(stream(), media_type="application/x-ndjson",
                              headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
+@app.post("/benchmarks/pg-lab/{run_id}")
+def benchmark_pg_lab(run_id: str) -> dict[str, Any]:
+    dsn = os.environ.get("ADBMS_PGLAB_DSN")
+    if not dsn:
+        raise HTTPException(status_code=503, detail="No pg_lab benchmark server is configured.")
+    if not re.fullmatch(r"[0-9a-f]{12}", run_id):
+        raise HTTPException(status_code=404, detail="Benchmark run not found.")
+    run_dir = ROOT / "data/stats/live" / run_id
+    inputs = run_dir / "pg_lab_query.json"
+    if not inputs.is_file():
+        raise HTTPException(status_code=404, detail="Run a supported built-in query before benchmarking.")
+    if not PG_LAB_BENCHMARK.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="A pg_lab benchmark is already running.")
+    try:
+        spec = json.loads(inputs.read_text())
+        pg_plan = json.loads((LIVE_PLANS / f"pg_{run_id}.json").read_text())["Plan"]
+        target = pglab.calcite_target((LIVE_PLANS / f"calcite_{run_id}.txt").read_text(), pg_plan)
+        if target is None:
+            raise ValueError("The selected plan cannot be expressed as pg_lab hints.")
+        result = pglab.benchmark(dsn, spec["sql"], target, spec["schema"])
+        (run_dir / "pg_lab_benchmark.json").write_text(json.dumps(result, indent=2) + "\n")
+        return result
+    except psycopg.errors.QueryCanceled:
+        raise HTTPException(status_code=408, detail="A pg_lab benchmark statement exceeded 30 seconds.")
+    except psycopg.OperationalError:
+        raise HTTPException(status_code=503, detail="The configured pg_lab server could not be reached.")
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=422, detail=exc.diag.message_primary or "pg_lab could not run the benchmark.")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    finally:
+        PG_LAB_BENCHMARK.release()
 
 
 def optimize_query(query: str, compact: bool, run_id: str, publish: Publish | None = None) -> dict[str, Any]:
@@ -580,10 +636,16 @@ def optimize_query(query: str, compact: bool, run_id: str, publish: Publish | No
     calcite_events, calcite_plan, calcite_truncated, rowcount_provider_called = run_calcite_live(
         query, run_id, stats_dir, pg_log, pg_plan_file, TIMEOUT_MS / 1000 - (time.monotonic() - started),
         compact, publish)
+    built_in = any(query == validate_select(example["sql"]) for example in examples())
+    pg_lab_eligible = built_in and pglab.calcite_target(calcite_plan, pg_plan) is not None
+    if pg_lab_eligible:
+        (stats_dir / "pg_lab_query.json").write_text(json.dumps({"sql": query, "schema": schema}))
     return {"run_id": run_id, "pg_events": events, "calcite_events": calcite_events,
             "pg_plan": pg_plan, "calcite_plan": calcite_plan,
             "truncated": truncated or calcite_truncated, "calcite_status": "complete",
-            "schema": schema, "calcite_rowcount_provider_called": rowcount_provider_called}
+            "schema": schema, "calcite_rowcount_provider_called": rowcount_provider_called,
+            "recorded_matching_rows": recorded_matching_rows(query, schema) if built_in else None,
+            "pg_lab_eligible": pg_lab_eligible}
 
 
 if DIST.exists():

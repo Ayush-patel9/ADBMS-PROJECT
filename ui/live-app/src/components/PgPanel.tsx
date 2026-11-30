@@ -94,7 +94,7 @@ export default function PgPanel({ events, plan, running }: { events: PgEvent[]; 
 
     <Timeline replay={replay} planId="postgresql-plan" scopeLabel={replay.scope ? complete.sets.get(replay.scope)?.graph.label : undefined}/>
     {replay.final ? <section id="postgresql-plan" className="final-plan pg-final-tree">
-      <div className="plan-heading"><h3>Final plan tree</h3>{plan && <span>Full plan cost {formatNumber(plan.cost)}</span>}</div>
+      <div className="plan-heading"><h3>Final join and scan tree</h3>{plan && <span>Full plan cost {formatNumber(plan.cost)}</span>}</div>
       {plan ? <TreeGraph plan={plan}/> : <p>PostgreSQL did not return a plan tree.</p>}
     </section> : <OperatorBuild branches={branches} status={running ? 'Live planner trace' : replay.frame?.label}/>}
     <div className="graph-caption">

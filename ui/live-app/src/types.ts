@@ -44,8 +44,10 @@ export type CalciteEvent = {
 
 export type PlanNode = {
   'Node Type'?: string;
+  'Join Type'?: string;
   'Total Cost'?: number;
   'Plan Rows'?: number;
+  'Partial Mode'?: string;
   'Relation Name'?: string;
   'Parent Relationship'?: string;
   Alias?: string;
@@ -61,25 +63,9 @@ export type Result = {
   run_id: string;
   schema?: string;
   calcite_rowcount_provider_called?: boolean;
-  benchmark?: SavedBenchmark | null;
-};
-
-export type SavedBenchmark = {
-  query_id: string;
-  method: 'guc_fallback';
-  runs: number;
-  match: string;
-  native: BenchmarkMeasurement;
-  calcite_forced: BenchmarkMeasurement;
-};
-
-type BenchmarkMeasurement = {
-  cost: number;
-  median_ms: number;
-  min_ms: number;
-  max_ms: number;
-  join_order: string;
-  operators: string[];
+  recorded_matching_rows?: number | null;
+  pg_lab_eligible?: boolean;
+  pg_lab_configured?: boolean;
 };
 
 export type RunMessage =
@@ -87,7 +73,7 @@ export type RunMessage =
   | { type: 'pg_events'; events: PgEvent[] }
   | { type: 'calcite_events'; events: CalciteEvent[] }
   | { type: 'pg_plan'; plan: PlanNode }
-  | ({ type: 'complete' } & Pick<Result, 'calcite_plan' | 'truncated' | 'schema' | 'calcite_rowcount_provider_called' | 'benchmark'>)
+  | ({ type: 'complete' } & Pick<Result, 'calcite_plan' | 'truncated' | 'schema' | 'calcite_rowcount_provider_called' | 'recorded_matching_rows' | 'pg_lab_eligible' | 'pg_lab_configured'>)
   | { type: 'error'; detail: string };
 
 export type DisplayTree = {

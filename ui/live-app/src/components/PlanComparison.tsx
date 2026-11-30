@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import type { DisplayTree, Result, SavedBenchmark } from '../types';
+import { useState, type ReactNode } from 'react';
+import type { DisplayTree, PlanNode, Result } from '../types';
 import { planAgreement, planOperators, pgLabHints, searchSummary } from '../state/comparison';
 import { formatNumber } from '../state/plans';
 
@@ -16,21 +16,72 @@ function ComparisonTable({ label, pg = 'PostgreSQL', calcite = 'Apache Calcite',
   </div>;
 }
 
-function SavedExecution({ benchmark }: { benchmark: SavedBenchmark }) {
-  const { native, calcite_forced: forced } = benchmark;
+type PgLabMeasurement = {
+  cost: number;
+  median_ms: number;
+  min_ms: number;
+  max_ms: number;
+  join_order: string;
+  shape: string;
+};
+
+type PgLabBenchmark = {
+  runs: number;
+  native: PgLabMeasurement;
+  hinted: PgLabMeasurement;
+};
+
+const executionRange = (item: PgLabMeasurement) =>
+  formatNumber(item.min_ms) + '–' + formatNumber(item.max_ms) + ' ms';
+
+function PgLabExecution({ result, hints, sql }: { result: Result; hints: string | null; sql: string }) {
+  const [benchmark, setBenchmark] = useState<PgLabBenchmark | null>(null);
+  const [error, setError] = useState('');
+  const [running, setRunning] = useState(false);
+
+  async function runBenchmark() {
+    setRunning(true);
+    setError('');
+    setBenchmark(null);
+    try {
+      const response = await fetch('/benchmarks/pg-lab/' + result.run_id, { method: 'POST' });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(typeof payload.detail === 'string' ? payload.detail : 'Benchmark failed.');
+      setBenchmark(payload);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Benchmark failed.');
+    } finally {
+      setRunning(false);
+    }
+  }
+
   return <details className="comparison-detail">
-    <summary>Saved execution benchmark · JOB {benchmark.query_id}</summary>
-    <p className="comparison-note">Earlier PostgreSQL measurements using explicit join grouping and query-wide settings (GUC fallback). Median of {benchmark.runs} warm runs.
-      {' '}{benchmark.match === 'yes' ? 'Join-level match reported.' : benchmark.match === 'partial' ? 'Partial operator match reported.' : 'Plan match unconfirmed.'}</p>
-    <ComparisonTable label="Saved PostgreSQL execution benchmark" pg="Native PostgreSQL" calcite="Calcite-shaped PostgreSQL plan"
-      rows={[
-        ['PostgreSQL estimated cost', formatNumber(native.cost), formatNumber(forced.cost)],
-        ['Median execution time', formatNumber(native.median_ms) + ' ms', formatNumber(forced.median_ms) + ' ms'],
-        ['Execution time range', formatNumber(native.min_ms) + '–' + formatNumber(native.max_ms) + ' ms',
-          formatNumber(forced.min_ms) + '–' + formatNumber(forced.max_ms) + ' ms'],
-        ['Measured join order', <code>{native.join_order}</code>, <code>{forced.join_order}</code>],
-        ['Measured join methods', compactMethods(native.operators), compactMethods(forced.operators)],
-      ]}/>
+    <summary>pg_lab plan forcing</summary>
+    <p className="comparison-note">Run the native and Calcite-shaped plans on the same PostgreSQL server.
+      The benchmark checks join order, join methods, scans and result rows.</p>
+    {hints && <a className="quiet-button" download="calcite-pg-lab.sql"
+      href={'data:text/plain;charset=utf-8,' + encodeURIComponent(hints + '\n' + sql.trim() + '\n')}>Download pg_lab SQL</a>}
+    {result.pg_lab_configured && result.pg_lab_eligible
+      ? <button className="quiet-button" type="button" disabled={running} onClick={runBenchmark}>
+        {running ? 'Benchmark running…' : 'Run pg_lab benchmark'}
+      </button>
+      : <p className="comparison-note">{!result.pg_lab_configured
+        ? 'Connect a pg_lab benchmark server to enable execution.'
+        : 'Execution is available for supported built-in JOB and Faker queries.'}</p>}
+    {!hints && <p className="comparison-note">SQL export requires supported inner joins and uniquely identified table aliases.</p>}
+    {error && <p className="error" role="alert">{error}</p>}
+    {benchmark && <>
+      <p className="comparison-note" role="status">Verified join order, join methods, scans and matching result rows.
+        Median of {benchmark.runs} measured runs after one warm-up per plan.</p>
+      <ComparisonTable label="Live pg_lab execution benchmark" pg="Native PostgreSQL" calcite="Calcite-shaped PostgreSQL"
+        rows={[
+          ['Estimated cost', formatNumber(benchmark.native.cost), formatNumber(benchmark.hinted.cost)],
+          ['Median execution time', formatNumber(benchmark.native.median_ms) + ' ms', formatNumber(benchmark.hinted.median_ms) + ' ms'],
+          ['Execution time range', executionRange(benchmark.native), executionRange(benchmark.hinted)],
+          ['Join order', <code>{benchmark.native.join_order}</code>, <code>{benchmark.hinted.join_order}</code>],
+          ['Measured plan', <code>{benchmark.native.shape}</code>, <code>{benchmark.hinted.shape}</code>],
+        ]}/>
+    </>}
   </details>;
 }
 
@@ -51,20 +102,42 @@ function OperatorDetails({ pg, calcite }: { pg: DisplayTree; calcite: DisplayTre
   const scans = [...new Set([...native.scans.keys(), ...candidate.scans.keys()])].sort();
   const joins = [...new Set([...native.joins.keys(), ...candidate.joins.keys()])].sort((a, b) =>
     a.split(', ').length - b.split(', ').length || a.localeCompare(b));
-  if (!scans.length && !joins.length) return null;
+  const rows: [string, ReactNode, ReactNode][] = [
+    ...scans.map((key): [string, ReactNode, ReactNode] =>
+      ['Scan ' + key, operatorCell(native.scans.get(key)), operatorCell(candidate.scans.get(key))]),
+    ...joins.map((key): [string, ReactNode, ReactNode] =>
+      ['Join {' + key + '}', operatorCell(native.joins.get(key)), operatorCell(candidate.joins.get(key))]),
+  ];
   return <details className="comparison-detail">
     <summary>Compare operators by relation set</summary>
-    <ComparisonTable label="Matched scans and joins" rows={[
-      ...scans.map((key): [string, ReactNode, ReactNode] =>
-        ['Scan ' + key, operatorCell(native.scans.get(key)), operatorCell(candidate.scans.get(key))]),
-      ...joins.map((key): [string, ReactNode, ReactNode] =>
-        ['Join {' + key + '}', operatorCell(native.joins.get(key)), operatorCell(candidate.joins.get(key))]),
-    ]}/>
+    {rows.length ? <ComparisonTable label="Matched scans and joins" rows={rows}/>
+      : <p className="comparison-note">No scans or joins to compare.</p>}
   </details>;
 }
 
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
 const recordedShare = (pruned: number, generated: number) => generated ? percent.format(pruned / generated) : '—';
+
+function planInput(node?: PlanNode) {
+  const inputs = node?.Plans?.filter(child => !['InitPlan', 'SubPlan'].includes(child['Parent Relationship'] ?? ''));
+  return inputs?.length === 1 ? inputs[0] : undefined;
+}
+
+function postgresMatchingRows(plan: PlanNode | null) {
+  if (plan?.['Node Type'] !== 'Aggregate') {
+    return { estimate: plan?.['Plan Rows'] ?? null, label: 'Estimated at query output' };
+  }
+  if (plan['Partial Mode'] !== 'Finalize') {
+    return { estimate: planInput(plan)?.['Plan Rows'] ?? null, label: 'Estimated before aggregation' };
+  }
+  // Gather above a partial aggregate counts the partial results, not the matching input rows.
+  let partial = planInput(plan);
+  while (partial && partial['Node Type'] !== 'Aggregate') partial = planInput(partial);
+  return {
+    estimate: partial?.['Partial Mode'] === 'Partial' ? planInput(partial)?.['Plan Rows'] ?? null : null,
+    label: 'Estimated per parallel participant before aggregation',
+  };
+}
 
 export default function PlanComparison({ pg, calcite, result, sql }: {
   pg: DisplayTree; calcite: DisplayTree; result: Result; sql: string;
@@ -77,12 +150,19 @@ export default function PlanComparison({ pg, calcite, result, sql }: {
   const higherShare = result.truncated || difference === null ? null : difference > 0 ? 'PostgreSQL' : difference < 0 ? 'Calcite' : null;
   const hints = pgLabHints(pg, calcite);
   const sameRows = pg.rows !== null && calcite.rows !== null && pg.rows === calcite.rows;
+  const pgMatching = postgresMatchingRows(result.pg_plan);
+  const calciteAggregates = calcite.name === 'Aggregate';
   const rows: [string, ReactNode, ReactNode][] = [
     ['Search strategy', 'System-R dynamic programming over relation sets', 'Rule-driven exploration of equivalent expressions in a memo'],
     ['Join order', plans.pgMethods.length ? <code>{plans.pgOrder || 'Unavailable'}</code> : 'No joins',
       plans.calciteMethods.length ? <code>{plans.calciteOrder || 'Unavailable'}</code> : 'No joins'],
     ['Join methods', compactMethods(plans.pgMethods), compactMethods(plans.calciteMethods)],
-    ['Root estimated rows', formatNumber(pg.rows), formatNumber(calcite.rows)],
+    ['Root estimated rows', <>{formatNumber(pg.rows)}{pg.name === 'Aggregate' && <small>Aggregate output</small>}</>,
+      <>{formatNumber(calcite.rows)}{calciteAggregates && <small>Aggregate output</small>}</>],
+    ['Matching rows', <>{formatNumber(pgMatching.estimate)}<small>{pgMatching.label}</small>
+      {result.recorded_matching_rows != null && <small>Recorded actual total · {formatNumber(result.recorded_matching_rows)}</small>}</>,
+      <>{formatNumber(calciteAggregates ? calcite.children[0]?.rows ?? null : calcite.rows)}
+        <small>{calciteAggregates ? 'Estimated before aggregation' : 'Estimated at query output'}</small></>],
     ['Root estimated cost', <>{formatNumber(pg.cost)}<small>PostgreSQL cost</small></>,
       <>{formatNumber(calcite.cost)}<small>PostgreSQL-derived Calcite cost</small></>],
     ['Generated', <>{formatNumber(search.pg.generated)}<small>Candidate paths</small></>,
@@ -115,16 +195,6 @@ export default function PlanComparison({ pg, calcite, result, sql }: {
         {result.calcite_rowcount_provider_called ? ' The trace confirmed that Calcite used matching PostgreSQL row estimates.' : ' PostgreSQL row estimate reuse was unconfirmed for this query.'}
         {' '}Unmatched estimates fall back to Calcite metadata. The partial model omits PostgreSQL index paths, parallel overhead, and spill behavior. Use PostgreSQL execution measurements to compare runtime.</p>
     </details>
-    {result.benchmark && <SavedExecution benchmark={result.benchmark}/>}
-    <details className="comparison-detail">
-      <summary>pg_lab plan forcing</summary>
-      <p className="comparison-note">{result.benchmark
-        ? 'The saved execution benchmark used the settings-based fallback. This live query run measured planning only.'
-        : 'This live query run measured planning only.'}
-        {' '}A pg_lab server is required to apply the hints. Verify join order, join methods, and scans in its EXPLAIN output before timing execution.</p>
-      {hints ? <a className="quiet-button" download="calcite-pg-lab.sql"
-        href={'data:text/plain;charset=utf-8,' + encodeURIComponent(hints + '\n' + sql.trim() + '\n')}>Download pg_lab SQL</a>
-        : <p className="comparison-note">Hint export requires an inner-join tree with supported operators and uniquely matched table aliases.</p>}
-    </details>
+    <PgLabExecution key={result.run_id} result={result} hints={hints} sql={sql}/>
   </section>;
 }

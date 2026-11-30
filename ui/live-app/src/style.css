@@ -146,6 +146,11 @@ details summary { cursor: pointer; font-size: 12px; font-weight: 700; padding: 5
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   white-space: normal; line-height: 1.15; overflow-wrap: anywhere;
 }
+.plan-node .join-type {
+  align-self: flex-start; padding: 1px 5px; border-radius: 4px;
+  background: #edf1f5; color: #36495c; font-size: 9px; font-weight: 700;
+}
+.plan-node .join-type[data-outer] { background: #fff0d9; color: #79490e; }
 .plan-node[data-base-scan] {
   background: color-mix(in srgb, var(--relation-color) 82%, #10242c);
   border-color: color-mix(in srgb, var(--relation-color) 55%, #10242c);
