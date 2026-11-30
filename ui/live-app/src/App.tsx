@@ -26,9 +26,8 @@ export default function App() {
   useEffect(() => {
     const controller = new AbortController();
     fetch('/examples', { signal: controller.signal }).then(response => response.json()).then((items: Example[]) => {
-      const visibleExamples = items.filter(item => !item.id.startsWith('job_'));
-      setExamples(visibleExamples);
-      const firstExample = visibleExamples[0];
+      setExamples(items);
+      const firstExample = items[0];
       if (firstExample) {
         setSql(current => current || firstExample.sql);
         setExample(current => current || firstExample.id);
@@ -36,6 +35,9 @@ export default function App() {
     }).catch(() => {});
     return () => controller.abort();
   }, []);
+
+  const fakerExamples = examples.filter(item => !item.id.startsWith('job_'));
+  const jobExamples = examples.filter(item => item.id.startsWith('job_'));
 
   const pgPlan = useMemo(() => result?.pg_plan ? postgresPlan(result.pg_plan) : null, [result?.pg_plan]);
   const calciteTree = useMemo(() => result?.calcite_plan ? calcitePlan(result.calcite_plan,
@@ -112,7 +114,12 @@ export default function App() {
               }
             }}>
               <option value="" disabled>Choose an example</option>
-              {examples.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+              {fakerExamples.length > 0 && <optgroup label="Faker demos">
+                {fakerExamples.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+              </optgroup>}
+              {jobExamples.length > 0 && <optgroup label="Join Order Benchmark (JOB)">
+                {jobExamples.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+              </optgroup>}
             </select>
             <button type="button" className="run-button" disabled={busy || !sql.trim()} onClick={run}>
               {busy ? 'Planning…' : '▶  Run query'}

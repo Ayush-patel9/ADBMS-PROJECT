@@ -1,0 +1,2 @@
+*.pdf binary
+/report/*.patch whitespace=-blank-at-eol

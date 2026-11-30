@@ -1,0 +1,112 @@
+SECTION 4 | DESIGN OF THE UI
+Five-table Faker query only
+Optimizer Studio | 30 November 2026 | Planning run 671e1a575fdd
+
+The synthetic schema has enrollment (e), student (s), course (c), instructor (i),
+and department (d). The query filters enrollment to term 2026FA and groups
+the counts by department and course. All images use this SQL. Image 4.13 is a
+rendered view of the exact SQL download. The other 13 images are UI captures.
+
+4.1 Enter SQL and follow the build
+
+4.1 SQL editor — 01-sql-editor.png
+Point to the Example query dropdown, SQL editor, and Run query button.
+The selected example loads the same SQL for both planners. Briefly explain
+the term filter and grouping so the reader knows what the query asks.
+
+4.2 Replay a planning decision — 02-live-search-replay.png
+Point to the paused timeline scoped to {e, s} and the “Merge Join considered”
+label. The selected frame shows one candidate over enrollment and student.
+Replay lets the reader advance one decision at a time. Playback speed
+changes the viewing pace and gives no execution timing.
+
+4.1.1 Read operator colors, arrows, and costs
+
+4.3 Chosen operator trees — 03-final-plan-trees.png
+PostgreSQL is on the left and Calcite on the right. Read from colored scan
+boxes upward. Colors identify source relations, and arrows point toward the
+operator consuming them. The Inner badge is the SQL join type. Hash Join
+is the physical method. Both plans join e with s and then add c, i, and d,
+using four hash joins. The compact trees omit upper operators. Full-plan
+costs of 25.57 and 26.675 include the full plans and are cost estimates.
+
+4.2 Follow PostgreSQL path survivors
+
+4.4 Join derivations — 04-postgresql-join-derivations.png
+Read the visible columns by number of relations and scroll sideways for
+later levels. A card describes the alternatives for a relation set. The
+selected {e, s} group kept one out of 24 candidates. Its highlighted links
+connect the group to its inputs and the larger group that uses it.
+
+4.5 Pruning decisions — 05-postgresql-pruning-decisions.png
+The {e, s} detail opens below the search graph. It shows one kept path
+and 23 pruned paths. Seventeen were rejected at the early cost check and
+six were recorded as dominated on cost. The expandable list connects
+the reason totals to individual recorded alternatives.
+
+4.6 Kept candidate tree — 06-kept-candidate-tree.png
+Click the kept Hash Join to see its recorded inputs, sequential scans of
+enrollment and student. The 9.756 value is the estimated candidate cost.
+This figure connects a search decision to the plan fragment it kept.
+
+4.2.1 Trace a Volcano RelSet and its alternatives
+
+4.7 Calcite RelSet graph — 07-calcite-relset-graph.png
+Highlight RelSet #2 and its input links. A RelSet groups equivalent
+expressions. More than one group can cover the same tables and have
+different identities. The graph shows dependencies among memo groups.
+
+4.8 Memo alternatives — 08-calcite-memo-alternatives.png
+RelSet #2 shows 10 expressions and one dropped duplicate in this run.
+The Hash Join row is marked “In final plan.” The Merge Join row shows
+a different possible method in the same group. A duplicate drop records
+a repeated production. An unselected registered expression may stay in
+the memo.
+
+4.9 Open a three-relation expression — 09-calcite-expression-tree.png
+In RelSet #4, open the Merge Join alternative for {c, e, s}. The tree
+merges c with the result of the hash join between e and s. The completed
+plan uses a Hash Join at this step. This view exposes a viable alternative
+without changing the selected final plan.
+
+4.3 Compare the plans and check evidence provenance
+
+4.10 Final optimizer summary — 10-final-optimizer-summary.png
+The badges show equal directed join order, matching join methods, and
+50 estimated output rows in each engine. PostgreSQL records 416 drops
+out of 455 paths (91.4%), and Calcite records 236 drops out of 558
+candidates (42.3%). Explain the engine-specific units before comparing
+the shares. Similar selected plans can follow different searches.
+
+4.11 Operators by relation set — 11-operators-by-relation-set.png
+The table pairs the same scan aliases and join groups. Enrollment shows
+50 estimated rows at PostgreSQL's filtered scan and 180 at Calcite's
+table scan. The underlying Calcite plan evaluates the term predicate
+above the joins. Matching query output estimates can coexist with
+different estimates at corresponding scans.
+
+4.12 Shared statistics and scope — 12-calibration-and-scope.png
+The drawer names adbms_sim as the source schema and reports observed
+PostgreSQL estimate reuse. Explain the coverage: matching estimates are
+reused, unmatched estimates fall back to Calcite metadata, and details
+such as index and spill costs are outside the implemented model.
+
+4.13 Exported hints — 13-exported-pg-lab-hints.png
+This image renders the exact SQL downloaded through the website.
+JoinOrder describes the directed tree, SeqScan identifies the requested
+scan for each table, and HashJoin identifies the requested methods.
+The export is the input to the benchmark.
+
+4.14 Verified pg_lab execution — 14-verified-pg-lab-benchmark.png
+Both variants ran on the same PostgreSQL 16.15 pg_lab server. The runner
+checked join order, methods, scans, and matching result rows. Estimated
+cost was 25.57 for both plans. After one warm-up each, the medians of
+five measured runs were 0.065 ms native and 0.079 ms hinted. The close,
+sub-millisecond, overlapping ranges do not establish a meaningful
+performance difference. This is a useful verification case because
+both executions reproduced the same join-and-scan shape.
+
+Artifacts
+- Main captured query: queries/simulation/enrollment_path.sql
+- Downloaded hints: faker-five-table-pg-lab.sql in this pack
+- Local benchmark record: data/stats/live/671e1a575fdd/pg_lab_benchmark.json

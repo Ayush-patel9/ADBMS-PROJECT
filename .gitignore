@@ -49,5 +49,12 @@ __pycache__/
 postgres-debug-data/
 postgres-debug-install/
 
+# Machine-specific builds, database data, and new live runs
+/.local/
+/data/logs/live/
+/data/plans/live/
+/data/stats/live/
+/data/logs/archive/
+
 ### Mac OS ###
 .DS_Store

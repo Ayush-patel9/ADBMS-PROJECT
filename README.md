@@ -1,105 +1,65 @@
-# ADBMS Project: PostgreSQL (System-R) vs Apache Calcite (Volcano) Search-Space Pruning
+# Optimizer Studio
 
-The project compares PostgreSQL's dynamic-programming join search with Calcite Volcano using structured JSONL optimizer logs. The eight-view presentation and analysis pipeline discover completed query artifacts instead of assuming only `1a`/`2a`/`3a`. The additional reproducible demo sample is `3b`, `5b`, and `6f`; see [the demo results and presentation guide](report/DEMO_RUN.md). The original Phase 1 report remains scoped to `1a`/`2a`/`3a` and its source CSVs are preserved under `data/results/baseline_phase1/`.
+**An instrumented comparison of PostgreSQL and Apache Calcite join planning.**
 
-Each of the six JOB SQL files uses explicit `JOIN ... ON` syntax, with filters in `WHERE`. The JOB PostgreSQL database is `job` on localhost port 5434. Shared log format and validation are in [docs/log_schema.md](docs/log_schema.md) and [analysis/validate_log.py](analysis/validate_log.py). Query discovery and reproducible run commands are documented in [brain/05_RUNBOOK.md](brain/05_RUNBOOK.md). Calcite's row-count provider injects PostgreSQL estimates for matched scan/filter/join-set keys; this is calibration, not a PostgreSQL selectivity implementation.
+Run the same SQL through both planners and inspect the search. PostgreSQL builds join paths using System-R style dynamic programming. Calcite's Volcano planner applies transformation rules and groups equivalent expressions in a memo. Optimizer Studio shows the selected trees, the alternatives behind them, and the reasons recorded when candidates were dropped.
 
-## 🔬 Research Objectives
+[Run locally](docs/getting-started.md) · [Screenshots](report/README.md#five-table-faker-walkthrough) · [Experiment results](data/README.md) · [Reports](report/README.md)
 
-1. **Extract Statistics & Cost Parameters**: Bridge PostgreSQL's table catalog statistics (`pg_class`, `pg_stats`) and cost parameters (`seq_page_cost`, `random_page_cost`, `cpu_tuple_cost`) into Calcite's metadata provider (`RelMdRowCount`, cost models) so both optimizers evaluate queries with the same cost foundations.
-2. **Trace Plan Generation on JOB Queries**: Execute Join Order Benchmark (JOB / IMDB schema) queries on both engines and compare join order trees and operator selections.
-3. **Physical Plan Enforcement via `pg_lab`**: Force Calcite's generated physical plan onto PostgreSQL for actual execution using `pg_lab`, measuring estimated costs versus actual runtime.
-4. **Candidate Plan Counting & Pruning Analysis**: Instrument both engines to record the number of candidate plans generated versus retained, explaining which engine prunes more effectively and why.
+![Optimizer Studio showing PostgreSQL and Calcite operator trees for the same five-table Faker query](report/figs/section-4-faker/03-final-plan-trees.png)
 
----
+## Start exploring
 
-## 🛠️ Environment Setup
+| Mode | How to start | What you can inspect |
+| --- | --- | --- |
+| **Live planner** | Follow the [local setup guide](docs/getting-started.md) and open `http://127.0.0.1:8000` | Submit SQL, replay planning events, inspect path pruning and memo alternatives, and compare the selected plans. |
+| **Archived experiments** | Download [the standalone HTML explorer](report/optimizer_studio_offline.html) and open it locally | Replay the six saved JOB experiments without starting either planner or loading a database. |
+| **Reports and figures** | Open the [report and screenshot index](report/README.md) | Read the methodology, reproducibility notes, and annotated walkthrough of a live run. |
 
-### Prerequisites
-- macOS Apple Silicon (arm64) or Linux
-- Docker Desktop (for DevContainer)
-- Clang / GCC, GNU Make, Bison, Flex, Readline, ICU4C, OpenSSL
+### Example queries
 
-### Option 1: Native macOS Debug Build (Fastest)
+- **Faker demos.** Three, four, or five tables in `adbms_sim`, using a deterministic academic dataset. The five-table example is small enough to trace by hand. The four-table example shows how two plans can have the same output row estimate and choose different join groupings. [Schema, seed, and estimates](docs/simulation.md)
+- **Join Order Benchmark (JOB).** Six queries against the IMDb benchmark schema: [1a](queries/job/1a.sql), [2a](queries/job/2a.sql), [3a](queries/job/3a.sql), [3b](queries/job/3b.sql), [5b](queries/job/5b.sql), and [6f](queries/job/6f.sql). These use explicit `JOIN … ON` syntax. The live picker lists all six separately from Faker. Live execution of these examples requires a loaded JOB database.
 
-```bash
-# Start the debug server (runs on port 5433 to avoid port conflicts)
-./pg-debug-setup.sh start
+### Follow a planning decision
 
-# Connect to the debug database
-./pg-debug-setup.sh connect
+1. Select **Faker demo: five-table join** and click **Run query**.
+2. Open a PostgreSQL relation set such as `{e, s}` to inspect surviving paths, precheck rejections, and dominance decisions.
+3. Open a Calcite RelSet to see equivalent expressions and the one used by the selected plan. Use **Fullscreen** to inspect a larger graph.
+4. Read **Final optimizer summary** to compare join grouping, methods, estimates, and pruning shares. Expand **Compare operators by relation set** to align operators that cover the same tables.
 
-# Stop the debug server
-./pg-debug-setup.sh stop
+## How it works
 
-# Check status
-./pg-debug-setup.sh status
+```mermaid
+flowchart LR
+    UI["Optimizer Studio · React / TypeScript"] -->|SQL| API["FastAPI"]
+    API -->|EXPLAIN and path instrumentation| PG["PostgreSQL 16"]
+    PG -->|Catalog statistics, estimates, cost settings| VC["Calcite Volcano · Java"]
+    PG -->|Selected plan and trace| API
+    VC -->|Selected plan and memo trace| API
+    API -->|Stream of JSON events| UI
 ```
 
-### Option 2: VS Code DevContainer (Linux Ubuntu 22.04)
+PostgreSQL and Calcite plan the same SQL. Calcite reuses matching PostgreSQL row estimates and selected cost parameters. The planner logs and completed plans feed the UI and the offline analysis.
 
-1. Open this directory in VS Code.
-2. Press `Cmd+Shift+P` (or `Ctrl+Shift+P` on Linux/Windows).
-3. Select **Dev Containers: Reopen in Container**.
-4. The container automatically builds PostgreSQL with debug flags (`-O0 -g3 -ggdb -fno-omit-frame-pointer`).
+## What the experiments show
 
----
+PostgreSQL recorded a higher pruning share on all six archived JOB queries under the project’s definitions. Its counters track rejected or removed paths. Calcite’s counters track duplicate and recorded cost-bound productions, and its retained count tracks best expressions across memo subsets. The [recorded results](data/README.md) keep these units explicit.
 
-## 🐞 Tracing Queries in PostgreSQL
+Matching row estimates can still yield different physical plans. The [Calcite calibration](docs/cost_model.md) covers selected costs and estimates. PostgreSQL index access paths, parallel overhead, and spill costs are outside the shared model.
 
-### Key Source Files & Execution Pipeline
+The live app can export hints for supported Calcite plans. With a configured `pg_lab` server, it can also execute and verify the native and hinted variants on the same PostgreSQL instance. The archived GUC fallback used a different procedure. [Plan forcing and timing methods](docs/forcing_limits.md)
 
-| Phase | Key File | Key Function | Purpose |
-|---|---|---|---|
-| Query Entry | `src/backend/tcop/postgres.c` | `exec_simple_query()` | Top-level SQL command processing |
-| Parser & Analyzer | `src/backend/parser/analyze.c` | `parse_analyze()` | Transforms parse tree to semantic `Query` tree |
-| Planner Entry | `src/backend/optimizer/plan/planner.c` | `standard_planner()` | Entry point for query optimization |
-| Query Optimization | `src/backend/optimizer/plan/planner.c` | `query_planner()` | Top-level optimization loop |
-| Path Generation | `src/backend/optimizer/path/allpaths.c` | `make_one_rel()` | Enumerates base relations & join paths |
-| **Search Pruning** | `src/backend/optimizer/util/pathnode.c` | `add_path()` | **Cost-dominance pruning (System-R core)** |
-| Join Search (DP) | `src/backend/optimizer/path/joinpath.c` | `join_search_one_level()` | Level-by-level join enumeration |
-| Cost Modeling | `src/backend/optimizer/path/costsize.c` | `cost_seqscan()`, `cost_index()` | Disk page & CPU cost formulas |
-| Executor | `src/backend/executor/execMain.c` | `ExecutorRun()` | Executes plan nodes via Volcano iterator model |
+## Repository map
 
-### Debugging with LLDB / GDB
+| Path | Contents |
+| --- | --- |
+| [`backend/`](backend/) · [`ui/live-app/`](ui/live-app/) | Live API, trace normalization, React interface, and replay. |
+| [`src/main/`](src/main/) · [`pg/`](pg/) | Calcite runner and metadata providers, plus the PostgreSQL instrumentation patch. |
+| [`queries/`](queries/) · [`simulation/`](simulation/) | JOB examples, Faker demo SQL, and the seeded data generator. |
+| [`analysis/`](analysis/) · [`data/`](data/) · [`ui/`](ui/) | Trace validation, benchmark artifacts, and archived visualization tools. |
+| [`docs/`](docs/) · [`report/`](report/) · [`brain/`](brain/) | Setup and technical notes, reports and screenshots, and project history. |
 
-1. Start PostgreSQL: `./pg-debug-setup.sh start`
-2. Connect in a terminal: `./pg-debug-setup.sh connect`
-3. Get the backend PID:
-   ```sql
-   SELECT pg_backend_pid();
-   ```
-4. In VS Code, go to **Run & Debug** → select **Attach to postgres backend (pick PID)** → select the PID.
-5. Set breakpoints in `src/backend/tcop/postgres.c` or `src/backend/optimizer/util/pathnode.c` (`add_path`).
-6. Run any query in `psql` to trigger the debugger.
+## References
 
----
-
-## 📂 Repository Structure
-
-```
-.
-├── README.md                      # Project documentation and guide
-├── pg-debug-setup.sh              # Management script (start/stop/connect/status)
-├── pom.xml                        # Apache Calcite Maven configuration
-├── .devcontainer/                 # Docker container environment definition
-│   ├── Dockerfile
-│   └── devcontainer.json
-├── .vscode/                       # Debugging & IntelliSense configurations
-│   ├── launch.json
-│   ├── c_cpp_properties.json
-│   └── settings.json
-├── .clangd                        # clangd language server configuration
-├── compile_commands.json          # Compilation database for language servers
-├── postgres-src/                  # PostgreSQL 16.15 source tree
-└── src/                           # Java / Calcite optimizer experiments
-```
-
----
-
-## 📚 References
-- P. G. Selinger et al., *Access Path Selection in a Relational Database Management System* (System-R), SIGMOD 1979.
-- G. Graefe, *The Volcano Optimizer Generator: Extensibility and Efficient Search*, ICDE 1993.
-- V. Leis et al., *How Good Are Query Optimizers, Really?* (JOB benchmark), PVLDB 2015.
-- [pg_lab: Optimizer Playground](https://github.com/Optimizer-Playground/pg_lab)
-- [Apache Calcite Documentation](https://calcite.apache.org/)
+[System R access path selection](https://doi.org/10.1145/582095.582099) · [Volcano Optimizer Generator](https://doi.org/10.1109/ICDE.1993.344061) · [Join Order Benchmark paper](https://www.vldb.org/pvldb/vol9/p204-leis.pdf) · [Apache Calcite](https://calcite.apache.org/) · [pg_lab](https://github.com/Optimizer-Playground/pg_lab)

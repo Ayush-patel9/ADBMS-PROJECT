@@ -1,0 +1,624 @@
+diff --git a/backend/server.py b/backend/server.py
+index b8c2161..a662af5 100644
+--- a/backend/server.py
++++ b/backend/server.py
+@@ -10,7 +10,7 @@ import tempfile
+ import time
+ import uuid
+ from queue import SimpleQueue
+-from threading import Thread
++from threading import Lock, Thread
+ from pathlib import Path
+ from typing import Any, Callable, Iterator
+ 
+@@ -20,6 +20,8 @@ from fastapi.middleware.cors import CORSMiddleware
+ from fastapi.staticfiles import StaticFiles
+ from fastapi.responses import StreamingResponse
+ from pydantic import BaseModel
++
++from backend import pglab
+ from psycopg import sql
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+@@ -30,6 +32,7 @@ LIVE_LOGS = ROOT / "data/logs/live"
+ LIVE_PLANS = ROOT / "data/plans/live"
+ _CALCITE_CLASSPATH: str | None = None
+ LOGGER = logging.getLogger(__name__)
++PG_LAB_BENCHMARK = Lock()
+ Publish = Callable[[dict[str, Any]], None]
+ 
+ app = FastAPI(title="ADBMS Live Optimizer", version="0.1.0")
+@@ -475,6 +478,8 @@ def optimize_stream(request: OptimizeRequest) -> StreamingResponse:
+             messages.put({"type": "complete", "calcite_plan": result["calcite_plan"],
+                           "truncated": result["truncated"], "schema": result["schema"],
+                           "calcite_rowcount_provider_called": result["calcite_rowcount_provider_called"],
++                          "pg_lab_eligible": result["pg_lab_eligible"],
++                          "pg_lab_configured": bool(os.environ.get("ADBMS_PGLAB_DSN")),
+                           "benchmark": saved_benchmark(query)})
+         except HTTPException as exc:
+             messages.put({"type": "error", "detail": exc.detail})
+@@ -495,6 +500,40 @@ def optimize_stream(request: OptimizeRequest) -> StreamingResponse:
+                              headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+ 
+ 
++@app.post("/benchmarks/pg-lab/{run_id}")
++def benchmark_pg_lab(run_id: str) -> dict[str, Any]:
++    dsn = os.environ.get("ADBMS_PGLAB_DSN")
++    if not dsn:
++        raise HTTPException(status_code=503, detail="No pg_lab benchmark server is configured.")
++    if not re.fullmatch(r"[0-9a-f]{12}", run_id):
++        raise HTTPException(status_code=404, detail="Benchmark run not found.")
++    run_dir = ROOT / "data/stats/live" / run_id
++    inputs = run_dir / "pg_lab_query.json"
++    if not inputs.is_file():
++        raise HTTPException(status_code=404, detail="Run a supported built-in query before benchmarking.")
++    if not PG_LAB_BENCHMARK.acquire(blocking=False):
++        raise HTTPException(status_code=409, detail="A pg_lab benchmark is already running.")
++    try:
++        spec = json.loads(inputs.read_text())
++        pg_plan = json.loads((LIVE_PLANS / f"pg_{run_id}.json").read_text())["Plan"]
++        target = pglab.calcite_target((LIVE_PLANS / f"calcite_{run_id}.txt").read_text(), pg_plan)
++        if target is None:
++            raise ValueError("The selected plan cannot be expressed as pg_lab hints.")
++        result = pglab.benchmark(dsn, spec["sql"], target, spec["schema"])
++        (run_dir / "pg_lab_benchmark.json").write_text(json.dumps(result, indent=2) + "\n")
++        return result
++    except psycopg.errors.QueryCanceled:
++        raise HTTPException(status_code=408, detail="A pg_lab benchmark statement exceeded 30 seconds.")
++    except psycopg.OperationalError:
++        raise HTTPException(status_code=503, detail="The configured pg_lab server could not be reached.")
++    except psycopg.Error as exc:
++        raise HTTPException(status_code=422, detail=exc.diag.message_primary or "pg_lab could not run the benchmark.")
++    except ValueError as exc:
++        raise HTTPException(status_code=422, detail=str(exc))
++    finally:
++        PG_LAB_BENCHMARK.release()
++
++
+ def optimize_query(query: str, compact: bool, run_id: str, publish: Publish | None = None) -> dict[str, Any]:
+     started = time.monotonic()
+     raw_events: list[dict[str, Any]] = []
+@@ -580,10 +619,15 @@ def optimize_query(query: str, compact: bool, run_id: str, publish: Publish | No
+     calcite_events, calcite_plan, calcite_truncated, rowcount_provider_called = run_calcite_live(
+         query, run_id, stats_dir, pg_log, pg_plan_file, TIMEOUT_MS / 1000 - (time.monotonic() - started),
+         compact, publish)
++    built_in = any(query == validate_select(example["sql"]) for example in examples())
++    pg_lab_eligible = built_in and pglab.calcite_target(calcite_plan, pg_plan) is not None
++    if pg_lab_eligible:
++        (stats_dir / "pg_lab_query.json").write_text(json.dumps({"sql": query, "schema": schema}))
+     return {"run_id": run_id, "pg_events": events, "calcite_events": calcite_events,
+             "pg_plan": pg_plan, "calcite_plan": calcite_plan,
+             "truncated": truncated or calcite_truncated, "calcite_status": "complete",
+-            "schema": schema, "calcite_rowcount_provider_called": rowcount_provider_called}
++            "schema": schema, "calcite_rowcount_provider_called": rowcount_provider_called,
++            "pg_lab_eligible": pg_lab_eligible}
+ 
+ 
+ if DIST.exists():
+diff --git a/docs/forcing_limits.md b/docs/forcing_limits.md
+index 946846b..48958ff 100644
+--- a/docs/forcing_limits.md
++++ b/docs/forcing_limits.md
+@@ -1,5 +1,33 @@
+ # Physical Plan Forcing Limits and Observations
+ 
++## Live pg_lab benchmark
++
++Use a separate [pg_lab server](https://github.com/Optimizer-Playground/pg_lab/blob/main/docs/installation.md) with the hint library preloaded. Load the same JOB tables and indexes as the optimizer demo. For Faker, load `data/simulation/seed_data.sql`. Analyze the loaded tables. Leave the instrumented planner server on port 5434.
++
++Start FastAPI with a connection string for the benchmark database. If the API is already running, restart it with this setting.
++
++```sh
++ADBMS_PGLAB_DSN="host=127.0.0.1 port=5544 dbname=job user=$(id -un)" \
++  .venv/bin/uvicorn backend.server:app --host 127.0.0.1 --port 8000
++```
++
++In Optimizer Studio, run a supported built-in query and open **Final optimizer summary → pg_lab plan forcing → Run pg_lab benchmark**. Both variants use the same pg_lab PostgreSQL connection, settings and snapshot. The runner checks the directed join order, join methods and leaf scans against Calcite's requested shape before it times anything. It also checks that both variants return the same rows. It reports PostgreSQL's cost for each plan and median execution time from five alternating measured runs per plan after one warm-up each. The run's hints, plans and samples are saved in `data/stats/live/<run_id>/pg_lab_benchmark.json`.
++
++Upper operators, parallel workers, and implementation details outside the join and scan hints remain PostgreSQL decisions. If the target cannot be verified, the live benchmark reports the error. The saved GUC fallback measurements below are from earlier runs.
++
++### Verified JOB 1a run
++
++Run `f99e08e6f8c7` used PostgreSQL 16.15 with pg_lab (`f2edb63`, PostgreSQL fork `91d241f`) and a restored, analyzed copy of the project's JOB database.
++
++| Measured plan | PostgreSQL estimated cost | Median execution | Execution range |
++| --- | ---: | ---: | ---: |
++| Native | 54,239.73 | 111.456 ms | 103.922–118.600 ms |
++| Calcite shape applied by pg_lab | 218,705.53 | 680.655 ms | 658.860–740.603 ms |
++
++The hinted plan matched Calcite's directed join order, used four hash joins and five sequential scans, and returned the same rows as the native plan. Its median execution time was 6.11 times the native median in this run.
++
++## Historical notes
++
+ When forcing Calcite's chosen physical plans onto PostgreSQL using `pg_lab` hints and comparing against PostgreSQL's native execution, several fundamental limitations apply:
+ 
+ ## 1. Calcite Cost vs. PostgreSQL Cost Scales
+@@ -17,17 +45,17 @@ Calcite's JDBC adapter maps database relations to `JdbcTableScan`, which transla
+ - **Engine Extension Requirements vs. GUC Fallback**:
+   - `pg_lab` requires custom optimizer hooks (`add_path_hook`, `join_search_hook`, etc.) compiled into a specialized PostgreSQL fork (`postgres-pglab`). In our test environment, port 5434 runs our custom-instrumented PostgreSQL 16 engine (`pg_prune_log` patch), where standard `/*=pg_lab= ... */` hint comments pass through unparsed without extension hooks.
+   - **Fallback Method Used**: To legitimately force plans without modifying the instrumented engine binary, queries were rewritten with explicit syntactic `JOIN ... ON` parentheses, executed under `SET join_collapse_limit = 1; SET from_collapse_limit = 1;`, and steered using optimizer GUCs (`SET enable_nestloop = off;`).
+-  - **Granularity Trade-off**: This fallback successfully forces exact join trees (including bushy trees like 1a: `(((it, mi_idx), (ct, mc)), t)`) and forces hash joins / sequential scans. However, GUCs operate query-wide rather than per join node: 2a achieves 100% exact match (`forced_ok=yes`), while 1a and 3a achieve `forced_ok=partial` because PG applies HashJoin to all joins rather than mixing HashJoin and MergeJoin as Calcite's Volcano plan did.
++  - **Granularity Trade-off**: The fallback constrained join grouping and steered operator selection across the whole query. The archive labels 2a as a join-level match and 1a and 3a as partial because PostgreSQL used hash joins where Calcite had selected merge joins. These labels do not establish that directed inputs and leaf access paths were identical.
+ - **Relational Operator Granularity**: Calcite uses explicit relational operators such as `EnumerableCalc` (fused projection and filtering) and `EnumerableSort` (explicit sort buffers feeding merge joins). PostgreSQL absorbs projections/filters into scan/join qualifiers and targetlists and does not provide standalone hints for these nodes.
+ - **Join Order Shenanigans**: While `JoinOrder` hints constrain the join tree hierarchy, subtle planner transformations (such as outer/inner swapping, subquery pull-up, and parameterized nested loop index paths) may diverge if hints are not fully rigid or supported.
+ 
+ ## 4. Empirical Cost and Runtime Observations
+ With the fallback forcing active, estimated costs and actual runtimes differ dramatically from native plans:
+ - **JOB 1a**: Native PG uses Nested Loop with Index Scans on `mc` and `t` (Cost: 19,537, Runtime: ~114 ms). Calcite's forced bushy plan with Hash Joins and Seq Scans jumps to Cost: 104,699 (5.4x) and Runtime: ~551 ms (4.8x slower).
+-- **JOB 2a**: Native PG uses 4 Nested Loops with Index Scans on `mc`, `cn`, and `t` (Cost: 3,929, Runtime: ~837 ms). Calcite's forced plan with 4 Hash Joins and full Seq Scans matches 100% (`forced_ok=yes`), but PG estimates cost at 141,072 (35.9x higher) and runtime rises to ~952 ms.
++- **JOB 2a**: Native PG uses 4 Nested Loops with Index Scans on `mc`, `cn`, and `t` (Cost: 3,929, Runtime: ~837 ms). The fallback uses 4 Hash Joins. PostgreSQL estimates cost at 141,072 (35.9x higher) and runtime rises to ~952 ms.
+ - **JOB 3a**: Native PG uses Nested Loops with Index Scans on `t` and `mi` (Cost: 74,383, Runtime: ~424 ms). Calcite's forced plan with Hash Joins and full Seq Scan on `movie_info` (14.8M rows) jumps to Cost: 391,297 (5.3x) and Runtime: ~2,143 ms (5.1x slower).
+ 
+-This empirically confirms that Calcite's preference for Hash Joins without index awareness produces substantially worse execution plans on PostgreSQL's storage engine.
++The fallback variants ran slower in these three samples. Join order, join methods, and access paths varied together, so the benchmark does not isolate any one cause.
+ 
+ ## 5. Runtime Noise and Measurement Variance
+ - Wall-clock runtimes across repeated `EXPLAIN (ANALYZE, BUFFERS)` executions fluctuate due to operating system scheduling, memory bus contention, page cache state, and background worker initialization.
+diff --git a/ui/live-app/src/App.tsx b/ui/live-app/src/App.tsx
+index 498871b..ac3a4a9 100644
+--- a/ui/live-app/src/App.tsx
++++ b/ui/live-app/src/App.tsx
+@@ -150,6 +150,7 @@ function applyRunMessage(current: Result | null, message: RunMessage): Result |
+     case 'pg_plan': return { ...current, pg_plan: message.plan };
+     case 'complete': return { ...current, calcite_plan: message.calcite_plan, truncated: message.truncated,
+       schema: message.schema, calcite_rowcount_provider_called: message.calcite_rowcount_provider_called,
++      pg_lab_eligible: message.pg_lab_eligible, pg_lab_configured: message.pg_lab_configured,
+       benchmark: message.benchmark };
+     default: return current;
+   }
+diff --git a/ui/live-app/src/components/CalcitePanel.tsx b/ui/live-app/src/components/CalcitePanel.tsx
+index a1cf889..209c447 100644
+--- a/ui/live-app/src/components/CalcitePanel.tsx
++++ b/ui/live-app/src/components/CalcitePanel.tsx
+@@ -62,7 +62,7 @@ export default function CalcitePanel({ events, plan, running }: { events: Calcit
+ 
+     <Timeline replay={replay} planId="calcite-plan" scopeLabel={replay.scope ? history.sets.get(replay.scope)?.graph.label : undefined}/>
+     {replay.final ? <section id="calcite-plan" className="final-plan calc-final-tree">
+-      <div className="plan-heading"><h3>Final plan tree</h3>{plan && <span>Full plan cost {formatNumber(plan.cost)}</span>}</div>
++      <div className="plan-heading"><h3>Final join and scan tree</h3>{plan && <span>Full plan cost {formatNumber(plan.cost)}</span>}</div>
+       {plan ? <TreeGraph plan={plan}/> : <p>Calcite did not return a plan tree.</p>}
+     </section> : <OperatorBuild branches={branches} status={running ? 'Live planner trace' : replay.frame?.label}/>}
+     <div className="graph-caption">
+diff --git a/ui/live-app/src/components/PgPanel.tsx b/ui/live-app/src/components/PgPanel.tsx
+index bf1709e..0db6203 100644
+--- a/ui/live-app/src/components/PgPanel.tsx
++++ b/ui/live-app/src/components/PgPanel.tsx
+@@ -94,7 +94,7 @@ export default function PgPanel({ events, plan, running }: { events: PgEvent[];
+ 
+     <Timeline replay={replay} planId="postgresql-plan" scopeLabel={replay.scope ? complete.sets.get(replay.scope)?.graph.label : undefined}/>
+     {replay.final ? <section id="postgresql-plan" className="final-plan pg-final-tree">
+-      <div className="plan-heading"><h3>Final plan tree</h3>{plan && <span>Full plan cost {formatNumber(plan.cost)}</span>}</div>
++      <div className="plan-heading"><h3>Final join and scan tree</h3>{plan && <span>Full plan cost {formatNumber(plan.cost)}</span>}</div>
+       {plan ? <TreeGraph plan={plan}/> : <p>PostgreSQL did not return a plan tree.</p>}
+     </section> : <OperatorBuild branches={branches} status={running ? 'Live planner trace' : replay.frame?.label}/>}
+     <div className="graph-caption">
+diff --git a/ui/live-app/src/components/PlanComparison.tsx b/ui/live-app/src/components/PlanComparison.tsx
+index 849f36d..d33c222 100644
+--- a/ui/live-app/src/components/PlanComparison.tsx
++++ b/ui/live-app/src/components/PlanComparison.tsx
+@@ -1,4 +1,4 @@
+-import type { ReactNode } from 'react';
++import { useState, type ReactNode } from 'react';
+ import type { DisplayTree, Result, SavedBenchmark } from '../types';
+ import { planAgreement, planOperators, pgLabHints, searchSummary } from '../state/comparison';
+ import { formatNumber } from '../state/plans';
+@@ -34,6 +34,75 @@ function SavedExecution({ benchmark }: { benchmark: SavedBenchmark }) {
+   </details>;
+ }
+ 
++type PgLabMeasurement = {
++  cost: number;
++  median_ms: number;
++  min_ms: number;
++  max_ms: number;
++  join_order: string;
++  shape: string;
++};
++
++type PgLabBenchmark = {
++  runs: number;
++  native: PgLabMeasurement;
++  hinted: PgLabMeasurement;
++};
++
++const executionRange = (item: PgLabMeasurement) =>
++  formatNumber(item.min_ms) + '–' + formatNumber(item.max_ms) + ' ms';
++
++function PgLabExecution({ result, hints, sql }: { result: Result; hints: string | null; sql: string }) {
++  const [benchmark, setBenchmark] = useState<PgLabBenchmark | null>(null);
++  const [error, setError] = useState('');
++  const [running, setRunning] = useState(false);
++
++  async function runBenchmark() {
++    setRunning(true);
++    setError('');
++    setBenchmark(null);
++    try {
++      const response = await fetch('/benchmarks/pg-lab/' + result.run_id, { method: 'POST' });
++      const payload = await response.json();
++      if (!response.ok) throw new Error(typeof payload.detail === 'string' ? payload.detail : 'Benchmark failed.');
++      setBenchmark(payload);
++    } catch (err) {
++      setError(err instanceof Error ? err.message : 'Benchmark failed.');
++    } finally {
++      setRunning(false);
++    }
++  }
++
++  return <details className="comparison-detail">
++    <summary>pg_lab plan forcing</summary>
++    <p className="comparison-note">Run the native and Calcite-shaped plans on the same PostgreSQL server.
++      The benchmark checks join order, join methods, scans and result rows.</p>
++    {hints && <a className="quiet-button" download="calcite-pg-lab.sql"
++      href={'data:text/plain;charset=utf-8,' + encodeURIComponent(hints + '\n' + sql.trim() + '\n')}>Download pg_lab SQL</a>}
++    {result.pg_lab_configured && result.pg_lab_eligible
++      ? <button className="quiet-button" type="button" disabled={running} onClick={runBenchmark}>
++        {running ? 'Benchmark running…' : 'Run pg_lab benchmark'}
++      </button>
++      : <p className="comparison-note">{!result.pg_lab_configured
++        ? 'Connect a pg_lab benchmark server to enable execution.'
++        : 'Execution is available for supported built-in JOB and Faker queries.'}</p>}
++    {!hints && <p className="comparison-note">SQL export requires supported inner joins and uniquely identified table aliases.</p>}
++    {error && <p className="error" role="alert">{error}</p>}
++    {benchmark && <>
++      <p className="comparison-note" role="status">Verified join order, join methods, scans and matching result rows.
++        Median of {benchmark.runs} measured runs after one warm-up per plan.</p>
++      <ComparisonTable label="Live pg_lab execution benchmark" pg="Native PostgreSQL" calcite="Calcite-shaped PostgreSQL"
++        rows={[
++          ['Estimated cost', formatNumber(benchmark.native.cost), formatNumber(benchmark.hinted.cost)],
++          ['Median execution time', formatNumber(benchmark.native.median_ms) + ' ms', formatNumber(benchmark.hinted.median_ms) + ' ms'],
++          ['Execution time range', executionRange(benchmark.native), executionRange(benchmark.hinted)],
++          ['Join order', <code>{benchmark.native.join_order}</code>, <code>{benchmark.hinted.join_order}</code>],
++          ['Measured plan', <code>{benchmark.native.shape}</code>, <code>{benchmark.hinted.shape}</code>],
++        ]}/>
++    </>}
++  </details>;
++}
++
+ function compactMethods(methods: string[]) {
+   const counts = new Map<string, number>();
+   for (const method of methods) if (method) counts.set(method, (counts.get(method) ?? 0) + 1);
+@@ -116,15 +185,6 @@ export default function PlanComparison({ pg, calcite, result, sql }: {
+         {' '}Unmatched estimates fall back to Calcite metadata. The partial model omits PostgreSQL index paths, parallel overhead, and spill behavior. Use PostgreSQL execution measurements to compare runtime.</p>
+     </details>
+     {result.benchmark && <SavedExecution benchmark={result.benchmark}/>}
+-    <details className="comparison-detail">
+-      <summary>pg_lab plan forcing</summary>
+-      <p className="comparison-note">{result.benchmark
+-        ? 'The saved execution benchmark used the settings-based fallback. This live query run measured planning only.'
+-        : 'This live query run measured planning only.'}
+-        {' '}A pg_lab server is required to apply the hints. Verify join order, join methods, and scans in its EXPLAIN output before timing execution.</p>
+-      {hints ? <a className="quiet-button" download="calcite-pg-lab.sql"
+-        href={'data:text/plain;charset=utf-8,' + encodeURIComponent(hints + '\n' + sql.trim() + '\n')}>Download pg_lab SQL</a>
+-        : <p className="comparison-note">Hint export requires an inner-join tree with supported operators and uniquely matched table aliases.</p>}
+-    </details>
++    <PgLabExecution key={result.run_id} result={result} hints={hints} sql={sql}/>
+   </section>;
+ }
+diff --git a/ui/live-app/src/components/TreeGraph.tsx b/ui/live-app/src/components/TreeGraph.tsx
+index 1862bf6..c0f95a5 100644
+--- a/ui/live-app/src/components/TreeGraph.tsx
++++ b/ui/live-app/src/components/TreeGraph.tsx
+@@ -1,7 +1,7 @@
+ import { hierarchy, tree, type HierarchyPointNode } from 'd3';
+ import { useContext, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+ import type { DisplayTree } from '../types';
+-import { formatNumber, isBaseScan, RelationColors } from '../state/plans';
++import { formatNumber, isBaseScan, joinTypeLabel, RelationColors } from '../state/plans';
+ import { colorsFor } from './SearchGraph';
+ 
+ const boxHeight = 76;
+@@ -11,6 +11,19 @@ const columnGap = 9;
+ const levelGap = 26;
+ const padding = 10;
+ 
++const hiddenWrappers = new Set([
++  'Aggregate', 'Group Aggregate', 'Hash Aggregate',
++  'Calc', 'Project', 'Filter', 'Sort', 'Incremental Sort', 'Limit', 'Hash',
++]);
++
++function joinAndScanTree(node: DisplayTree): DisplayTree {
++  // Collapse only single-input wrappers so subplans and branch points stay intact.
++  if (node.children.length === 1 && hiddenWrappers.has(node.name)) {
++    return joinAndScanTree(node.children[0]);
++  }
++  return { ...node, children: node.children.map(joinAndScanTree) };
++}
++
+ export default function TreeGraph({ plan, branches }: { plan?: DisplayTree; branches?: DisplayTree[] }) {
+   const palette = useContext(RelationColors);
+   const arrow = useId();
+@@ -28,8 +41,8 @@ export default function TreeGraph({ plan, branches }: { plan?: DisplayTree; bran
+ 
+   const { root, firstDepth } = useMemo(() => {
+     const single = plan ?? (branches?.length === 1 ? branches[0] : undefined);
+-    const displayed = single ?? {
+-      id: 'forest', name: '', relations: [], cost: null, rows: null, children: branches ?? [],
++    const displayed = single ? joinAndScanTree(single) : {
++      id: 'forest', name: '', relations: [], cost: null, rows: null, children: (branches ?? []).map(joinAndScanTree),
+     };
+     // Measure the tree in units of sibling spacing before fitting the node boxes.
+     const root = tree<DisplayTree>().nodeSize([1, 1]).separation(() => 1)(hierarchy(displayed));
+@@ -55,7 +68,7 @@ export default function TreeGraph({ plan, branches }: { plan?: DisplayTree; bran
+   }, [root, firstDepth, availableWidth]);
+ 
+   const scrollable = availableWidth > 0 && layout.width > availableWidth;
+-  return <div ref={container} className="tree-scroll" role="region" tabIndex={scrollable ? 0 : undefined} aria-label="Operator tree">
++  return <div ref={container} className="tree-scroll" role="region" tabIndex={scrollable ? 0 : undefined} aria-label="Join and scan tree">
+     <div className="tree-graph" style={{ width: layout.width, height: layout.height }}>
+       <svg className="search-edges tree-edges" width={layout.width} height={layout.height} aria-hidden="true">
+         <defs><marker id={arrow} markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto">
+@@ -75,12 +88,14 @@ export default function TreeGraph({ plan, branches }: { plan?: DisplayTree; bran
+       {layout.nodes.map((node, index) => {
+         const { data } = node;
+         const label = data.label ?? data.relations.join(', ');
++        const joinType = joinTypeLabel(data.joinType);
+         return <div key={data.id + ':' + index} className="plan-node" data-operator={data.name} data-relations={data.relations.join(',')}
+           data-base-scan={isBaseScan(data) || undefined}
+           style={{ ...colorsFor(palette, data.relations, data.children.map(child => child.relations)),
+             left: layout.left(node), top: layout.top(node), width: layout.boxWidth, height: boxHeight }}
+-          title={[data.name, label, data.rows !== null ? formatNumber(data.rows) + ' estimated rows' : ''].filter(Boolean).join(' · ')}>
++          title={[data.name, joinType, label, data.rows !== null ? formatNumber(data.rows) + ' estimated rows' : ''].filter(Boolean).join(' · ')}>
+           <strong>{data.name}</strong>
++          {joinType && <span className="join-type" data-outer={joinType.endsWith(' outer') || undefined}>{joinType}</span>}
+           <span>{label}</span>
+           {data.cost !== null && <small>Cost {formatNumber(data.cost)}</small>}
+         </div>;
+diff --git a/ui/live-app/src/state/plans.ts b/ui/live-app/src/state/plans.ts
+index a2e90c5..01c6aac 100644
+--- a/ui/live-app/src/state/plans.ts
++++ b/ui/live-app/src/state/plans.ts
+@@ -5,6 +5,13 @@ const numberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }
+ export const formatNumber = (value: number | null) =>
+   value !== null && Number.isFinite(value) ? numberFormat.format(value) : '—';
+ 
++export function joinTypeLabel(type?: string) {
++  const normalized = type?.trim().toLowerCase().replace(/_/g, ' ');
++  if (!normalized) return undefined;
++  const label = normalized[0].toUpperCase() + normalized.slice(1);
++  return ['left', 'right', 'full'].includes(normalized) ? label + ' outer' : label;
++}
++
+ const palette = ['#4979c3', '#008976', '#a6527c', '#aa661d', '#7262bd', '#3c829a', '#9a6f32', '#6b8444'];
+ 
+ export const RelationColors = createContext(new Map<string, string>());
+@@ -54,6 +61,7 @@ export function postgresPlan(node: PlanNode, id = 'pg-root'): DisplayTree {
+   const alias = node.Alias ?? node['Relation Name'];
+   return {
+     id, name: operatorName(node['Node Type'] ?? 'Plan'),
++    joinType: node['Join Type'],
+     rows: node['Plan Rows'] ?? null, cost: node['Total Cost'] ?? null,
+     label: alias && node['Relation Name'] && alias !== node['Relation Name'] ? alias + ' · ' + node['Relation Name'] : alias,
+     relations: alias ? [alias] : relationNames(children),
+diff --git a/ui/live-app/src/style.css b/ui/live-app/src/style.css
+index 0fe9e63..8bda56a 100644
+--- a/ui/live-app/src/style.css
++++ b/ui/live-app/src/style.css
+@@ -146,6 +146,11 @@ details summary { cursor: pointer; font-size: 12px; font-weight: 700; padding: 5
+   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+   white-space: normal; line-height: 1.15; overflow-wrap: anywhere;
+ }
++.plan-node .join-type {
++  align-self: flex-start; padding: 1px 5px; border-radius: 4px;
++  background: #edf1f5; color: #36495c; font-size: 9px; font-weight: 700;
++}
++.plan-node .join-type[data-outer] { background: #fff0d9; color: #79490e; }
+ .plan-node[data-base-scan] {
+   background: color-mix(in srgb, var(--relation-color) 82%, #10242c);
+   border-color: color-mix(in srgb, var(--relation-color) 55%, #10242c);
+diff --git a/ui/live-app/src/types.ts b/ui/live-app/src/types.ts
+index 60abc7f..e73aa74 100644
+--- a/ui/live-app/src/types.ts
++++ b/ui/live-app/src/types.ts
+@@ -44,6 +44,7 @@ export type CalciteEvent = {
+ 
+ export type PlanNode = {
+   'Node Type'?: string;
++  'Join Type'?: string;
+   'Total Cost'?: number;
+   'Plan Rows'?: number;
+   'Relation Name'?: string;
+@@ -61,6 +62,8 @@ export type Result = {
+   run_id: string;
+   schema?: string;
+   calcite_rowcount_provider_called?: boolean;
++  pg_lab_eligible?: boolean;
++  pg_lab_configured?: boolean;
+   benchmark?: SavedBenchmark | null;
+ };
+ 
+@@ -87,7 +90,7 @@ export type RunMessage =
+   | { type: 'pg_events'; events: PgEvent[] }
+   | { type: 'calcite_events'; events: CalciteEvent[] }
+   | { type: 'pg_plan'; plan: PlanNode }
+-  | ({ type: 'complete' } & Pick<Result, 'calcite_plan' | 'truncated' | 'schema' | 'calcite_rowcount_provider_called' | 'benchmark'>)
++  | ({ type: 'complete' } & Pick<Result, 'calcite_plan' | 'truncated' | 'schema' | 'calcite_rowcount_provider_called' | 'pg_lab_eligible' | 'pg_lab_configured' | 'benchmark'>)
+   | { type: 'error'; detail: string };
+ 
+ export type DisplayTree = {
+diff --git a/ui/live-app/vite.config.ts b/ui/live-app/vite.config.ts
+index 56b58cc..479048e 100644
+--- a/ui/live-app/vite.config.ts
++++ b/ui/live-app/vite.config.ts
+@@ -1,3 +1,3 @@
+ import { defineConfig } from 'vite';
+ import react from '@vitejs/plugin-react';
+-export default defineConfig({plugins:[react()],server:{proxy:{'/optimize':'http://127.0.0.1:8000','/examples':'http://127.0.0.1:8000','/health':'http://127.0.0.1:8000'}}});
++export default defineConfig({plugins:[react()],server:{proxy:{'/optimize':'http://127.0.0.1:8000','/examples':'http://127.0.0.1:8000','/health':'http://127.0.0.1:8000','/benchmarks':'http://127.0.0.1:8000'}}});
+diff --git a/backend/pglab.py b/backend/pglab.py
+new file mode 100644
+index 0000000..dbfddcb
+--- /dev/null
++++ b/backend/pglab.py
+@@ -0,0 +1,171 @@
++"""Execute a Calcite join-and-scan shape on a dedicated pg_lab instance."""
++
++from __future__ import annotations
++
++import re
++from collections import Counter
++from dataclasses import dataclass
++from statistics import median
++from typing import Any
++
++import psycopg
++from psycopg import sql
++
++JOIN_HINTS = {"Hash Join": "HashJoin", "Merge Join": "MergeJoin", "Nested Loop": "NestLoop"}
++WARM_RUNS = 5
++
++
++@dataclass(frozen=True)
++class Shape:
++    operator: str
++    alias: str | None = None
++    children: tuple[Shape, ...] = ()
++
++    def aliases(self) -> list[str]:
++        return [self.alias] if self.alias else [alias for child in self.children for alias in child.aliases()]
++
++    def order(self) -> str:
++        return self.alias or "(" + " ".join(child.order() for child in self.children) + ")"
++
++    def describe(self) -> str:
++        return f"{self.operator} {self.alias}" if self.alias else (
++            self.operator + "(" + ", ".join(child.describe() for child in self.children) + ")"
++        )
++
++    def hints(self) -> list[str]:
++        if self.alias:
++            return [f"SeqScan({self.alias})"]
++        return [hint for child in self.children for hint in child.hints()] + [
++            f"{JOIN_HINTS[self.operator]}({' '.join(self.aliases())})"
++        ]
++
++
++def pg_shape(node: dict[str, Any]) -> Shape:
++    operator = node["Node Type"]
++    if node.get("Relation Name"):
++        return Shape(operator, node.get("Alias") or node["Relation Name"])
++    children = tuple(pg_shape(child) for child in node.get("Plans", [])
++                     if child.get("Parent Relationship") not in ("InitPlan", "SubPlan"))
++    if len(children) == 1 and operator not in JOIN_HINTS:
++        return children[0]
++    if operator in JOIN_HINTS and node.get("Join Type") != "Inner":
++        operator += " (" + node.get("Join Type", "unknown") + ")"
++    return Shape(operator, children=children)
++
++
++def calcite_target(plan: str, pg_plan: dict[str, Any]) -> Shape | None:
++    names: dict[str, set[str]] = {}
++
++    def collect_aliases(node: dict[str, Any]) -> None:
++        if table := node.get("Relation Name"):
++            names.setdefault(table.lower(), set()).add(node.get("Alias") or table)
++        for child in node.get("Plans", []):
++            collect_aliases(child)
++
++    collect_aliases(pg_plan)
++    roots = []
++    stack = []
++    for line in plan.split("=== VOLCANO MEMO DUMP ===", 1)[0].splitlines():
++        entry = re.match(r"^(\s*)(\w+)(?=\(|:|$)", line)
++        if not entry or "rowcount" not in line:
++            continue
++        indent = len(entry[1])
++        while stack and stack[-1][0] >= indent:
++            stack.pop()
++        children = []
++        (stack[-1][1] if stack else roots).append((entry[2], line, children))
++        stack.append((indent, children))
++
++    calcite_joins = {hint: name for name, hint in JOIN_HINTS.items()} | {"NestedLoopJoin": "Nested Loop"}
++
++    def convert(entry: tuple) -> Shape | None:
++        name, line, children = entry
++        name = re.sub(r"^(?:Enumerable|Jdbc|Logical)+", "", name)
++        if name == "TableScan" and not children:
++            match = re.search(r"table=\[\[([^\]]+)\]\]", line)
++            if match:
++                alias_set = names.get(match[1].split(",")[-1].strip().lower(), set())
++                if len(alias_set) == 1:
++                    alias = next(iter(alias_set))
++                    if re.fullmatch(r"[a-z_][a-z0-9_]*", alias):
++                        return Shape("Seq Scan", alias)
++        if len(children) == 1 and (name in {"Calc", "Filter", "Project", "Sort", "Aggregate"} or name.endswith("Converter")):
++            return convert(children[0])
++        if len(children) == 2 and name in calcite_joins and "joinType=[inner]" in line:
++            left, right = map(convert, children)
++            if left and right:
++                return Shape(calcite_joins[name], children=(left, right))
++        return None
++
++    target = convert(roots[0]) if len(roots) == 1 else None
++    if target and len(target.children) == 2:
++        aliases = target.aliases()
++        if len(aliases) == len(set(aliases)) and sorted(aliases) == sorted(pg_shape(pg_plan).aliases()):
++            return target
++    return None
++
++
++def hint_block(target: Shape) -> str:
++    lines = [f"JoinOrder({target.order()})", *target.hints()]
++    return "/*=pg_lab=\n  " + "\n  ".join(lines) + "\n*/"
++
++
++def summarize(plan: dict[str, Any], timings: list[float]) -> dict[str, Any]:
++    shape = pg_shape(plan)
++    return {
++        "cost": plan["Total Cost"],
++        "median_ms": median(timings),
++        "min_ms": min(timings),
++        "max_ms": max(timings),
++        "timings_ms": timings,
++        "join_order": shape.order(),
++        "shape": shape.describe(),
++        "plan": plan,
++    }
++
++
++def benchmark(dsn: str, query: str, target: Shape, schema: str) -> dict[str, Any]:
++    variants = (query, hint_block(target) + "\n" + query)
++    with psycopg.connect(dsn, connect_timeout=4) as conn, conn.cursor() as cur:
++        cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
++        cur.execute("SET LOCAL statement_timeout = '30s'")
++        cur.execute("SET LOCAL lock_timeout = '3s'")
++        cur.execute("SET LOCAL geqo = off")
++        cur.execute(sql.SQL("SET LOCAL search_path TO {}, pg_catalog").format(sql.Identifier(schema)))
++        cur.execute("SELECT version(), current_database(), current_setting('pglab.check_final_path', true)")
++        version, database, check_final_path = cur.fetchone()
++        if check_final_path not in ("on", "off"):
++            raise ValueError("The configured server has not loaded the pg_lab hint extension.")
++        cur.execute("SET LOCAL enable_pglab = on")
++        cur.execute("SET LOCAL pglab.check_final_path = on")
++
++        def explain(statement: str, analyze: bool = False) -> dict[str, Any]:
++            prefix = "EXPLAIN (ANALYZE, TIMING OFF, BUFFERS, FORMAT JSON) " if analyze else "EXPLAIN (FORMAT JSON) "
++            cur.execute(sql.SQL(prefix) + sql.SQL(statement), prepare=True)
++            return cur.fetchone()[0][0]
++
++        plans = [explain(statement)["Plan"] for statement in variants]
++        shapes = [pg_shape(plan) for plan in plans]
++        if shapes[1] != target:
++            raise ValueError(f"Hinted plan differs from the Calcite target. Expected {target.describe()}. "
++                             f"PostgreSQL returned {shapes[1].describe()}.")
++        times: list[list[float]] = [[], []]
++        for iteration in range(WARM_RUNS + 1):
++            for index in (iteration % 2, 1 - iteration % 2):
++                measurement = explain(variants[index], analyze=True)
++                if pg_shape(measurement["Plan"]) != shapes[index]:
++                    raise ValueError("The execution plan changed during measurement.")
++                if iteration:
++                    times[index].append(measurement["Execution Time"])
++        rows = []
++        for statement in variants:
++            cur.execute(statement, prepare=True)
++            rows.append(Counter(cur.fetchall()))
++        if rows[0] != rows[1]:
++            raise ValueError("Native and hinted executions returned different result rows.")
++
++    return {"method": "pg_lab", "runs": WARM_RUNS, "warmups": 1,
++            "version": version, "database": database, "schema": schema,
++            "scope": "Directed join order, join methods and scans", "results_match": True,
++            "target_shape": target.describe(), "hints": hint_block(target),
++            "native": summarize(plans[0], times[0]), "hinted": summarize(plans[1], times[1])}
