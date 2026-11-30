@@ -84,15 +84,30 @@ textarea { display: block; width: 100%; min-height: 90px; max-height: 420px; res
 .step-controls button { padding-inline: 9px; }
 .graph-caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 8px; }
 .graph-caption p, .inspector-heading p { margin-top: 3px; font-size: 12px; }
+.graph-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.graph-container { min-width: 0; }
 .graph-scroll, .tree-scroll, .graph-empty { overflow: auto; border: 1px solid var(--line); border-radius: 11px; }
 .graph-scroll, .graph-empty { background: radial-gradient(#dce6df 1px, transparent 1px) 0 0/15px 15px, #f8faf7; }
 .graph-scroll { max-height: 372px; }
 .graph-empty { display: grid; place-items: center; min-height: 104px; font-size: 13px; color: var(--muted); }
+.graph-canvas-frame { overflow: clip; }
 .search-graph, .tree-graph { position: relative; }
+.search-graph { transform-origin: top left; }
 .search-edges { position: absolute; inset: 0; pointer-events: none; fill: none; stroke: #849992; stroke-width: 1.4; }
 .search-edges marker path { stroke: none; }
 .search-edges .edge-active { stroke: var(--accent); stroke-width: 2; }
 .search-edges .edge-muted { opacity: .2; }
+.same-level-halo { stroke: #f8faf7; stroke-width: 5; }
+.same-level-edge { stroke: #80603e; stroke-width: 1.7; stroke-dasharray: 5 3; }
+.same-level-edge[data-active] { stroke: #694724; stroke-width: 2.2; }
+.graph-dialog { inset: 0; margin: 0; width: 100%; max-width: none; height: 100dvh; max-height: none;
+  padding: clamp(10px, 2vw, 24px); border: 0; background: var(--surface); color: var(--ink); overflow: hidden; }
+.graph-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; }
+.graph-dialog-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.graph-edge-key { font-size: 12px; margin-top: 3px; }
+.graph-edge-key::before { content: ''; display: inline-block; width: 18px; margin-right: 6px; vertical-align: middle; border-top: 2px dashed #80603e; }
+.graph-scroll.graph-dialog-viewport { display: flex; max-height: none; padding: 10px; overscroll-behavior: contain; }
+.graph-dialog-viewport .graph-canvas-frame { flex: none; margin: auto; }
 .graph-column-label { position: absolute; top: 14px; color: var(--muted); font-size: 11px; font-weight: 720; }
 .search-node, .plan-node { position: absolute; display: flex; flex-direction: column; justify-content: center; text-align: left; padding: 5px 9px;
   border: 2px solid transparent; border-radius: 9px;

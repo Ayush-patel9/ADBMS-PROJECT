@@ -14,6 +14,7 @@ export default function CalcitePanel({ events, plan, running }: { events: Calcit
   const [expression, setExpression] = useState<string | null>(null);
   const [limit, setLimit] = useState(pageSize);
   const [allDependencies, setAllDependencies] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
   const points = useMemo(() => calciteReplay(events), [events]);
   const replay = useReplay(points, running);
   const complete = useMemo(() => reduceCalcite(events, events.length, true), [events]);
@@ -47,6 +48,12 @@ export default function CalcitePanel({ events, plan, running }: { events: Calcit
     setLimit(pageSize);
   }
 
+  const dependencyControls = <>
+    {selection && <button type="button" className="quiet-button" onClick={() => select(null)}>Clear selection</button>}
+    {!activeId && <button type="button" className="quiet-button" aria-pressed={allDependencies}
+      onClick={() => setAllDependencies(!allDependencies)}>All dependencies</button>}
+  </>;
+
   return <section className="engine-panel" aria-labelledby="calcite-title">
     <header className="engine-heading">
       <div className="engine-symbol calcite-symbol" aria-hidden="true">Ca</div>
@@ -66,13 +73,16 @@ export default function CalcitePanel({ events, plan, running }: { events: Calcit
       {plan ? <TreeGraph plan={plan}/> : <p>Calcite did not return a plan tree.</p>}
     </section> : <OperatorBuild branches={branches} status={running ? 'Live planner trace' : replay.frame?.label}/>}
     <div className="graph-caption">
-      <div><h3>RelSet graph</h3><p>Select a set to browse its plan alternatives and highlight its dependencies.</p></div>
-      {selection && <button type="button" className="quiet-button" onClick={() => select(null)}>Clear selection</button>}
-      {!activeId && <button type="button" className="quiet-button" aria-pressed={allDependencies}
-        onClick={() => setAllDependencies(!allDependencies)}>All dependencies</button>}
+      <div><h3>RelSet graph</h3><p>Select a set to inspect its alternatives. Dashed arrows stay in the same column.</p></div>
+      <div className="graph-controls">
+        {dependencyControls}
+        <button type="button" className="quiet-button" aria-haspopup="dialog" disabled={!all.length}
+          onClick={() => setFullscreen(true)}>Fullscreen</button>
+      </div>
     </div>
     <SearchGraph nodes={nodes} visible={new Map(all.map(group => [group.graph.id, group.graph]))}
-      links={state.links} selection={activeId} onSelect={select} memo allDependencies={allDependencies}/>
+      links={state.links} selection={activeId} onSelect={select} memo allDependencies={allDependencies}
+      fullscreen={{ open: fullscreen, onClose: () => setFullscreen(false), controls: dependencyControls }}/>
 
     {active && <div className="set-inspector">
       <div className="inspector-heading">
