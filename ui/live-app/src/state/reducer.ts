@@ -56,7 +56,7 @@ export function reducePg(events: PgEvent[], count: number) {
 
 export function pgInputs(candidate: PgEvent | undefined, paths: Map<string, PgEvent>) {
   if (!candidate) return [];
-  const order = pgJoinInputs(candidate.join_order);
+  const order = joinInputs(candidate.join_order);
   const childIds = candidate.child_candidate_ids.length === 2 ? candidate.child_candidate_ids : [];
   return [0, 1].flatMap(index => {
     const id = childIds[index];
@@ -66,7 +66,7 @@ export function pgInputs(candidate: PgEvent | undefined, paths: Map<string, PgEv
   });
 }
 
-function pgJoinInputs(order: string): string[][] {
+function joinInputs(order: string): string[][] {
   if (!order.startsWith('(') || !order.endsWith(')')) return [];
   let depth = 0;
   for (let i = 1; i < order.length - 1; i++) {
@@ -83,7 +83,7 @@ function pgJoinInputs(order: string): string[][] {
 export function pgTree(candidate: PgEvent, paths: Map<string, PgEvent>, seen = new Set<string>()): DisplayTree {
   const id = candidate.candidate_id ?? 'pg-' + candidate.seq;
   const relations = aliases(candidate.relation_set);
-  const order = pgJoinInputs(candidate.join_order);
+  const order = joinInputs(candidate.join_order);
   const next = new Set(seen).add(id);
   const children = seen.has(id) ? [] : candidate.child_candidate_ids.map((childId, index) => {
     const child = childId ? paths.get(childId) : undefined;
@@ -156,6 +156,9 @@ export function pgBuild(state: ReturnType<typeof reducePg>, frame?: ReplayPoint,
 }
 
 function calciteInputs(event: CalciteEvent, byNode: Map<string, CalciteEvent>) {
+  if (!event.input_node_ids.length && !event.extra.memo_set_id && /Join$/.test(event.op)) {
+    return joinInputs(event.join_order).filter(input => input.length).map(input => 'aliases:' + input.join(','));
+  }
   return event.input_node_ids.map((id, i) => (event.extra.input_memo_set_ids?.[i]
     ?? (byNode.has(id) ? memoKey(byNode.get(id)!) : ''))
     || (event.input_set_ids[i] ? 'aliases:' + aliases(event.input_set_ids[i]!).join(',') : ''));
@@ -203,7 +206,7 @@ export function reduceCalcite(events: CalciteEvent[], count: number, canonical =
 
   if (canonical && membership && Object.keys(membership).length) {
     for (const id of groups.keys()) {
-      if (!(id in membership)) groups.delete(id);
+      if (!id.startsWith('aliases:') && !(id in membership)) groups.delete(id);
     }
     for (const [id, members] of Object.entries(membership)) {
       const group = groups.get(id);
@@ -256,6 +259,14 @@ export function calciteTree(event: CalciteEvent, state: CalciteState, seen = new
     return [{ id: id + '.input.' + index, name: 'Pending input', relations,
       label: relations.length ? setLabel(relations) : undefined, rows: null, cost: null, children: [] }];
   });
+  if (!children.length && !event.extra.memo_set_id && /Join$/.test(event.op)) {
+    for (const [index, input] of joinInputs(event.join_order).entries()) {
+      if (input.length) children.push({
+        id: id + '.recorded.' + index, name: 'Recorded input set', relations: input,
+        label: setLabel(input), rows: null, cost: null, children: [],
+      });
+    }
+  }
   if (isInternal(event.op)) return children;
   const relations = aliases(event.set_id);
   return [{ id, name: operatorName(event.op), rows: event.rows, cost: event.cost,

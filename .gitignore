@@ -45,6 +45,9 @@ __pycache__/
 !.vscode/c_cpp_properties.json
 !.vscode/settings.json
 
+### Optimizer Studio local history ###
+/data/studio/
+
 ### PostgreSQL debug runtimes ###
 postgres-debug-data/
 postgres-debug-install/

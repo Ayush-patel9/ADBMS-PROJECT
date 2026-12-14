@@ -9,7 +9,7 @@ const figures = process.env.ADBMS_SCREENSHOT_DIR ?? path.resolve(here, '../../..
 const baseUrl = process.env.ADBMS_LIVE_URL ?? 'http://127.0.0.1:8000';
 await mkdir(figures, { recursive: true });
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.ADBMS_CHROMIUM_PATH || undefined });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1050 } });
   const errors = [];
@@ -33,10 +33,10 @@ try {
     assert.ok(messages.findIndex(message => message.type === 'calcite_events') > pgPlanIndex);
     const runId = messages[0].run_id;
     await page.locator('[data-run-id="' + runId + '"] .calc-final-tree .plan-node').first().waitFor();
-    return { run_id: runId, pg_events: collect('pg_events'), calcite_events: collect('calcite_events'), benchmark: messages.at(-1).benchmark };
+    return { run_id: runId, pg_events: collect('pg_events'), calcite_events: collect('calcite_events') };
   }
 
-  const demo = await run({ example: 'adbms_sim' });
+  const demo = await run({ example: 'simulation/enrollment_path' });
   const pg = page.getByRole('region', { name: 'Join search & pruning' });
   const calcite = page.getByRole('region', { name: 'Volcano exploration' });
   const summary = page.getByRole('region', { name: 'Final optimizer summary' });
@@ -67,7 +67,6 @@ try {
   assert.match(hintedSql, /SeqScan\(c\)/);
   assert.match(hintedSql, /HashJoin\(/);
   assert.match(hintedSql, /SELECT/i);
-  assert.equal(demo.benchmark, null);
   for (const engine of [pg, calcite]) {
     const scans = engine.locator('.final-plan .plan-node[data-base-scan]');
     assert.ok(await scans.count() >= 5);
@@ -119,16 +118,19 @@ try {
   await calcite.locator('button.choice-row').first().click();
   await calcite.locator('.plan-preview .plan-node').first().waitFor();
 
-  const job = await run({ example: 'job_1a' });
-  assert.notEqual(job.run_id, demo.run_id);
+  await page.getByRole('combobox', { name: 'Archived query' }).selectOption('job/1a');
+  const jobResponse = page.waitForResponse(response => response.url().endsWith('/studio/replays/job/1a/bottomup'));
+  await page.getByRole('button', { name: 'Replay capture' }).click();
+  const job = await (await jobResponse).json();
   assert.ok(job.pg_events.length > demo.pg_events.length);
+  await page.locator('[data-run-id="' + job.run_id + '"] .calc-final-tree .plan-node').first().waitFor();
+  assert.ok(await calcite.locator('.memo-set-node').count() > 0);
+  assert.ok(await calcite.locator('path[data-source][data-target]').count() > 0);
+  await page.getByRole('table', { name: 'PostgreSQL row estimates' }).waitFor();
+
   assert.ok(await pg.locator('.pg-final-tree .plan-node').count() > 5);
   assert.ok(await calcite.locator('.calc-final-tree .plan-node').count() > 5);
   assert.ok(await pg.locator('.final-plan [data-base-scan][data-operator="Index Scan"]').count() > 0);
-  assert.equal(job.benchmark.method, 'guc_fallback');
-  await summary.getByText('Saved execution benchmark · JOB 1a', { exact: true }).click();
-  const benchmark = summary.getByRole('table', { name: 'Saved PostgreSQL execution benchmark' });
-  assert.match(await benchmark.getByRole('row', { name: /^Median execution time/ }).innerText(), /113\.854 ms[\s\S]*550\.557 ms/);
   const jobArrows = pg.locator('path[data-source][data-target="ct,mc"]');
   assert.deepEqual((await jobArrows.evaluateAll(edges => edges.map(edge => edge.dataset.source))).sort(), ['ct', 'mc']);
   await page.waitForFunction(() => [...document.querySelectorAll('.final-plan .tree-scroll')]
@@ -140,7 +142,6 @@ WITH filtered_course AS (SELECT course_id, department_id FROM adbms_sim.course W
 SELECT d.department_name, COUNT(*) AS course_count FROM filtered_course c
 JOIN adbms_sim.department d ON c.department_id = d.department_id GROUP BY d.department_name` });
   assert.notEqual(adhoc.run_id, job.run_id);
-  assert.equal(adhoc.benchmark, null);
   assert.ok(adhoc.pg_events.some(event => event.op === 'SeqScan'));
   assert.ok(adhoc.calcite_events.some(event => /HashJoin$/.test(event.op)));
 

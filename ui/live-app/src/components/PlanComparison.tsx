@@ -65,9 +65,10 @@ function PgLabExecution({ result, hints, sql }: { result: Result; hints: string 
       ? <button className="quiet-button" type="button" disabled={running} onClick={runBenchmark}>
         {running ? 'Benchmark running…' : 'Run pg_lab benchmark'}
       </button>
-      : <p className="comparison-note">{!result.pg_lab_configured
-        ? 'Connect a pg_lab benchmark server to enable execution.'
-        : 'Execution is available for supported built-in JOB and Faker queries.'}</p>}
+      : <p className="comparison-note">{result.metadata?.source === 'archive'
+        ? 'Benchmark execution starts from a supported live run.'
+        : result.pg_lab_configured ? 'Execution is available for supported catalog queries.'
+          : 'Connect a pg_lab benchmark server to enable execution.'}</p>}
     {!hints && <p className="comparison-note">SQL export requires supported inner joins and uniquely identified table aliases.</p>}
     {error && <p className="error" role="alert">{error}</p>}
     {benchmark && <>
@@ -145,9 +146,6 @@ export default function PlanComparison({ pg, calcite, result, sql }: {
   const plans = planAgreement(pg, calcite);
   const search = searchSummary(result);
   const pgReasons = [...search.pg.reasons].sort((a, b) => b[1] - a[1]);
-  const difference = search.pg.generated && search.calcite.generated
-    ? search.pg.pruned / search.pg.generated - search.calcite.pruned / search.calcite.generated : null;
-  const higherShare = result.truncated || difference === null ? null : difference > 0 ? 'PostgreSQL' : difference < 0 ? 'Calcite' : null;
   const hints = pgLabHints(pg, calcite);
   const sameRows = pg.rows !== null && calcite.rows !== null && pg.rows === calcite.rows;
   const pgMatching = postgresMatchingRows(result.pg_plan);
@@ -159,12 +157,11 @@ export default function PlanComparison({ pg, calcite, result, sql }: {
     ['Join methods', compactMethods(plans.pgMethods), compactMethods(plans.calciteMethods)],
     ['Root estimated rows', <>{formatNumber(pg.rows)}{pg.name === 'Aggregate' && <small>Aggregate output</small>}</>,
       <>{formatNumber(calcite.rows)}{calciteAggregates && <small>Aggregate output</small>}</>],
-    ['Matching rows', <>{formatNumber(pgMatching.estimate)}<small>{pgMatching.label}</small>
-      {result.recorded_matching_rows != null && <small>Recorded actual total · {formatNumber(result.recorded_matching_rows)}</small>}</>,
+    ['Matching rows', <>{formatNumber(pgMatching.estimate)}<small>{pgMatching.label}</small></>,
       <>{formatNumber(calciteAggregates ? calcite.children[0]?.rows ?? null : calcite.rows)}
         <small>{calciteAggregates ? 'Estimated before aggregation' : 'Estimated at query output'}</small></>],
     ['Root estimated cost', <>{formatNumber(pg.cost)}<small>PostgreSQL cost</small></>,
-      <>{formatNumber(calcite.cost)}<small>PostgreSQL-derived Calcite cost</small></>],
+      <>{formatNumber(calcite.cost)}<small>Calcite cost model</small></>],
     ['Generated', <>{formatNumber(search.pg.generated)}<small>Candidate paths</small></>,
       <>{formatNumber(search.calcite.generated)}<small>{formatNumber(search.calcite.registered)} registered expressions plus rejected productions</small></>],
     ['Retained', <>{formatNumber(search.pg.retained)}<small>Surviving paths in relation pathlists</small></>,
@@ -184,17 +181,16 @@ export default function PlanComparison({ pg, calcite, result, sql }: {
     </div>
     <ComparisonTable label="Final optimizer comparison" rows={rows}/>
     <p className="comparison-note">
-      {higherShare && <strong>{higherShare} recorded the higher pruning share for this query. </strong>}
       {result.truncated && <strong>Search event counts cover the captured portion of the trace. </strong>}
       Each share uses its engine’s candidate definition. Calcite’s summary includes internal expressions and earlier memo sets.
     </p>
     <OperatorDetails pg={pg} calcite={calcite}/>
-    <details className="comparison-detail">
+    {result.metadata?.source !== 'archive' && <details className="comparison-detail">
       <summary>Shared statistics, costs, and comparison limits</summary>
       <p className="comparison-note">Calcite uses the PostgreSQL statistics snapshot{result.schema ? ' for ' + result.schema : ''} and PostgreSQL cost parameters.
-        {result.calcite_rowcount_provider_called ? ' The trace confirmed that Calcite used matching PostgreSQL row estimates.' : ' PostgreSQL row estimate reuse was unconfirmed for this query.'}
+        {result.calcite_rowcount_provider_called ? ' The trace confirmed that Calcite reused at least one PostgreSQL row estimate.' : ' PostgreSQL row estimate reuse was unconfirmed for this query.'}
         {' '}Unmatched estimates fall back to Calcite metadata. The partial model omits PostgreSQL index paths, parallel overhead, and spill behavior. Use PostgreSQL execution measurements to compare runtime.</p>
-    </details>
+    </details>}
     <PgLabExecution key={result.run_id} result={result} hints={hints} sql={sql}/>
   </section>;
 }

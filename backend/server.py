@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import csv
 import json
 import logging
 import os
@@ -9,7 +8,6 @@ import subprocess
 import tempfile
 import time
 import uuid
-from hashlib import sha256
 from queue import SimpleQueue
 from threading import Lock, Thread
 from pathlib import Path
@@ -20,17 +18,19 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from backend import pglab
+from backend import pglab, workspace
+from backend.config import EVENT_LIMIT, TIMEOUT_MS, calcite_model, connection_kwargs
+from backend.workspace import PlannerMode, PlannerSettings
 from psycopg import sql
 
 ROOT = Path(__file__).resolve().parents[1]
-EVENT_LIMIT = 20_000
-TIMEOUT_MS = 30_000
-DIST = ROOT / "ui/live-app/dist"
-LIVE_LOGS = ROOT / "data/logs/live"
-LIVE_PLANS = ROOT / "data/plans/live"
+DIST = Path(os.environ.get("ADBMS_UI_DIST", ROOT / "target/studio-ui"))
+LIVE_DATA = workspace.live_data_root()
+LIVE_LOGS = LIVE_DATA / "logs/live"
+LIVE_PLANS = LIVE_DATA / "plans/live"
+LIVE_STATS = LIVE_DATA / "stats/live"
 _CALCITE_CLASSPATH: str | None = None
 LOGGER = logging.getLogger(__name__)
 PG_LAB_BENCHMARK = Lock()
@@ -48,6 +48,7 @@ app.add_middleware(
 class OptimizeRequest(BaseModel):
     sql: str
     compact: bool = False
+    settings: PlannerSettings = Field(default_factory=PlannerSettings)
 
 
 def validate_select(statement: str) -> str:
@@ -182,19 +183,6 @@ def compact_pg_event(event: dict[str, Any]) -> dict[str, Any] | None:
     return event
 
 
-def connection_kwargs() -> dict[str, Any]:
-    kwargs: dict[str, Any] = {
-        "host": os.environ.get("PGHOST", "localhost"),
-        "port": int(os.environ.get("PGPORT", "5434")),
-        "user": os.environ.get("PGUSER", "ayushpatel"),
-        "dbname": os.environ.get("PGDATABASE", "job"),
-        "connect_timeout": 3,
-    }
-    if os.environ.get("PGPASSWORD"):
-        kwargs["password"] = os.environ["PGPASSWORD"]
-    return kwargs
-
-
 def live_schema(plan: dict[str, Any], cur: Any) -> str:
     def referenced_schemas(node: dict[str, Any]) -> set[str]:
         schemas = {node["Schema"]} if node.get("Schema") else set()
@@ -212,7 +200,7 @@ def live_schema(plan: dict[str, Any], cur: Any) -> str:
 
 
 def write_live_pg_inputs(cur: Any, schema: str, run_id: str, raw_events: list[dict[str, Any]], plan: dict[str, Any]) -> tuple[Path, Path, Path]:
-    stats_dir = ROOT / "data/stats/live" / run_id
+    stats_dir = LIVE_STATS / run_id
     stats_dir.mkdir(parents=True, exist_ok=True)
     LIVE_LOGS.mkdir(parents=True, exist_ok=True)
     LIVE_PLANS.mkdir(parents=True, exist_ok=True)
@@ -248,17 +236,6 @@ def write_live_pg_inputs(cur: Any, schema: str, run_id: str, raw_events: list[di
     pg_log.write_text("".join(json.dumps(event, separators=(",", ":"), default=str) + "\n" for event in raw_events))
     pg_plan = LIVE_PLANS / f"pg_{run_id}.json"
     pg_plan.write_text(json.dumps({"Plan": plan}, indent=2))
-    model = {
-        "version": "1.0", "defaultSchema": schema,
-        "schemas": [{"name": schema, "type": "custom", "factory": "org.example.StatsJdbcSchemaFactory",
-                     "operand": {"jdbcDriver": "org.postgresql.Driver",
-                                 "jdbcUrl": f"jdbc:postgresql://{os.environ.get('PGHOST','localhost')}:{os.environ.get('PGPORT','5434')}/{os.environ.get('PGDATABASE','job')}",
-                                 "jdbcUser": os.environ.get("PGUSER", "ayushpatel"),
-                                 "jdbcPassword": os.environ.get("PGPASSWORD", ""),
-                                 "jdbcSchema": schema, "statsFile": str(stats_file)}}]
-    }
-    model_file = stats_dir / "model.json"
-    model_file.write_text(json.dumps(model, indent=2))
     return stats_dir, pg_log, pg_plan
 
 
@@ -326,7 +303,7 @@ def tail_calcite_log(path: Path, proc: subprocess.Popen, deadline: float) -> Ite
     while True:
         finished = proc.poll() is not None
         if time.monotonic() >= deadline and not finished:
-            raise HTTPException(status_code=408, detail="Calcite planning exceeded the 30 second request limit.")
+            raise HTTPException(status_code=408, detail=f"Calcite planning exceeded the {TIMEOUT_MS / 1000:g} second request limit.")
         batch = []
         if path.exists():
             with path.open("rb") as source:
@@ -347,21 +324,22 @@ def tail_calcite_log(path: Path, proc: subprocess.Popen, deadline: float) -> Ite
 
 
 def run_calcite_live(sql_text: str, run_id: str, stats_dir: Path, pg_log: Path, pg_plan: Path,
-                     remaining_seconds: float, compact: bool = False,
+                     deadline: float, connection: dict, schema: str, mode: PlannerMode, compact: bool = False,
                      publish: Publish | None = None) -> tuple[list[dict[str, Any]], str, bool, bool]:
     with tempfile.TemporaryDirectory(prefix="adbms-live-") as tmp:
         sql_dir = Path(tmp)
         (sql_dir / f"{run_id}.sql").write_text(sql_text)
+        model_file = sql_dir / "model.json"
+        model_file.write_text(json.dumps(calcite_model(schema, stats_dir / "pg_stats.json", connection)))
         calcite_log = LIVE_LOGS / f"calcite_{run_id}.jsonl"
         calcite_plan = LIVE_PLANS / f"calcite_{run_id}.txt"
         env = os.environ.copy()
         env.update({"ADBMS_QUERY_DIR": str(sql_dir), "ADBMS_STATS_DIR": str(stats_dir),
-                    "ADBMS_CALCITE_MODEL": str(stats_dir / "model.json"),
+                    "ADBMS_CALCITE_MODEL": str(model_file), "ADBMS_CALCITE_MODE": mode,
                     "ADBMS_LIVE_PG_LOG": str(pg_log), "ADBMS_LIVE_PG_PLAN": str(pg_plan),
                     "ADBMS_LIVE_CALCITE_LOG": str(calcite_log), "ADBMS_PLAN_DIR": str(LIVE_PLANS),
                     "ADBMS_LOG_DIR": str(LIVE_LOGS)})
         command = ["java", "-cp", calcite_classpath(), "org.example.JobCalciteRunner", run_id, "live"]
-        deadline = time.monotonic() + max(1, remaining_seconds)
         events: list[dict[str, Any]] = []
         truncated = False
         with (tempfile.TemporaryFile(mode="w+t") as stdout,
@@ -401,13 +379,7 @@ def run_calcite_live(sql_text: str, run_id: str, stats_dir: Path, pg_log: Path, 
         (stats_dir / "calcite_debug.log").write_text("\n".join(debug_lines) + ("\n" if debug_lines else ""))
         rowcount_provider_called = any("PG_ROWCOUNT_PROVIDER_CALLED" in line for line in debug_lines)
     plan = calcite_plan.read_text() if calcite_plan.exists() else ""
-    if compact:
-        plan, _, dump = plan.partition("=== VOLCANO MEMO DUMP ===")
-        plan = plan.rstrip()
-        if events and events[-1]["type"] == "memo_snapshot":
-            membership, best = final_memo_snapshot(dump)
-            events[-1]["extra"]["memo_membership"] = membership
-            events[-1]["extra"]["memo_best_rel_ids"] = best
+    plan = calcite_plan_with_memo(plan, events, compact)
     if publish and events and events[-1]["type"] == "memo_snapshot":
         publish({"type": "calcite_events", "events": [events[-1]]})
     return events, plan, truncated, rowcount_provider_called
@@ -418,86 +390,115 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+def calcite_plan_with_memo(plan: str, events: list[dict[str, Any]], compact: bool) -> str:
+    chosen, marker, dump = plan.partition("=== VOLCANO MEMO DUMP ===")
+    if marker and events and events[-1]["type"] == "memo_snapshot":
+        membership, best = final_memo_snapshot(dump)
+        if membership:
+            events[-1]["extra"]["memo_membership"] = membership
+            events[-1]["extra"]["memo_best_rel_ids"] = best
+    return chosen.rstrip() if compact else plan
+
+
 @app.get("/examples")
-def examples() -> list[dict[str, str]]:
-    return [
-        {"id": "adbms_sim", "label": "Faker demo: five-table join",
-         "sql": (ROOT / "queries/simulation/enrollment_path.sql").read_text()},
-        {"id": "adbms_sim_three_table", "label": "Faker demo: three-table join",
-         "sql": (ROOT / "queries/simulation/enrollment_by_city.sql").read_text()},
-        {"id": "adbms_sim_department", "label": "Faker demo: four-table join (different plans)",
-         "sql": (ROOT / "queries/simulation/enrollment_by_department.sql").read_text()},
-        *({"id": f"job_{path.stem}", "label": f"JOB query {path.stem}", "sql": path.read_text()}
-          for path in sorted((ROOT / "queries/job").glob("*.sql"))),
-    ]
+def examples() -> list[dict[str, Any]]:
+    return workspace.examples()
 
 
-def saved_benchmark(query: str) -> dict[str, Any] | None:
-    path = ROOT / "data/results/forcing_comparison.csv"
-    if not path.is_file():
-        return None
+def live_enabled() -> bool:
+    return os.environ.get("ADBMS_ARCHIVE_ONLY") != "1"
+
+
+@app.get("/studio/settings")
+def studio_settings() -> dict[str, Any]:
+    return {"join_methods": {key: label for key, (_, label) in workspace.JOIN_METHODS.items()},
+            "defaults": PlannerSettings().model_dump(), "live_enabled": live_enabled()}
+
+
+@app.get("/studio/runs")
+def list_runs() -> list[dict[str, Any]]:
+    return workspace.list_runs()
+
+
+@app.get("/studio/runs/{run_id}")
+def load_run(run_id: str) -> dict[str, Any]:
+    if not re.fullmatch(r"[0-9a-f]{12}", run_id) or (result := workspace.get_run(run_id)) is None:
+        raise HTTPException(status_code=404, detail="Saved run not found.")
+    result["pg_lab_configured"] = bool(os.environ.get("ADBMS_PGLAB_DSN") and live_enabled())
+    return result
+
+
+@app.get("/studio/replays/{workload}/{query_id}/{mode}")
+def replay_run(workload: str, query_id: str, mode: PlannerMode) -> dict[str, Any]:
+    example = next((item for item in examples() if item["id"] == f"{workload}/{query_id}"), None)
+    if not example or mode not in example["replay_modes"]:
+        raise HTTPException(status_code=404, detail="This query has no capture for the selected planner mode.")
+    pg_log, pg_plan_file, calcite_log, calcite_plan_file = workspace.replay_paths(query_id, mode)
+    snapshot = workspace.DATA / "queries" / workload / f"{query_id}.sql"
+    query = snapshot.read_text() if snapshot.is_file() else example["sql"]
+    run_id = f"archive/{example['id']}/{mode}"
+    normalizer = PgTraceNormalizer()
+    pg_events, calcite_events = [], []
+    pg_truncated = calcite_truncated = False
+    pg_settings = None
     try:
-        with path.open(newline="") as source:
-            rows = list(csv.DictReader(source))
-        for query_id in sorted({row["query"] for row in rows}):
-            if not re.fullmatch(r"[0-9]+[a-z]", query_id):
+        for record in workspace.trace_records(pg_log):
+            if record.get("op") == "RunHeader":
+                pg_settings = {key: value for key, value in record.get("extra", {}).items()
+                               if key in ("geqo", "join_collapse_limit", "from_collapse_limit")}
+            event = compact_pg_event(normalizer.add(record))
+            if event is not None:
+                if len(pg_events) == EVENT_LIMIT:
+                    pg_truncated = True
+                    break
+                pg_events.append(event)
+        for record in workspace.trace_records(calcite_log):
+            event = normalize_calcite_event(record, True)
+            if event is None:
                 continue
-            original = ROOT / "data/queries/job" / f"{query_id}.sql"
-            if not original.is_file() or query != original.read_text().strip().removesuffix(";").rstrip():
+            if len(calcite_events) >= EVENT_LIMIT and event["type"] != "memo_snapshot":
+                calcite_truncated = True
                 continue
-            plans = {row["plan"]: row for row in rows if row["query"] == query_id}
-            measurements = {}
-            for key in ("native", "calcite_forced"):
-                row = plans[key]
-                measurements[key] = {
-                    "cost": float(row["pg_estimated_cost"]),
-                    "median_ms": float(row["actual_runtime_median_ms"]),
-                    "min_ms": float(row["actual_runtime_min_ms"]),
-                    "max_ms": float(row["actual_runtime_max_ms"]),
-                    "join_order": row["join_order"],
-                    "operators": row["operators"].split(";"),
-                }
-            return {"query_id": query_id, "method": "guc_fallback", "runs": 5,
-                    "match": plans["calcite_forced"]["forced_ok"], **measurements}
-    except (OSError, KeyError, ValueError):
-        LOGGER.warning("Could not read the saved PostgreSQL forcing benchmark", exc_info=True)
-    return None
+            calcite_events.append(event)
+        explain = json.loads(pg_plan_file.read_text())
+        explain = explain[0] if isinstance(explain, list) else explain
+        pg_plan = explain["Plan"]
+        calcite_plan = calcite_plan_with_memo(calcite_plan_file.read_text(), calcite_events, True)
+    except (OSError, ValueError, KeyError, IndexError):
+        LOGGER.exception("Could not read archived run %s", run_id)
+        raise HTTPException(status_code=422, detail="The archived capture is incomplete or unreadable.")
+    return {"run_id": run_id, "sql": query, "pg_events": pg_events, "calcite_events": calcite_events,
+            "pg_plan": pg_plan, "calcite_plan": calcite_plan, "truncated": pg_truncated or calcite_truncated,
+            "capture_limits": {"pg": pg_truncated, "calcite": calcite_truncated},
+            "pg_execution": {key: explain[key] for key in ("Planning Time", "Execution Time") if key in explain},
+            "metadata": {"run_id": run_id, "source": "archive", "label": example["label"],
+                         "workload": workload, "query_fingerprint": workspace.query_fingerprint(query),
+                         "settings": {"calcite_mode": mode, "disabled_pg_joins": None},
+                         "pg_settings": pg_settings}}
 
 
-def recorded_matching_rows(query: str, schema: str) -> int | None:
-    path = ROOT / "data/results/matching_rows.csv"
-    fingerprint = sha256(query.encode()).hexdigest()
-    try:
-        with path.open(newline="") as source:
-            for row in csv.DictReader(source):
-                if row["schema"] == schema and row["sql_sha256"] == fingerprint:
-                    return int(row["matching_rows"])
-    except (OSError, KeyError, ValueError):
-        LOGGER.warning("Could not read the recorded matching row counts", exc_info=True)
-    return None
+def live_query(request: OptimizeRequest) -> str:
+    if not live_enabled():
+        raise HTTPException(status_code=503, detail="Studio is running in archive-only mode.")
+    return validate_select(request.sql)
 
 
 @app.post("/optimize")
 def optimize(request: OptimizeRequest) -> dict[str, Any]:
-    return optimize_query(validate_select(request.sql), request.compact, uuid.uuid4().hex[:12])
+    return optimize_query(live_query(request), request.compact, uuid.uuid4().hex[:12], request.settings)
 
 
 @app.post("/optimize/stream")
 def optimize_stream(request: OptimizeRequest) -> StreamingResponse:
-    query = validate_select(request.sql)
+    query = live_query(request)
     run_id = uuid.uuid4().hex[:12]
     messages: SimpleQueue[dict[str, Any]] = SimpleQueue()
 
     def worker() -> None:
         try:
-            result = optimize_query(query, True, run_id, messages.put)
-            messages.put({"type": "complete", "calcite_plan": result["calcite_plan"],
-                          "truncated": result["truncated"], "schema": result["schema"],
-                          "calcite_rowcount_provider_called": result["calcite_rowcount_provider_called"],
-                          "recorded_matching_rows": result["recorded_matching_rows"],
-                          "pg_lab_eligible": result["pg_lab_eligible"],
-                          "pg_lab_configured": bool(os.environ.get("ADBMS_PGLAB_DSN")),
-                          "benchmark": saved_benchmark(query)})
+            result = optimize_query(query, True, run_id, request.settings, messages.put)
+            complete = {key: value for key, value in result.items() if key not in ("pg_events", "calcite_events", "pg_plan")}
+            messages.put({"type": "complete", **complete})
         except HTTPException as exc:
             messages.put({"type": "error", "detail": exc.detail})
         except Exception:
@@ -520,11 +521,11 @@ def optimize_stream(request: OptimizeRequest) -> StreamingResponse:
 @app.post("/benchmarks/pg-lab/{run_id}")
 def benchmark_pg_lab(run_id: str) -> dict[str, Any]:
     dsn = os.environ.get("ADBMS_PGLAB_DSN")
-    if not dsn:
+    if not dsn or not live_enabled():
         raise HTTPException(status_code=503, detail="No pg_lab benchmark server is configured.")
     if not re.fullmatch(r"[0-9a-f]{12}", run_id):
         raise HTTPException(status_code=404, detail="Benchmark run not found.")
-    run_dir = ROOT / "data/stats/live" / run_id
+    run_dir = LIVE_STATS / run_id
     inputs = run_dir / "pg_lab_query.json"
     if not inputs.is_file():
         raise HTTPException(status_code=404, detail="Run a supported built-in query before benchmarking.")
@@ -551,8 +552,9 @@ def benchmark_pg_lab(run_id: str) -> dict[str, Any]:
         PG_LAB_BENCHMARK.release()
 
 
-def optimize_query(query: str, compact: bool, run_id: str, publish: Publish | None = None) -> dict[str, Any]:
+def optimize_query(query: str, compact: bool, run_id: str, settings: PlannerSettings, publish: Publish | None = None) -> dict[str, Any]:
     started = time.monotonic()
+    connection = connection_kwargs()
     raw_events: list[dict[str, Any]] = []
     events: list[dict[str, Any]] = []
     pending: list[dict[str, Any]] = []
@@ -596,7 +598,7 @@ def optimize_query(query: str, compact: bool, run_id: str, publish: Publish | No
             truncated = True
 
     try:
-        with psycopg.connect(**connection_kwargs()) as conn:
+        with psycopg.connect(**connection) as conn:
             conn.add_notice_handler(on_notice)
             with conn.cursor() as cur:
                 cur.execute("SET TRANSACTION READ ONLY")
@@ -604,12 +606,15 @@ def optimize_query(query: str, compact: bool, run_id: str, publish: Publish | No
                 cur.execute("SET LOCAL geqo = off")
                 cur.execute("SET LOCAL join_collapse_limit = 20")
                 cur.execute("SET LOCAL from_collapse_limit = 20")
+                for method, (setting, _) in workspace.JOIN_METHODS.items():
+                    cur.execute("SELECT set_config(%s, %s, true)",
+                                (setting, "off" if method in settings.disabled_pg_joins else "on"))
                 cur.execute("SET LOCAL client_min_messages = log")
                 cur.execute("SELECT set_config('application_name', %s, true)", (f"adbms-live-{run_id}",))
                 # Enable only for the actual query plan: even a SELECT used for
                 # setup would otherwise enter instrumentation with stale planner state.
                 cur.execute("SET LOCAL pg_prune_log = on")
-                cur.execute(sql.SQL("EXPLAIN (VERBOSE, FORMAT JSON) {} ").format(sql.SQL(query)))
+                cur.execute(sql.SQL("EXPLAIN (VERBOSE, FORMAT JSON) ") + sql.SQL(query), prepare=True)
                 flush_pg()
                 explain_row = cur.fetchone()
                 pg_plan = explain_row[0]
@@ -625,7 +630,7 @@ def optimize_query(query: str, compact: bool, run_id: str, publish: Publish | No
                 schema = live_schema(pg_plan, cur)
                 stats_dir, pg_log, pg_plan_file = write_live_pg_inputs(cur, schema, run_id, raw_events, pg_plan)
     except psycopg.errors.QueryCanceled:
-        raise HTTPException(status_code=408, detail="Query planning exceeded the 30 second limit.")
+        raise HTTPException(status_code=408, detail=f"Query planning exceeded the {TIMEOUT_MS / 1000:g} second limit.")
     except psycopg.errors.SyntaxError as exc:
         raise HTTPException(status_code=400, detail=f"SQL parse error: {exc.diag.message_primary}")
     except psycopg.Error as exc:
@@ -634,18 +639,28 @@ def optimize_query(query: str, compact: bool, run_id: str, publish: Publish | No
 
     assert stats_dir is not None and pg_log is not None and pg_plan_file is not None
     calcite_events, calcite_plan, calcite_truncated, rowcount_provider_called = run_calcite_live(
-        query, run_id, stats_dir, pg_log, pg_plan_file, TIMEOUT_MS / 1000 - (time.monotonic() - started),
-        compact, publish)
-    built_in = any(query == validate_select(example["sql"]) for example in examples())
-    pg_lab_eligible = built_in and pglab.calcite_target(calcite_plan, pg_plan) is not None
+        query, run_id, stats_dir, pg_log, pg_plan_file, started + TIMEOUT_MS / 1000,
+        connection, schema, settings.calcite_mode, compact, publish)
+    metadata = workspace.live_metadata(query, run_id, settings, schema)
+    pg_lab_eligible = metadata["workload"] is not None and pglab.calcite_target(calcite_plan, pg_plan) is not None
     if pg_lab_eligible:
         (stats_dir / "pg_lab_query.json").write_text(json.dumps({"sql": query, "schema": schema}))
-    return {"run_id": run_id, "pg_events": events, "calcite_events": calcite_events,
-            "pg_plan": pg_plan, "calcite_plan": calcite_plan,
-            "truncated": truncated or calcite_truncated, "calcite_status": "complete",
-            "schema": schema, "calcite_rowcount_provider_called": rowcount_provider_called,
-            "recorded_matching_rows": recorded_matching_rows(query, schema) if built_in else None,
-            "pg_lab_eligible": pg_lab_eligible}
+    result = {"run_id": run_id, "sql": query, "pg_events": events, "calcite_events": calcite_events,
+              "pg_plan": pg_plan, "calcite_plan": calcite_plan,
+              "truncated": truncated or calcite_truncated, "calcite_status": "complete",
+              "capture_limits": {"pg": truncated, "calcite": calcite_truncated},
+              "schema": schema, "calcite_rowcount_provider_called": rowcount_provider_called,
+              "pg_lab_eligible": pg_lab_eligible,
+              "pg_lab_configured": bool(os.environ.get("ADBMS_PGLAB_DSN")), "metadata": metadata}
+    if compact:
+        workspace.save_run(result)
+    else:
+        # Replay uses the same event shape and final memo metadata as the streaming UI.
+        compact_events = [value for event in events if (value := compact_pg_event(event.copy())) is not None]
+        stripped_events = [event for event in calcite_events if event["type"] not in ("rule_fired", "context")]
+        workspace.save_run({**result, "pg_events": compact_events, "calcite_events": stripped_events,
+                            "calcite_plan": calcite_plan.partition("=== VOLCANO MEMO DUMP ===")[0].rstrip()})
+    return result
 
 
 if DIST.exists():

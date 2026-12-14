@@ -47,10 +47,11 @@ public final class JobCalciteRunner {
             throw new IllegalArgumentException("usage: JobCalciteRunner <query-name> [topdown|pgcost]");
         }
         String queryName = args[0];
-        boolean topDown = args.length == 2 && args[1].equalsIgnoreCase("topdown");
         boolean pgCostRun = args.length == 2 && args[1].equalsIgnoreCase("pgcost");
         boolean live = args.length == 2 && args[1].equalsIgnoreCase("live");
-        String suffix = topDown ? "_topdown" : pgCostRun ? "_pgcost" : "";
+        boolean topDown = live ? "topdown".equals(System.getenv("ADBMS_CALCITE_MODE"))
+                : args.length == 2 && args[1].equalsIgnoreCase("topdown");
+        String suffix = topDown && !live ? "_topdown" : pgCostRun ? "_pgcost" : "";
         Path sqlPath = Path.of(System.getenv().getOrDefault("ADBMS_QUERY_DIR", "queries/job"), queryName + ".sql");
         Path planDir = Path.of(System.getenv().getOrDefault("ADBMS_PLAN_DIR", "data/plans"));
         Path logDir = Path.of(System.getenv().getOrDefault("ADBMS_LOG_DIR", "data/logs"));

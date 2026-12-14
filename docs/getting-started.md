@@ -1,8 +1,20 @@
 # Run Optimizer Studio locally
 
-The live app requires an instrumented PostgreSQL server, the Python API, and the Java Calcite runner. The [offline explorer](../report/optimizer_studio_offline.html) works from saved traces and has no database prerequisite.
+The live app requires an instrumented PostgreSQL server, the Python API, and the Java Calcite runner. Archive mode uses the checked-in captures with the Python API and React UI. The [standalone offline explorer](../report/optimizer_studio_offline.html) opens directly in a browser.
 
-## 1. Build the application
+## Replay without a database
+
+Install Python 3.10 or newer and Node.js 22 or newer, then run the commands below from the repository root.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+./run_live.sh --archive
+```
+
+Open `http://127.0.0.1:8000` and choose **Replay capture** in the experiment library. Choose **Use capture as baseline** to compare the same query across Calcite search modes. The run URL records the current capture and baseline. Archive mode uses the files in `data/logs` and `data/plans`.
+
+## 1. Build the application for live planning
 
 Install Python 3.10 or newer, Node.js 22 or newer, JDK 21 or newer, and Maven. From the repository root:
 
@@ -54,13 +66,13 @@ psql -X -v ON_ERROR_STOP=1 -c 'ANALYZE;'
 
 ## 3. Start the live app
 
-Use the same terminal and connection settings from Step 2. Set `PGPASSWORD` if your PostgreSQL connection needs it.
+Use the same terminal and connection settings from Step 2. Set `PGPASSWORD` if your PostgreSQL connection needs it. The launcher builds the UI and Calcite, then serves the app on port 8000.
 
 ```sh
-.venv/bin/python -m uvicorn backend.server:app --host 127.0.0.1 --port 8000
+./run_live.sh
 ```
 
-Open `http://127.0.0.1:8000`, choose a query, and click **Run query**. The live backend serves the app and the planning API on the same port. When editing the frontend, you can also run `npm run dev` inside `ui/live-app/`. Vite proxies planning requests to port 8000.
+Open `http://127.0.0.1:8000`, choose a query, and click **Run query**. The live backend serves the app and the planning API on the same port. When editing the frontend, you can also run `npm run dev` inside `ui/live-app/`. Vite proxies planning requests to port 8000. SQLite stores completed live runs in `data/studio/runs.sqlite3`. Set `ADBMS_DATA_DIR` to relocate run history and raw live artifacts. `ADBMS_API_PORT` changes the launcher’s port.
 
 `curl --fail http://127.0.0.1:8000/health` checks the API process. Running a Faker query checks the PostgreSQL connection, the instrumentation, the Calcite build, and the event stream together.
 

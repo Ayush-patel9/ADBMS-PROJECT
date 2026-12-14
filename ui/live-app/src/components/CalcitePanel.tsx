@@ -21,6 +21,7 @@ export default function CalcitePanel({ events, plan, running }: { events: Calcit
   const history = useMemo(() => reduceCalcite(events, events.length), [events]);
   const source = replay.final ? complete : history;
   const nodes = useMemo(() => [...source.sets.values()].map(group => group.graph), [source]);
+  const groupedByRelation = nodes.length > 0 && nodes.every(node => node.id.startsWith('aliases:'));
   const state = useMemo(() => replay.final ? complete : running ? history : reduceCalcite(events, replay.frame?.index ?? 0),
     [complete, events, history, running, replay.final, replay.frame]);
   const branches = useMemo(() => replay.final ? [] : calciteBuild(state, replay.frame, replay.scope),
@@ -62,7 +63,7 @@ export default function CalcitePanel({ events, plan, running }: { events: Calcit
     </header>
 
     <div className="metrics">
-      <div><b>{all.length.toLocaleString()}</b><span>RelSets</span></div>
+      <div><b>{all.length.toLocaleString()}</b><span>{groupedByRelation ? 'Relation groups' : 'RelSets'}</span></div>
       <div><b>{registered.toLocaleString()}</b><span>Expressions shown</span></div>
       <div className="pruned"><b>{duplicates.toLocaleString()}</b><span>Duplicates in shown sets</span></div>
     </div>
@@ -73,7 +74,9 @@ export default function CalcitePanel({ events, plan, running }: { events: Calcit
       {plan ? <TreeGraph plan={plan}/> : <p>Calcite did not return a plan tree.</p>}
     </section> : <OperatorBuild branches={branches} status={running ? 'Live planner trace' : replay.frame?.label}/>}
     <div className="graph-caption">
-      <div><h3>RelSet graph</h3><p>Select a set to inspect its alternatives. Dashed arrows stay in the same column.</p></div>
+      <div><h3>{groupedByRelation ? 'Relation-group graph' : 'RelSet graph'}</h3><p>{groupedByRelation
+        ? 'Browse expressions grouped by their relations. Dependencies come from recorded join orders.'
+        : 'Select a set to inspect its alternatives. Dashed arrows stay in the same column.'}</p></div>
       <div className="graph-controls">
         {dependencyControls}
         <button type="button" className="quiet-button" aria-haspopup="dialog" disabled={!all.length}

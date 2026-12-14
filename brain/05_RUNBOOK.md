@@ -20,15 +20,14 @@ postgres-debug-install/bin/pg_ctl -D /opt/homebrew/var/postgresql@16 \
   -l /tmp/adbms-phase1-live.log start
 ```
 
-Start the API from the repository root; its root route serves the committed Vite build in `ui/live-app/dist`:
+Start Studio from the repository root. The launcher builds the UI into `target/studio-ui` and starts the API.
 
 ```bash
 .venv/bin/python -m pip install -r requirements.txt
-mvn -q -DskipTests compile dependency:build-classpath -Dmdep.outputFile=target/calcite.classpath
-.venv/bin/uvicorn backend.server:app --host 127.0.0.1 --port 8000
+./run_live.sh
 ```
 
-Open `http://localhost:8000`. Paste any single-schema SELECT/JOIN SQL or choose one of the two examples, then Run query. `POST /optimize` sends `EXPLAIN (FORMAT JSON)` inside a read-only transaction with `geqo=off`, `join_collapse_limit=20`, `from_collapse_limit=20`, and `pg_prune_log=on` only for the target EXPLAIN. PostgreSQL JSON events are captured by psycopg's notice handler, not by tailing server logs. Immediately after EXPLAIN, the endpoint disables the logging GUC before querying any stats; this avoids reusing planner-local event state. Calcite receives a fresh `pg_class`/`pg_stats`/cost-GUC snapshot and the current request's PG event/EXPLAIN row estimates. Its Volcano run uses the existing `pg_scalar_v1` cost provider and writes memo JSONL plus a plan dump. Each run has a unique ID; generated inputs and outputs are stored under `data/{stats,logs,plans}/live/`. Both engines cap events at 20,000 and the request timeout is 30 seconds. Calcite cross-schema joins are currently rejected with a readable message.
+Open `http://localhost:8000`. Paste any single-schema SELECT/JOIN SQL or choose a discovered example, then Run query. `POST /optimize` sends `EXPLAIN (FORMAT JSON)` inside a read-only transaction with `geqo=off`, `join_collapse_limit=20`, `from_collapse_limit=20`, and `pg_prune_log=on` only for the target EXPLAIN. PostgreSQL JSON events are captured by psycopg's notice handler, not by tailing server logs. Immediately after EXPLAIN, the endpoint disables the logging GUC before querying any stats; this avoids reusing planner-local event state. Calcite receives a fresh `pg_class`/`pg_stats`/cost-GUC snapshot and the current request's PG event/EXPLAIN row estimates. Its Volcano run uses the existing `pg_scalar_v1` cost provider and writes memo JSONL plus a plan dump. Each run has a unique ID; generated inputs and outputs are stored under `data/{stats,logs,plans}/live/`. Both engines cap events at 20,000 and the request timeout is 30 seconds. Calcite cross-schema joins are currently rejected with a readable message.
 
 For frontend development without rebuilding:
 
@@ -37,7 +36,7 @@ cd ui/live-app
 npm run dev
 ```
 
-Vite proxies `/optimize`, `/examples`, and `/health` to `http://127.0.0.1:8000`. Production/static frontend build:
+Vite proxies the optimizer, example, benchmark, and Studio APIs to `http://127.0.0.1:8000`. Production/static frontend build:
 
 ```bash
 cd ui/live-app
@@ -227,13 +226,13 @@ Seed inserts use `ON CONFLICT DO NOTHING`; they do not delete or update records.
 
 ## 2026-11-18 — Live two-engine demo
 
-From the repository root, launch the live service and UI with `./run_live.sh`. It checks/starts the JOB PostgreSQL cluster on port 5434, compiles Calcite and its runtime classpath, starts the FastAPI service on port 8000, then opens the browser. Paste any supported SELECT query from one PostgreSQL schema, or use the built-in Faker and JOB examples, then press **Run query**. Events are collected while PostgreSQL and Calcite plan that request and stored under `data/{logs,plans,stats}/live/<run_id>/`; the UI replays those live events and displays both plans. The API restricts requests to joins within a single schema.
+Run `./run_live.sh --archive` for database-free replay, or run `./run_live.sh` against an instrumented PostgreSQL instance. The launcher builds the UI and starts FastAPI in the foreground. Live mode also builds Calcite and can start an existing local PostgreSQL cluster selected through `PGDATA` or Homebrew detection. The default API port is 8000 and `ADBMS_API_PORT` overrides it. Paste a supported SELECT from one schema or choose a Faker or JOB example. The API stores raw artifacts in `data/{logs,plans,stats}/live` and completed Studio runs in `data/studio/runs.sqlite3`. `ADBMS_DATA_DIR` changes the destination for both.
 
-For a capture from the repository's running services, use `npm run screenshots` from `ui/live-app/`. It records the halfway replay as `report/figs/live-mid-run.png` and the completed state as `report/figs/live-finished.png`. If the UI process needs a separate terminal, run `.venv/bin/uvicorn backend.server:app --host 127.0.0.1 --port 8000` from the root, then run the capture command. These screenshots were captured after a fresh Faker demo query; the two engines reported 1,579 PG events and 2,155 Calcite events in that live response.
+For a capture from the repository's running services, use `npm run screenshots` from `ui/live-app/`. It records the halfway replay as `report/figs/live-mid-run.png` and the completed state as `report/figs/live-finished.png`. If the UI process needs a separate terminal, run `.venv/bin/uvicorn backend.server:app --host 127.0.0.1 --port 8000` from the root after building the frontend, then run the capture command. These screenshots were captured after a fresh Faker demo query; the two engines reported 1,579 PG events and 2,155 Calcite events in that live response.
 
 ## Live UI visualizer and screenshots (phase1-live)
 
-Start from the repository root with `./run_live.sh`. The live page plans the entered SQL in both engines and replays those request-specific event streams. For a fresh Faker midpoint and JOB 1a final comparison capture, keep the API available at port 8000, then run:
+Start from the repository root with `./run_live.sh`. The live page plans the entered SQL in both engines and replays those request-specific event streams. For a fresh Faker midpoint and an archived JOB 1a final comparison capture, keep the API available at port 8000, then run:
 
 ```sh
 cd ui/live-app

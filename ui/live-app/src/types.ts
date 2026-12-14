@@ -31,6 +31,7 @@ export type CalciteEvent = {
   cost: number | null;
   rows: number | null;
   reason: string | null;
+  producing_rule?: string | null;
   extra: {
     memo_set_id?: string;
     subset_id?: string;
@@ -47,11 +48,47 @@ export type PlanNode = {
   'Join Type'?: string;
   'Total Cost'?: number;
   'Plan Rows'?: number;
+  'Actual Rows'?: number;
+  'Actual Loops'?: number;
   'Partial Mode'?: string;
   'Relation Name'?: string;
   'Parent Relationship'?: string;
   Alias?: string;
   Plans?: PlanNode[];
+};
+
+export type PlannerMode = 'bottomup' | 'topdown';
+export type JoinMethod = 'hash' | 'merge' | 'nestloop';
+
+export type PlannerSettings = {
+  calcite_mode: PlannerMode;
+  disabled_pg_joins: JoinMethod[];
+};
+
+export type Example = {
+  id: string;
+  label: string;
+  workload: string;
+  sql: string;
+  replay_modes: PlannerMode[];
+};
+
+export type StudioSettings = {
+  join_methods: Record<JoinMethod, string>;
+  defaults: PlannerSettings;
+  live_enabled: boolean;
+};
+
+export type RunMetadata = {
+  run_id: string;
+  source: 'live' | 'archive';
+  label: string;
+  workload?: string | null;
+  created_at?: string;
+  query_fingerprint: string;
+  schema?: string;
+  settings: Omit<PlannerSettings, 'disabled_pg_joins'> & { disabled_pg_joins: JoinMethod[] | null };
+  pg_settings?: Record<string, string> | null;
 };
 
 export type Result = {
@@ -61,9 +98,12 @@ export type Result = {
   calcite_plan: string;
   truncated: boolean;
   run_id: string;
+  sql?: string;
+  metadata?: RunMetadata;
+  capture_limits?: { pg: boolean; calcite: boolean };
+  pg_execution?: { 'Execution Time'?: number; 'Planning Time'?: number };
   schema?: string;
   calcite_rowcount_provider_called?: boolean;
-  recorded_matching_rows?: number | null;
   pg_lab_eligible?: boolean;
   pg_lab_configured?: boolean;
 };
@@ -73,7 +113,7 @@ export type RunMessage =
   | { type: 'pg_events'; events: PgEvent[] }
   | { type: 'calcite_events'; events: CalciteEvent[] }
   | { type: 'pg_plan'; plan: PlanNode }
-  | ({ type: 'complete' } & Pick<Result, 'calcite_plan' | 'truncated' | 'schema' | 'calcite_rowcount_provider_called' | 'recorded_matching_rows' | 'pg_lab_eligible' | 'pg_lab_configured'>)
+  | ({ type: 'complete' } & Omit<Result, 'pg_events' | 'calcite_events' | 'pg_plan'>)
   | { type: 'error'; detail: string };
 
 export type DisplayTree = {
