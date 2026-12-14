@@ -4,7 +4,7 @@
 
 Run the same SQL through both planners and inspect the search. PostgreSQL builds join paths using System-R style dynamic programming. Calcite's Volcano planner applies transformation rules and groups equivalent expressions in a memo. Optimizer Studio shows the selected trees, the alternatives behind them, and the reasons recorded when candidates were dropped.
 
-[Run locally](docs/getting-started.md) · [Screenshots](report/README.md#five-table-faker-walkthrough) · [Experiment results](data/README.md) · [Reports](report/README.md) · [Ten-minute demo](#ten-minute-demo)
+[Run locally](docs/getting-started.md) · [Screenshots](report/README.md#five-table-faker-walkthrough) · [Experiment results](data/README.md) · [Reports](report/README.md)
 
 ![Optimizer Studio showing PostgreSQL and Calcite operator trees for the same five-table Faker query](report/figs/section-4-faker/03-final-plan-trees.png)
 
@@ -29,19 +29,7 @@ Run the same SQL through both planners and inspect the search. PostgreSQL builds
 3. Open a Calcite RelSet to see equivalent expressions and the one used by the selected plan. Use **Fullscreen** to inspect a larger graph.
 4. Read **Final optimizer summary** to compare join grouping, methods, estimates, and pruning shares. Expand **Compare operators by relation set** to align operators that cover the same tables.
 
-## Ten-minute demo
-
-| Time | Show | What to explain |
-|---|---|---|
-| 0:00–1:00 | Open the Studio and pick the Faker enrollment path. | A single SQL query can have many equivalent physical plans. The project makes both optimizers’ decisions observable. |
-| 1:00–2:30 | Replay a PostgreSQL relation set and select a rejected path. | Dynamic programming builds larger relation sets from smaller ones. Startup cost, total cost, sort order, and parameterization influence which paths survive. |
-| 2:30–4:00 | Open a Calcite group and inspect an alternative, then use **Search trace events** to find a dropped duplicate. | Volcano collects equivalent expressions in a memo. Explain how a RelSet represents equivalent expressions, how physical traits distinguish subsets, and how archived expressions can be grouped by their recorded relations. |
-| 4:00–5:30 | Set **JOB 1a, Bottom-up** as the baseline and replay **JOB 1a, Top-down**. | The SQL fingerprint is unchanged. Compare Calcite search counts and plan shape against the same PostgreSQL capture. Each engine has its own definition of a candidate. |
-| 5:30–7:00 | In live mode, run the Faker enrollment path with defaults, use the saved run as baseline, then discourage hash joins and rerun. | Session-scoped PostgreSQL settings let you see how join choices, estimated cost, and search counts respond. The disposable demo fixture went from hash joins to merge joins. In archive mode, use this time to drill into the operator comparison for JOB 1a. |
-| 7:00–8:30 | On archived JOB 1a, open **PostgreSQL cardinality diagnostics**. | Q-error measures the size of an estimate miss in either direction. Discuss a high-error join, why actual rows are per loop, and why runtime and planner cost answer different questions. |
-| 8:30–10:00 | Download the evidence JSON and reopen a capture from its URL. | Walk through capture → normalization → storage → replay. Describe the tradeoffs in trace caps, SQL fingerprinting, per-engine cost scales, and the optional pg_lab experiment. |
-
-**Resume bullet**
+## Resume bullet
 
 Built an optimizer observability workbench that streams and replays instrumented PostgreSQL and Apache Calcite traces, supports controlled planner experiments with SQLite-backed comparisons, and diagnoses cardinality estimation errors from execution plans.
 
